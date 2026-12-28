@@ -31,11 +31,11 @@ test('first reviewer sets up both workspaces', async ({ page }) => {
   await expect(page.getByLabel('Setup code')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Version 1.00, see what’s new' })).toBeVisible();
   await page.getByRole('button', { name: 'I am Observer' }).click();
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Your name').fill('Reviewer');
+  await expect(page.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PW);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('button', { name: 'Set up Family' }).click();
   await expect(balance(page)).toHaveText('0');
   await expect(page.locator('.habit')).toHaveCount(8);
@@ -160,24 +160,10 @@ test('backup, restore and import preview', async ({ page }) => {
   }
 });
 
-test('invited viewer is read-only', async ({ page, browser }) => {
-  await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
-  await nav(page, 'Family');
-  await page.getByRole('tab', { name: 'People' }).click();
-  await page.getByRole('button', { name: '+ Invite someone' }).click();
-  const d = page.getByRole('dialog');
-  await d.getByLabel('Name').fill('Dad');
-  await d.getByLabel('Email').fill('dad@example.com');
-  await expect(d.getByRole('radio', { name: /^Viewer/ })).toBeChecked();
-  await d.getByRole('button', { name: 'Create invite link' }).click();
-  const link = await d.getByLabel('Invite link').inputValue();
-
+test('viewer is read-only', async ({ page, browser }) => {
   const ctx = await browser.newContext();
   const v = await ctx.newPage();
-  await v.goto(link);
-  await v.getByLabel('Choose a password').fill(PW);
-  await v.getByRole('button', { name: 'Create account' }).click();
+  await signIn(v, 'dad@example.com');
   await v.getByRole('button', { name: 'Open Practice' }).click();
   await expect(v.locator('.readonly-note')).toBeVisible();
   await expect(v.locator('.mark')).toHaveCount(0);
@@ -187,6 +173,12 @@ test('invited viewer is read-only', async ({ page, browser }) => {
   await nav(v, 'Family');
   await expect(v.getByText('Family accounts')).toHaveCount(0);
   await ctx.close();
+});
+
+test('Khoi signs in and can log a habit', async ({ page }) => {
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await expect(page.locator('.mark.done').first()).toBeVisible();
 });
 
 for (const [w, h] of [

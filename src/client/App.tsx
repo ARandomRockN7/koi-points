@@ -5,6 +5,7 @@ import { fmt, Ledger } from '../domain/scoring';
 import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
+import { withMotion } from './motion';
 import { Family, TaskForm } from './Family';
 import {
   LearnerQuick,
@@ -30,7 +31,6 @@ interface SessionInfo {
   needsSetup: boolean;
   setupEnabled: boolean;
   storage: string;
-  join?: { khoi: boolean; observer: boolean };
 }
 
 export function App() {
@@ -431,9 +431,11 @@ function Workspace({
   );
 
   const go = useCallback((v: View) => {
-    setSheet(null);
-    location.hash = v;
-    setView(v);
+    withMotion(() => {
+      setSheet(null);
+      location.hash = v;
+      setView(v);
+    });
     window.scrollTo({ top: 0 });
   }, []);
   const setDate = useCallback(
@@ -664,7 +666,7 @@ function Workspace({
           <VersionBadge />
         </div>
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
+      <main id="main" className="main" tabIndex={-1} key={view}>
         {!online && (
           <div className="alert error" role="alert">
             You’re offline. Changes can’t be saved until the connection returns.{' '}

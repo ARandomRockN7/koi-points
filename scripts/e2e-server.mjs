@@ -13,6 +13,8 @@ const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 
     KHOI_DATA_DIR: dir,
     KHOI_SETUP_CODE: 'e2e-setup-code',
     KHOI_CLOCK: '2026-12-05T20:00:00Z',
+    KHOI_E2E_SEED: '1',
+    KHOI_E2E_PASSWORD: 'family-test-password',
   },
 });
 child.on('exit', (code) => {

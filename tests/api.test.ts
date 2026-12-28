@@ -4,6 +4,7 @@ import { createApi } from '../src/server/api';
 import { uploadSeeds } from '../src/server/handoff';
 import { localBackend, type LocalBackend } from '../src/server/local-backend';
 import { Ledger } from '../src/domain/scoring';
+import { provision } from './accounts';
 import { HANDOFF_DIR, rawSnapshot, TEST_CLOCK } from './helpers';
 
 let backend: LocalBackend;
@@ -50,35 +51,18 @@ beforeAll(async () => {
   backend = await localBackend();
   await uploadSeeds(backend, HANDOFF_DIR);
   api = createApi({ backend, clock: TEST_CLOCK, setupCode: 'setup-code-for-tests' });
+  await provision(backend, { email: 'r@example.com', password: PW, name: 'Rae', role: 'reviewer' });
+  await provision(backend, { email: 'khoi@example.com', password: PW, name: 'Khoi', role: 'learner' });
+  await provision(backend, { email: 'dad@example.com', password: PW, name: 'Dad', role: 'viewer' });
   expect(
-    (await reviewer.call('auth/setup', { code: 'wrong', email: 'r@example.com', name: 'Rae', password: PW }))
-      .status,
-  ).toBe(403);
-  expect(
-    (
-      await reviewer.call('auth/setup', {
-        code: 'setup-code-for-tests',
-        email: 'r@example.com',
-        name: 'Rae',
-        password: PW,
-      })
-    ).status,
+    (await reviewer.call('auth/login', { email: 'r@example.com', password: PW, entry: 'observer' })).status,
   ).toBe(200);
-  for (const [c, name, role] of [
-    [khoi, 'Khoi', 'learner'],
-    [viewer, 'Dad', 'viewer'],
-  ] as const) {
-    const inv = await reviewer.call('members/invite', {
-      email: `${name.toLowerCase()}@example.com`,
-      name,
-      role,
-    });
-    expect((await c.call('auth/invite', { token: inv.data.token })).data.role).toBe(role);
-    expect((await c.call('auth/accept', { token: inv.data.token, password: PW })).status).toBe(200);
-    expect((await new Client().call('auth/accept', { token: inv.data.token, password: PW })).status).toBe(
-      404,
-    );
-  }
+  expect(
+    (await khoi.call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'khoi' })).status,
+  ).toBe(200);
+  expect(
+    (await viewer.call('auth/login', { email: 'dad@example.com', password: PW, entry: 'observer' })).status,
+  ).toBe(200);
   for (const [k, c] of Object.entries({ reviewer, khoi, viewer }))
     ids[k] = (await c.call('auth/session')).data.user.id;
   for (const p of ['personal', 'practice'])
@@ -100,24 +84,26 @@ describe('accounts and roles', () => {
           password: PW,
         })
       ).status,
-    ).toBe(409);
+    ).toBe(403);
   });
 
-  it('lets a new Observer join as a viewer and checks the sign-in choice', async () => {
-    const session = await new Client().call('auth/session');
-    expect(session.data.join).toEqual({ khoi: false, observer: true });
-    const joined = new Client();
-    expect(
-      (
-        await joined.call('auth/join', {
-          entry: 'observer',
-          name: 'Aunt',
-          email: 'aunt@example.com',
-          password: PW,
-        })
-      ).status,
-    ).toBe(200);
-    expect((await joined.call('auth/session')).data.user.role).toBe('viewer');
+  it('blocks public account creation and checks the sign-in choice', async () => {
+    const before = await backend.admin<number>('member.count');
+    for (const path of ['auth/join', 'auth/setup', 'auth/accept']) {
+      expect(
+        (
+          await new Client().call(path, {
+            entry: 'observer',
+            code: 'setup-code-for-tests',
+            token: 'nope',
+            name: 'Visitor',
+            email: 'visitor@example.com',
+            password: PW,
+          })
+        ).status,
+      ).toBe(403);
+    }
+    expect(await backend.admin<number>('member.count')).toBe(before);
     expect(
       (await new Client().call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'observer' }))
         .status,
@@ -125,16 +111,6 @@ describe('accounts and roles', () => {
     expect(
       (await new Client().call('auth/login', { email: 'r@example.com', password: PW, entry: 'khoi' })).status,
     ).toBe(403);
-    expect(
-      (
-        await new Client().call('auth/join', {
-          entry: 'khoi',
-          name: 'Other',
-          email: 'other@example.com',
-          password: PW,
-        })
-      ).status,
-    ).toBe(409);
   });
 
   it('lets Khoi check in and request, but not approve', async () => {
@@ -406,12 +382,8 @@ describe('practice without handoff data', () => {
     api = createApi({ backend, clock: TEST_CLOCK, setupCode: 'setup-code-for-tests' });
     try {
       const c = new Client();
-      await c.call('auth/setup', {
-        code: 'setup-code-for-tests',
-        email: 'r@example.com',
-        name: 'Rae',
-        password: PW,
-      });
+      await provision(backend, { email: 'r@example.com', password: PW, name: 'Rae', role: 'reviewer' });
+      await c.call('auth/login', { email: 'r@example.com', password: PW, entry: 'observer' });
       const prev = await c.call('workspaces/practice/import/preview', {
         kind: 'json',
         name: 'p.json',

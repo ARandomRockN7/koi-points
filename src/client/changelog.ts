@@ -19,11 +19,15 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'New',
-        text: 'Khoi and Observers can create an account, then sign in with email and password.',
+        text: 'After choosing a role, sign in with email and password. Accounts are created by the family.',
       },
       {
         kind: 'Improved',
-        text: 'The first Observer account can approve points and change habits. Other Observers can watch progress.',
+        text: 'Screens fade in, and habit checks and progress feel a little more alive.',
+      },
+      {
+        kind: 'Improved',
+        text: 'An Observer who is the family reviewer can still approve points and change habits.',
       },
     ],
   },

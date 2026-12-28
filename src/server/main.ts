@@ -35,6 +35,22 @@ if (!remote) {
   }
 }
 
+if (!remote && process.env.KHOI_E2E_SEED === '1' && (await backend.admin<number>('member.count')) === 0) {
+  const pw = process.env.KHOI_E2E_PASSWORD;
+  if (!pw || pw.length < 10) throw new Error('E2E seed needs a test password.');
+  const add = async (email: string, name: string, entry: 'khoi' | 'observer', first = false) => {
+    const id = await backend.createUser(email, pw);
+    if (first) {
+      await backend.admin('member.bootstrap', { user_id: id, email, display_name: name });
+      return;
+    }
+    await backend.admin('member.join', { user_id: id, email, display_name: name, entry });
+  };
+  await add('reviewer@example.com', 'Reviewer', 'observer', true);
+  await add('khoi@example.com', 'Khoi', 'khoi');
+  await add('dad@example.com', 'Dad', 'observer');
+}
+
 const api = createApi({
   backend,
   clock: process.env.KHOI_CLOCK ? fixedClock(process.env.KHOI_CLOCK) : systemClock,
