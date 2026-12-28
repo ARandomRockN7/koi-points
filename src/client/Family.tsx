@@ -1,0 +1,879 @@
+import { useState } from 'react';
+import { addDays, formatDate, isIsoDate } from '../domain/dates';
+import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
+import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
+import { Accounts, MyAccount } from './Accounts';
+import { api } from './api';
+import { DataTools } from './DataTools';
+import { LaterRate } from './Habits';
+import { PurchaseItem } from './Rewards';
+import { TICKTICK_API, tickTickIssues, TickTickPanel } from './TickTick';
+import {
+  CommandForm,
+  Empty,
+  Field,
+  Modal,
+  MoreOptions,
+  num,
+  Panel,
+  Presets,
+  Steps,
+  Tabs,
+  useApp,
+  useForm,
+  useSession,
+} from './ui';
+
+type Section = 'queue' | 'tasks' | 'people' | 'settings';
+
+export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
+  const { isReviewer, state, ledger, ticktick } = useApp();
+  const [section, setSection] = useSession<Section>('family-tab', 'queue');
+  if (setupOnly)
+    return (
+      <div className="stack">
+        <h1>Set up this workspace</h1>
+        {isReviewer ? (
+          <DataTools />
+        ) : (
+          <Empty title="Not set up yet">Ask a family reviewer to set up this workspace.</Empty>
+        )}
+        <div>
+          <button className="btn ghost" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
+      </div>
+    );
+  const flagged = state.data.purchases.filter((p) => {
+    const a = ledger.assessments.get(p.key)!;
+    return a.blocking || a.warning;
+  });
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <h1>Family</h1>
+          <p className="muted">
+            {isReviewer
+              ? 'Review requests, manage rewards and look after the data.'
+              : 'See what’s waiting and manage your account.'}
+          </p>
+        </div>
+      </div>
+      {isReviewer ? (
+        <>
+          <Tabs
+            label="Family sections"
+            value={section}
+            onChange={setSection}
+            options={[
+              { value: 'queue', label: 'Queue' },
+              { value: 'tasks', label: 'Bonus tasks' },
+              { value: 'people', label: 'People' },
+              { value: 'settings', label: 'Settings' },
+            ]}
+          />
+          {section === 'queue' && (
+            <>
+              <NeedsYou flagged={flagged} onSettings={() => setSection('settings')} />
+              <Queue />
+            </>
+          )}
+          {section === 'tasks' && <Tasks />}
+          {section === 'people' && (
+            <>
+              <Accounts />
+              <MyAccount onSignOut={onSignOut} />
+            </>
+          )}
+          {section === 'settings' && (
+            <>
+              <Settings />
+              {ticktick && <TickTickPanel />}
+              <DataTools />
+              <Activity />
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          <Queue />
+          <Tasks />
+          {ticktick && <TickTickPanel />}
+          <MyAccount onSignOut={onSignOut} />
+          <Activity />
+        </>
+      )}
+    </div>
+  );
+}
+
+type PurchaseKind = 'approve' | 'fulfill' | 'refund';
+const PURCHASE_TITLE: Record<PurchaseKind, string> = {
+  approve: 'Review request',
+  fulfill: 'Record delivery',
+  refund: 'Refund reward',
+};
+
+function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: () => void }) {
+  const { state, ledger, tickTickStatus, setState, notify } = useApp();
+  const [review, setReview] = useState<Purchase | null>(null);
+  const [task, setTask] = useState<BonusTask | null>(null);
+  const [fixing, setFixing] = useState<Purchase | null>(null);
+  const requests = state.data.purchases.filter((p) => p.status === 'Requested');
+  const tasks = state.data.bonusTasks.filter((t) => t.status === 'Done');
+  const issues = tickTickIssues(tickTickStatus);
+  const count = requests.length + tasks.length + flagged.length + issues.length;
+  const dismiss = async (id: string) => {
+    try {
+      const r = await api(`${TICKTICK_API}/dismiss`, { id });
+      if (r.state) setState(r.state);
+      notify(r.result.message);
+      window.dispatchEvent(new Event('khoi:ticktick'));
+    } catch (e) {
+      notify((e as Error).message, 'error');
+    }
+  };
+  const bal = ledger.wallet.available;
+  const usable = ledger.wallet.usable;
+  return (
+    <Panel title={`Needs you${count ? ` (${count})` : ''}`} className="needs-you">
+      {count === 0 ? (
+        <Empty title="All caught up">New reward requests and finished bonus tasks will show up here.</Empty>
+      ) : (
+        <ul className="plain divided">
+          {flagged.map((p) => {
+            const a = ledger.assessments.get(p.key)!;
+            return (
+              <li key={`fix-${p.key}`} className="lib-row repair-row">
+                <span>
+                  <span className="chip kind-fixed">Needs repair</span>{' '}
+                  <strong>{p.id ?? 'Unknown purchase'}</strong> {p.quotedName}: {a.blocking ?? a.warning}
+                </span>
+                <button className="btn small primary" onClick={() => setFixing(p)}>
+                  Repair
+                </button>
+              </li>
+            );
+          })}
+          {issues.map((i) => (
+            <li key={`tt-${i.id}`} className="lib-row">
+              <span>
+                <span className="chip gold">TickTick</span> {i.text}
+              </span>
+              {i.flag ? (
+                <button className="btn small" onClick={() => dismiss(i.flag!)}>
+                  Dismiss
+                </button>
+              ) : (
+                <button className="btn small primary" onClick={onSettings}>
+                  Open TickTick settings
+                </button>
+              )}
+            </li>
+          ))}
+          {requests.map((p) => (
+            <PurchaseItem
+              key={p.key}
+              p={p}
+              extra={
+                <p className="small muted">
+                  Requested by {p.requestedBy ?? 'someone'}
+                  {usable &&
+                    p.quotedPoints != null &&
+                    ` · Balance after approval: ${fmt(bal - p.quotedPoints)}`}
+                </p>
+              }
+              actions={
+                <>
+                  <button
+                    className="btn small primary"
+                    onClick={() => setReview(p)}
+                    aria-label={`Review ${p.quotedName}`}
+                  >
+                    Review
+                  </button>
+                  <CancelButton p={p} />
+                </>
+              }
+            />
+          ))}
+          {tasks.map((t) => (
+            <li key={t.id} className="purchase">
+              <div className="purchase-head">
+                <div>
+                  <strong>{t.name}</strong>
+                  <small className="muted">
+                    {' '}
+                    Bonus task · {fmt(t.points)} pts · {formatDate(t.date)}
+                  </small>
+                </div>
+                <span className="status s-Done">Waiting for approval</span>
+              </div>
+              {t.definition && <p className="small">{t.definition}</p>}
+              {usable && <p className="small muted">Balance after approval: {fmt(bal + t.points)}</p>}
+              <div className="row">
+                <button
+                  className="btn small primary"
+                  onClick={() => setTask(t)}
+                  aria-label={`Approve ${t.name}`}
+                >
+                  Review
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {review && (
+        <Modal title={PURCHASE_TITLE.approve} onClose={() => setReview(null)}>
+          <PurchaseAction p={review} kind="approve" onDone={() => setReview(null)} />
+        </Modal>
+      )}
+      {task && <TaskAction t={task} kind="approve" onClose={() => setTask(null)} />}
+      {fixing && (
+        <Modal title={`Repair ${fixing.id ?? 'purchase'}`} onClose={() => setFixing(null)}>
+          <RepairForm p={fixing} onDone={() => setFixing(null)} />
+        </Modal>
+      )}
+    </Panel>
+  );
+}
+
+function Queue() {
+  const { state, isReviewer } = useApp();
+  const [action, setAction] = useState<{ p: Purchase; kind: PurchaseKind } | null>(null);
+  const ps = state.data.purchases;
+  const groups = [
+    ...(isReviewer
+      ? []
+      : [{ title: 'Waiting for approval', items: ps.filter((p) => p.status === 'Requested') }]),
+    { title: 'Promised, not yet delivered', items: ps.filter((p) => p.status === 'Approved') },
+  ];
+  const done = ps.filter((p) => p.status === 'Fulfilled');
+  const refunded = ps.filter((p) => p.status === 'Refunded');
+  const btn = (p: Purchase, kind: PurchaseKind, label: string, cls = '') => (
+    <button
+      className={`btn small ${cls}`}
+      onClick={() => setAction({ p, kind })}
+      aria-label={`${label} ${p.quotedName}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <Panel title={isReviewer ? 'Approved rewards' : 'My requests'}>
+      {groups.map((g) => (
+        <div key={g.title} className="queue-group">
+          <h3>
+            {g.title} ({g.items.length})
+          </h3>
+          {g.items.length === 0 ? (
+            <p className="small muted">Nothing here.</p>
+          ) : (
+            <ul className="plain divided">
+              {g.items.map((p) => (
+                <PurchaseItem
+                  key={p.key}
+                  p={p}
+                  actions={
+                    isReviewer ? (
+                      <>
+                        {btn(p, 'fulfill', 'Mark delivered', 'primary')}
+                        {btn(p, 'refund', 'Refund')}
+                      </>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      <details>
+        <summary>
+          Delivered ({done.length}) and refunded ({refunded.length})
+        </summary>
+        <ul className="plain divided">
+          {[...done, ...refunded].map((p) => (
+            <PurchaseItem
+              key={p.key}
+              p={p}
+              actions={isReviewer && p.status === 'Fulfilled' ? btn(p, 'refund', 'Refund') : undefined}
+            />
+          ))}
+        </ul>
+      </details>
+      {action && (
+        <Modal title={PURCHASE_TITLE[action.kind]} onClose={() => setAction(null)}>
+          <PurchaseAction {...action} onDone={() => setAction(null)} />
+        </Modal>
+      )}
+    </Panel>
+  );
+}
+
+function CancelButton({ p }: { p: Purchase }) {
+  const { run } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="btn small" onClick={() => setOpen(true)} aria-label={`Decline ${p.quotedName}`}>
+        Decline
+      </button>
+      {open && (
+        <Modal title="Decline request" onClose={() => setOpen(false)}>
+          <CommandForm
+            submit="Decline"
+            danger
+            confirm={`Decline the request for ${p.quotedName}.`}
+            onDone={() => setOpen(false)}
+            onSubmit={() => run('purchase.cancel', { key: p.key })}
+          >
+            <p>No points are spent. A new request can be made later.</p>
+          </CommandForm>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+function PurchaseAction({
+  p,
+  kind,
+  onDone,
+}: {
+  p: Purchase;
+  kind: 'approve' | 'fulfill' | 'refund';
+  onDone: () => void;
+}) {
+  const { ledger, run, today } = useApp();
+  const [date, setDate] = useState(today);
+  const [reason, setReason] = useState('');
+  const [ack, setAck] = useState(false);
+  const cost = p.quotedPoints ?? 0;
+  const bal = ledger.wallet.available;
+  const projected = bal - cost;
+  const current = p.rewardId ? ledger.rewards.get(p.rewardId) : undefined;
+  const from = kind === 'approve' ? p.requestDate : p.approvalDate;
+  const min = isIsoDate(from) ? from : undefined;
+  const a = ledger.assessments.get(p.key)!;
+  const problem = a.blocking ?? (kind === 'approve' ? a.warning : null);
+  if (problem)
+    return (
+      <p className="alert error" role="alert">
+        Repair this record before continuing: {problem}.
+      </p>
+    );
+  return (
+    <CommandForm
+      submit={{ approve: 'Approve', fulfill: 'Mark delivered', refund: 'Refund' }[kind]}
+      danger={kind === 'refund'}
+      onDone={onDone}
+      confirm={
+        kind === 'approve'
+          ? `Approve ${p.quotedName} and spend ${fmt(cost)} points.`
+          : kind === 'fulfill'
+            ? `${p.quotedName} was delivered.`
+            : `Return ${fmt(cost)} points for ${p.quotedName}.`
+      }
+      onSubmit={async () =>
+        run(`purchase.${kind}`, { key: p.key, date, reason, confirmed: true, acknowledgeOverdraft: ack })
+      }
+    >
+      <dl className="kv">
+        <div>
+          <dt>Quoted price</dt>
+          <dd>{fmt(cost)}</dd>
+        </div>
+        <div>
+          <dt>Current balance</dt>
+          <dd>{fmt(bal)}</dd>
+        </div>
+        {kind !== 'fulfill' && (
+          <div>
+            <dt>After</dt>
+            <dd data-testid="projected">{fmt(kind === 'approve' ? projected : bal + cost)}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="small">
+        Requested by {p.requestedBy} on {p.requestDate && formatDate(p.requestDate)}.
+        {isIsoDate(p.approvalDate) && ` Approved by ${p.approvedBy} on ${formatDate(p.approvalDate)}.`}
+      </p>
+      {kind === 'approve' && current && current.cost !== cost && (
+        <p className="alert info small">
+          The catalog price is now {fmt(current.cost)}. This request keeps its quoted {fmt(cost)}.
+        </p>
+      )}
+      {kind === 'approve' && projected < 0 && (
+        <div className="alert error">
+          <strong>Overdraft warning:</strong> this leaves a balance of {fmt(projected)} points.
+          <label className="check">
+            <input type="checkbox" required checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            <span>I accept the negative balance.</span>
+          </label>
+        </div>
+      )}
+      {kind === 'refund' && (
+        <Field label="Reason">
+          <input required maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </Field>
+      )}
+      <Field label={{ approve: 'Approval date', fulfill: 'Delivery date', refund: 'Refund date' }[kind]}>
+        <input
+          type="date"
+          required
+          min={min}
+          max={today}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </Field>
+    </CommandForm>
+  );
+}
+
+function RepairForm({ p, onDone }: { p: Purchase; onDone: () => void }) {
+  const { run, state, ledger } = useApp();
+  const locked = !!ledger.assessments.get(p.key)!.debit;
+  const d = (x: string | null) => (x && isIsoDate(x) ? x : '');
+  const { v, bind } = useForm({
+    id: p.id ?? '',
+    requestDate: d(p.requestDate),
+    rewardId: p.rewardId ?? '',
+    quotedName: p.quotedName ?? '',
+    quotedPoints: p.quotedPoints != null ? String(p.quotedPoints) : '',
+    status: PURCHASE_STATUSES.includes(p.status as any) ? p.status! : '',
+    requestedBy: p.requestedBy ?? '',
+    approvedBy: p.approvedBy && p.approvedBy !== UNREADABLE_DATE ? p.approvedBy : '',
+    approvalDate: d(p.approvalDate),
+    fulfilledDate: d(p.fulfilledDate),
+    refundDate: d(p.refundDate),
+    refundedBy: p.refundedBy && p.refundedBy !== UNREADABLE_DATE ? p.refundedBy : '',
+    reason: p.reason ?? '',
+  });
+  const [overdraft, setOverdraft] = useState(false);
+  const unpaid = v.status === 'Requested' || v.status === 'Cancelled';
+  const f = (k: keyof typeof v, label: string, type = 'text', dis = false) => (
+    <Field label={label}>
+      <input type={type} disabled={dis} {...bind(k)} />
+    </Field>
+  );
+  const fields: Record<string, any> = { ...v, quotedPoints: num(v.quotedPoints) };
+  if (unpaid)
+    Object.assign(fields, {
+      approvedBy: '',
+      approvalDate: '',
+      fulfilledDate: '',
+      refundDate: '',
+      refundedBy: '',
+    });
+  const candidate = Object.fromEntries(Object.entries(fields).map(([k, x]) => [k, x === '' ? null : x]));
+  const next = { ...p, ...candidate, ...(locked ? { quotedPoints: p.quotedPoints } : {}) } as Purchase;
+  const projected = new Ledger(
+    { ...state.data, purchases: state.data.purchases.map((x) => (x.key === p.key ? next : x)) },
+    ledger.today,
+  ).wallet.available;
+  const delta = projected - ledger.wallet.available;
+  const needsAck = delta < 0 && projected < 0;
+  return (
+    <CommandForm
+      submit="Save repair"
+      onDone={onDone}
+      confirm="These details are correct."
+      onSubmit={() =>
+        run('purchase.repair', {
+          key: p.key,
+          confirmed: true,
+          acknowledgeOverdraft: needsAck && overdraft,
+          fields,
+        })
+      }
+    >
+      <div className="grid2">
+        {f('id', 'Purchase ID')}
+        <Field label="Status">
+          <select required {...bind('status')}>
+            <option value="">Choose</option>
+            {PURCHASE_STATUSES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Reward">
+          <select {...bind('rewardId')}>
+            <option value="">Choose</option>
+            {state.data.rewards.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {f('quotedName', 'Quoted name')}
+        {f('quotedPoints', 'Quoted points', 'number', locked)}
+        {f('requestedBy', 'Requested by')}
+        {f('requestDate', 'Request date', 'date')}
+        {!unpaid && (
+          <>
+            {f('approvedBy', 'Approved by', 'text', locked)}
+            {f('approvalDate', 'Approval date', 'date', locked)}
+            {f('fulfilledDate', 'Delivery date', 'date')}
+          </>
+        )}
+        {v.status === 'Refunded' && (
+          <>
+            {f('refundDate', 'Refund date', 'date')}
+            {f('refundedBy', 'Refunded by')}
+            {f('reason', 'Refund reason')}
+          </>
+        )}
+      </div>
+      {unpaid && <p className="small muted">Saving as {v.status} clears any approval and payment details.</p>}
+      <p className="small" data-testid="repair-projection">
+        Balance after this repair: <strong>{fmt(projected)}</strong> pts ({signed(delta)})
+      </p>
+      {needsAck && (
+        <label className="check alert warn">
+          <input
+            type="checkbox"
+            required
+            checked={overdraft}
+            onChange={(e) => setOverdraft(e.target.checked)}
+          />
+          <span>I understand this repair leaves a negative balance.</span>
+        </label>
+      )}
+    </CommandForm>
+  );
+}
+
+function TaskHistory({ t }: { t: BonusTask }) {
+  const { state } = useApp();
+  const history = state.purchaseActions.filter((x) => x.entity === 'bonusTask' && x.entityId === t.id);
+  const imported = !history.some((h) => h.kind === 'task.create');
+  return (
+    <details>
+      <summary className="small">History</summary>
+      <ol className="timeline">
+        {imported && (
+          <li>
+            <span>Imported from earlier records</span>
+            <small className="muted">{formatDate(t.date)}</small>
+          </li>
+        )}
+        {history.map((h) => (
+          <li key={h.seq}>
+            <span>{h.summary}</span>
+            <small className="muted">
+              {[h.effectiveDate && formatDate(h.effectiveDate), h.actor].filter(Boolean).join(' · ')}
+            </small>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+type TaskKind = 'approve' | 'reverse' | 'cancel';
+const TASK_STEPS = ['Not started', 'In progress', 'Done', 'Approved'];
+
+function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClose: () => void }) {
+  const { run } = useApp();
+  const [reason, setReason] = useState('');
+  return (
+    <Modal title={t.name} onClose={onClose}>
+      <CommandForm
+        submit={{ approve: 'Approve', reverse: 'Reverse', cancel: 'Cancel task' }[kind]}
+        danger={kind !== 'approve'}
+        onDone={onClose}
+        confirm={
+          kind === 'approve'
+            ? `Add ${fmt(t.points)} points on ${formatDate(t.date)}.`
+            : kind === 'reverse'
+              ? `Remove ${fmt(t.points)} points.`
+              : 'Cancel this task.'
+        }
+        onSubmit={() => run(`task.${kind}`, { id: t.id, reason, confirmed: true })}
+      >
+        {kind === 'reverse' && (
+          <Field label="Reason">
+            <input required value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        )}
+      </CommandForm>
+    </Modal>
+  );
+}
+
+function Tasks() {
+  const { state, ledger, isReviewer, canMark, run, busy } = useApp();
+  const totals = ledger.taskTotals();
+  const [adding, setAdding] = useState(false);
+  const [act, setAct] = useState<{ t: BonusTask; kind: TaskKind } | null>(null);
+  const tasks = [...state.data.bonusTasks].reverse();
+  const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
+  const openTasks = tasks.filter((t) => !closed(t));
+  const closedTasks = tasks.filter(closed);
+  const item = (t: BonusTask) => (
+    <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
+      <div className="purchase-head">
+        <div>
+          <strong>{t.name}</strong>
+          <small className="muted">
+            {' '}
+            {t.id} · {formatDate(t.date)} · {fmt(t.points)} pts · {t.category}
+          </small>
+        </div>
+        <span className={`status s-${t.status.replace(' ', '')}`}>
+          {t.status === 'Done' ? 'Waiting for approval' : t.status}
+        </span>
+      </div>
+      {t.status !== 'Cancelled' && (
+        <Steps steps={TASK_STEPS} at={TASK_STEPS.indexOf(t.status)} label="Task progress" />
+      )}
+      {t.definition && <p className="small">{t.definition}</p>}
+      {t.approvedBy && <p className="small muted">Approved by {t.approvedBy}</p>}
+      {t.notes && <p className="small muted">{t.notes}</p>}
+      <div className="row">
+        {canMark && (t.status === 'Not started' || t.status === 'In progress') && (
+          <>
+            {t.status === 'Not started' && (
+              <button
+                className="btn small"
+                disabled={busy}
+                onClick={() => run('task.progress', { id: t.id, status: 'In progress' })}
+              >
+                Start
+              </button>
+            )}
+            <button
+              className="btn small"
+              disabled={busy}
+              onClick={() => run('task.progress', { id: t.id, status: 'Done' })}
+            >
+              Mark done
+            </button>
+          </>
+        )}
+        {canMark && t.status === 'Done' && (
+          <button
+            className="btn small"
+            disabled={busy}
+            onClick={() => run('task.progress', { id: t.id, status: 'In progress' })}
+          >
+            Back to in progress
+          </button>
+        )}
+        {isReviewer && t.status === 'Done' && (
+          <button
+            className="btn small primary"
+            onClick={() => setAct({ t, kind: 'approve' })}
+            aria-label={`Approve ${t.name}`}
+          >
+            Approve
+          </button>
+        )}
+        {isReviewer && t.status === 'Approved' && (
+          <button className="btn small" onClick={() => setAct({ t, kind: 'reverse' })}>
+            Reverse approval
+          </button>
+        )}
+        {isReviewer && !['Approved', 'Cancelled'].includes(t.status) && (
+          <button className="link small" onClick={() => setAct({ t, kind: 'cancel' })}>
+            Cancel task
+          </button>
+        )}
+      </div>
+      <TaskHistory t={t} />
+    </li>
+  );
+  return (
+    <Panel
+      title="Bonus tasks"
+      action={
+        isReviewer && (
+          <button className="btn small primary" onClick={() => setAdding(true)}>
+            + Add task
+          </button>
+        )
+      }
+    >
+      <dl className="kv">
+        <div>
+          <dt>Approved points</dt>
+          <dd>{fmt(totals.approved)}</dd>
+        </div>
+        <div>
+          <dt>Waiting for approval</dt>
+          <dd>{fmt(totals.pending)}</dd>
+        </div>
+      </dl>
+      {tasks.length === 0 ? (
+        <Empty title="No bonus tasks">One-off tasks earn points after a family reviewer approves them.</Empty>
+      ) : (
+        <>
+          {openTasks.length ? (
+            <ul className="plain divided">{openTasks.map(item)}</ul>
+          ) : (
+            <p className="small muted">No open tasks.</p>
+          )}
+          {closedTasks.length > 0 && (
+            <details>
+              <summary>Approved and cancelled ({closedTasks.length})</summary>
+              <ul className="plain divided">{closedTasks.map(item)}</ul>
+            </details>
+          )}
+        </>
+      )}
+      {adding && (
+        <Modal title="Add a bonus task" onClose={() => setAdding(false)}>
+          <TaskForm onDone={() => setAdding(false)} />
+        </Modal>
+      )}
+      {act && <TaskAction {...act} onClose={() => setAct(null)} />}
+    </Panel>
+  );
+}
+
+export function TaskForm({ onDone }: { onDone: () => void }) {
+  const { run, today } = useApp();
+  const { v, setV, bind } = useForm({
+    name: '',
+    date: today,
+    points: '',
+    category: '',
+    definition: '',
+    notes: '',
+  });
+  return (
+    <CommandForm
+      submit="Add task"
+      onDone={onDone}
+      onSubmit={() => run('task.create', { ...v, points: num(v.points) })}
+    >
+      <Field label="Name">
+        <input required maxLength={120} {...bind('name')} />
+      </Field>
+      <Field label="Points">
+        <input type="number" min={1} max={100000} required {...bind('points')} />
+      </Field>
+      <Presets
+        values={[5, 10, 15, 20]}
+        current={v.points}
+        onPick={(points) => setV((s) => ({ ...s, points }))}
+      />
+      <Field label="What counts">
+        <input maxLength={300} {...bind('definition')} />
+      </Field>
+      <MoreOptions>
+        <div className="grid2">
+          <Field label="Date">
+            <input type="date" max={today} required {...bind('date')} />
+          </Field>
+          <Field label="Category">
+            <input maxLength={60} {...bind('category')} />
+          </Field>
+        </div>
+        <Field label="Notes">
+          <textarea rows={2} {...bind('notes')} />
+        </Field>
+      </MoreOptions>
+    </CommandForm>
+  );
+}
+
+function Settings() {
+  const { state, run, today, ledger } = useApp();
+  const [tz, setTz] = useState(state.data.settings.timeZone);
+  const start = ledger.day(today).recorded ? addDays(today, 1) : today;
+  const b = useForm({ points: String(perfectRateOn(state.data, today)), effectiveDate: start });
+  const zones = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
+  return (
+    <Panel title="Settings">
+      <details>
+        <summary>Household time zone: {state.data.settings.timeZone}</summary>
+        <CommandForm submit="Save time zone" onSubmit={() => run('settings.update', { timeZone: tz })}>
+          <Field label="Time zone">
+            <input list="zones" value={tz} onChange={(e) => setTz(e.target.value)} />
+          </Field>
+          <datalist id="zones">
+            {zones?.map((z) => (
+              <option key={z} value={z} />
+            ))}
+          </datalist>
+        </CommandForm>
+      </details>
+      <details>
+        <summary>Perfect-day bonus: {fmt(perfectRateOn(state.data, today))} pts</summary>
+        <ul className="plain small">
+          {state.data.perfectRates.map((r) => (
+            <li key={r.startDate}>
+              {fmt(r.points)} pts from {formatDate(r.startDate)}
+            </li>
+          ))}
+        </ul>
+        <CommandForm
+          submit="Change bonus"
+          confirm="Apply this bonus from the chosen date."
+          onSubmit={() =>
+            run('perfect.rate', {
+              points: num(b.v.points),
+              effectiveDate: b.v.effectiveDate,
+              confirmed: true,
+            })
+          }
+        >
+          <div className="grid2">
+            <Field label="Points">
+              <input type="number" min={0} max={100000} required {...b.bind('points')} />
+            </Field>
+            <Field label="Starting">
+              <input type="date" min={today} required {...b.bind('effectiveDate')} />
+            </Field>
+          </div>
+          <LaterRate
+            rates={state.data.perfectRates.map((r) => ({ effectiveDate: r.startDate, points: r.points }))}
+            from={b.v.effectiveDate}
+          />
+        </CommandForm>
+      </details>
+    </Panel>
+  );
+}
+
+function Activity() {
+  const { state } = useApp();
+  const list = state.actions.filter((a) => !a.imported).slice(0, 50);
+  return (
+    <Panel title="Recent changes">
+      {list.length === 0 ? (
+        <Empty title="No changes yet">Edits made in the app will be listed here.</Empty>
+      ) : (
+        <details>
+          <summary>Show the latest {list.length}</summary>
+          <ul className="plain divided small">
+            {list.map((a) => (
+              <li key={a.seq} className="lib-row">
+                <span>
+                  {a.summary}
+                  <br />
+                  <span className="muted">
+                    {a.actor}
+                    {(a.detail as any)?.source === 'ticktick' && ' · from TickTick'}
+                    {a.effectiveDate && ` · ${formatDate(a.effectiveDate)}`}
+                  </span>
+                </span>
+                {a.delta ? (
+                  <strong className={a.delta < 0 ? 'spend' : 'pos'}>{signed(a.delta)}</strong>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Panel>
+  );
+}

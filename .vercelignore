@@ -1,0 +1,12 @@
+local-data
+.env*
+!.env.example
+test-results
+playwright-report
+*.xlsx
+*.xls
+*.zip
+*.sqlite*
+*.db
+local-login.txt
+setup-code.txt

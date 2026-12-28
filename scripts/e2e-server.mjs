@@ -1,0 +1,22 @@
+// Starts the built app against a throwaway database for browser tests.
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dir = mkdtempSync(join(tmpdir(), 'khoi-e2e-'));
+const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'dist/server/main.js'], {
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    SUPABASE_URL: '',
+    KHOI_DATA_DIR: dir,
+    KHOI_SETUP_CODE: 'e2e-setup-code',
+    KHOI_CLOCK: '2026-12-05T20:00:00Z',
+  },
+});
+child.on('exit', (code) => {
+  rmSync(dir, { recursive: true, force: true });
+  process.exit(code ?? 0);
+});
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => child.kill(s));

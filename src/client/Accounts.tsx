@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, ROLE_LABEL, type Role } from './api';
+import { ThemeChoice } from './Extras';
+import { Avatar, CommandForm, Field, Modal, Panel, useApp, useForm } from './ui';
+
+interface Member {
+  user_id: string;
+  email: string;
+  display_name: string;
+  role: Role;
+  disabled: boolean;
+}
+interface Invite {
+  id: string;
+  email: string;
+  display_name: string;
+  role: Role;
+  expires_at: string;
+}
+
+const ROLE_HELP: Record<Role, string> = {
+  reviewer: 'Approves rewards and bonus tasks, changes habits and settings, and manages accounts.',
+  learner: 'Checks in habits, works on bonus tasks and requests rewards.',
+  viewer: 'Can see progress and the daily log, but cannot change anything.',
+};
+
+export function Accounts() {
+  const { user, notify } = useApp();
+  const [data, setData] = useState<{ members: Member[]; invites: Invite[] } | null>(null);
+  const [error, setError] = useState('');
+  const [inviting, setInviting] = useState(false);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const load = useCallback(() => api('members').then(setData, (e) => setError(e.message)), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return (
+    <Panel
+      title="Family accounts"
+      action={
+        <button className="btn small primary" onClick={() => setInviting(true)}>
+          + Invite someone
+        </button>
+      }
+    >
+      <p className="small muted">Only invited people can sign in. Accounts apply to both workspaces.</p>
+      {error && <p className="alert error">{error}</p>}
+      {data && (
+        <ul className="plain divided">
+          {data.members.map((m) => (
+            <li key={m.user_id} className="lib-row">
+              <span className="person">
+                <Avatar name={m.display_name} />
+                <span>
+                  <strong>{m.display_name}</strong> <span className="chip">{ROLE_LABEL[m.role]}</span>{' '}
+                  {m.disabled && <span className="chip alt">Disabled</span>}
+                  <br />
+                  <span className="small muted">{m.email}</span>
+                </span>
+              </span>
+              {m.user_id !== user.id && (
+                <button
+                  className="btn small"
+                  onClick={() => setEditing(m)}
+                  aria-label={`Manage ${m.display_name}`}
+                >
+                  Manage
+                </button>
+              )}
+            </li>
+          ))}
+          {data.invites.map((i) => (
+            <li key={i.id} className="lib-row">
+              <span className="person">
+                <Avatar name={i.display_name} />
+                <span>
+                  <strong>{i.display_name}</strong> <span className="chip gold">Invited</span>{' '}
+                  <span className="chip">{ROLE_LABEL[i.role]}</span>
+                  <br />
+                  <span className="small muted">
+                    {i.email} · expires {new Date(i.expires_at).toLocaleDateString()}
+                  </span>
+                </span>
+              </span>
+              <button
+                className="btn small"
+                onClick={async () => {
+                  try {
+                    await api('members/revoke', { id: i.id });
+                    notify('Invitation revoked.');
+                    load();
+                  } catch (e) {
+                    notify((e as Error).message, 'error');
+                  }
+                }}
+              >
+                Revoke
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {inviting && (
+        <Modal title="Invite a family member" onClose={() => setInviting(false)}>
+          <InviteForm onCreated={load} />
+        </Modal>
+      )}
+      {editing && (
+        <Modal title={`Manage ${editing.display_name}`} onClose={() => setEditing(null)}>
+          <MemberForm
+            m={editing}
+            onDone={() => {
+              setEditing(null);
+              load();
+            }}
+          />
+        </Modal>
+      )}
+    </Panel>
+  );
+}
+
+function RoleSelect(props: { value: string; onChange: (e: { target: { value: string } }) => void }) {
+  return (
+    <fieldset className="role-cards">
+      <legend>Role</legend>
+      {(['viewer', 'reviewer', 'learner'] as Role[]).map((r) => (
+        <label key={r} className={`role-card ${props.value === r ? 'on' : ''}`}>
+          <input type="radio" name="role" value={r} checked={props.value === r} onChange={props.onChange} />
+          <span>
+            <strong>{ROLE_LABEL[r]}</strong>
+            <small>{ROLE_HELP[r]}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function InviteForm({ onCreated }: { onCreated: () => void }) {
+  const { v, bind } = useForm({ name: '', email: '', role: 'viewer' });
+  const [link, setLink] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  if (link)
+    return (
+      <div className="form">
+        <p>Send this one-time link to {v.name}. It expires in 7 days and won’t be shown again.</p>
+        <Field label="Invite link">
+          <input readOnly value={link} onFocus={(e) => e.target.select()} />
+        </Field>
+        <button
+          className="btn primary"
+          onClick={() =>
+            navigator.clipboard?.writeText(link).then(
+              () => setCopied(true),
+              () => {},
+            )
+          }
+        >
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        try {
+          const r = await api('members/invite', v);
+          setLink(`${location.origin}/#invite=${encodeURIComponent(r.token)}`);
+          onCreated();
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label="Name">
+        <input required maxLength={60} {...bind('name')} />
+      </Field>
+      <Field label="Email">
+        <input type="email" required {...bind('email')} />
+      </Field>
+      <RoleSelect {...bind('role')} />
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="form-actions">
+        <button className="btn primary" disabled={busy}>
+          Create invite link
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function MemberForm({ m, onDone }: { m: Member; onDone: () => void }) {
+  const { lastError, notify } = useApp();
+  const { v, bind } = useForm({ role: m.role as string });
+  const [disabled, setDisabled] = useState(m.disabled);
+  return (
+    <CommandForm
+      submit="Save account"
+      confirm="Apply these account changes."
+      onDone={onDone}
+      onSubmit={async () => {
+        try {
+          await api('members/update', { id: m.user_id, role: v.role, disabled, confirmed: true });
+          notify(`Updated ${m.display_name}.`);
+          return { message: 'ok' };
+        } catch (e) {
+          lastError.current = (e as Error).message;
+          return null;
+        }
+      }}
+    >
+      <RoleSelect {...bind('role')} />
+      <label className="check">
+        <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} />
+        <span>Disable this account</span>
+      </label>
+    </CommandForm>
+  );
+}
+
+export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
+  const { user, notify } = useApp();
+  const f = useForm({ current: '', password: '' });
+  const [error, setError] = useState('');
+  return (
+    <Panel title="Your account">
+      <div className="person">
+        <Avatar name={user.name} />
+        <span>
+          <strong>{user.name}</strong> <span className="chip">{ROLE_LABEL[user.role]}</span>
+          <br />
+          <span className="small muted">{user.email}</span>
+        </span>
+      </div>
+      <p className="small muted">{ROLE_HELP[user.role]}</p>
+      <ThemeChoice />
+      <details>
+        <summary>Change password</summary>
+        <form
+          className="form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError('');
+            try {
+              await api('auth/password', f.v);
+              f.setV({ current: '', password: '' });
+              notify('Password changed.');
+            } catch (err) {
+              setError((err as Error).message);
+            }
+          }}
+        >
+          <Field label="Current password">
+            <input type="password" autoComplete="current-password" required {...f.bind('current')} />
+          </Field>
+          <Field label="New password" hint="At least 10 characters.">
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              required
+              {...f.bind('password')}
+            />
+          </Field>
+          {error && (
+            <p className="alert error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            <button className="btn primary">Change password</button>
+          </div>
+        </form>
+      </details>
+      <button className="btn" onClick={onSignOut}>
+        Sign out
+      </button>
+    </Panel>
+  );
+}

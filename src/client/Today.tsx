@@ -1,0 +1,611 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { addDays, diffDays, formatDate, isIsoDate, parts, weekday, WEEKDAYS } from '../domain/dates';
+import { CategoryIcon, Icon } from './icons';
+import { fmt, funding, goalReward, percent } from '../domain/scoring';
+import type { Habit } from '../domain/types';
+import { Bar, Empty, Modal, Panel, useApp } from './ui';
+
+export const weekOf = (d: string) => {
+  const start = addDays(d, -weekday(d));
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+};
+
+export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean }) {
+  const { ledger, go, isReviewer } = useApp();
+  const w = ledger.wallet;
+  if (!w.usable)
+    return (
+      <div className="alert error" role="alert">
+        <strong>The wallet is on hold.</strong> A reward record needs fixing:{' '}
+        {w.blocked.map((p) => `${p.id ?? 'unknown'} (${ledger.assessments.get(p.key)!.blocking})`).join(', ')}
+        .{' '}
+        {isReviewer ? (
+          <button className="link" onClick={() => go('family')}>
+            Fix it in Family
+          </button>
+        ) : (
+          'A family reviewer can fix it.'
+        )}
+      </div>
+    );
+  return (
+    <details className={`wallet ${compact ? 'compact' : ''}`} open={sheet || undefined}>
+      <summary>
+        <span className="wallet-main">
+          <span className="label">Available</span>
+          <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
+          <span className="unit">points</span>
+        </span>
+        <span className="wallet-more">Details</span>
+      </summary>
+      <dl className="wallet-grid">
+        <div>
+          <dt>Lifetime earned</dt>
+          <dd>{fmt(w.earned)}</dd>
+        </div>
+        <div>
+          <dt>Net spent</dt>
+          <dd>{fmt(w.spent)}</dd>
+        </div>
+        <div>
+          <dt>Days marked</dt>
+          <dd>{fmt(w.daysMarked)}</dd>
+        </div>
+      </dl>
+      <p className="small muted">
+        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)} and bonus tasks{' '}
+        {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
+        {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
+      </p>
+    </details>
+  );
+}
+
+export function GoalCard() {
+  const { ledger, state, requestReward, canMark, go } = useApp();
+  const r = goalReward(state.data);
+  if (!r)
+    return (
+      <Panel title="Reward goal">
+        <p>No goal reward chosen yet.</p>
+        <button className="btn" onClick={() => go('rewards')}>
+          Choose a reward
+        </button>
+      </Panel>
+    );
+  const f = funding(r.cost, ledger.wallet.available);
+  return (
+    <Panel title="Reward goal" className="goal">
+      <p className="goal-name">
+        <CategoryIcon category={r.category} /> {r.name}
+      </p>
+      {!ledger.wallet.usable ? (
+        <p className="small muted">Costs {fmt(r.cost)} pts. Funding is hidden while the wallet is on hold.</p>
+      ) : (
+        <>
+          <Bar value={f.ratio} label={`${r.name} funding`} />
+          <dl className="kv">
+            <div>
+              <dt>Cost</dt>
+              <dd>{fmt(r.cost)}</dd>
+            </div>
+            <div>
+              <dt>Still needed</dt>
+              <dd>{fmt(f.needed)}</dd>
+            </div>
+            <div>
+              <dt>Funded</dt>
+              <dd>{percent(f.ratio)}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+      <div className="row">
+        {canMark && r.availability === 'Available' && ledger.wallet.usable && (
+          <button className={`btn ${f.affordable ? 'gold' : ''}`} onClick={() => requestReward(r.id)}>
+            Request this reward
+          </button>
+        )}
+        <button className="link" onClick={() => go('rewards')}>
+          All rewards
+        </button>
+      </div>
+    </Panel>
+  );
+}
+
+function GoalStrip() {
+  const { ledger, state } = useApp();
+  const r = goalReward(state.data);
+  if (!r || !ledger.wallet.usable) return null;
+  const f = funding(r.cost, ledger.wallet.available);
+  return (
+    <button
+      className="goal-strip"
+      onClick={() => document.querySelector('.goal')?.scrollIntoView({ block: 'center' })}
+    >
+      <span>
+        Goal: <strong>{r.name}</strong>
+      </span>
+      <span>{f.affordable ? 'Ready' : `${fmt(f.needed)} to go`} ›</span>
+    </button>
+  );
+}
+
+function DateHead() {
+  const { ledger, date, setDate, today } = useApp();
+  const picker = useRef<HTMLInputElement>(null);
+  const offset = diffDays(today, date);
+  const heading =
+    offset === 0
+      ? 'Today'
+      : offset === -1
+        ? 'Yesterday'
+        : offset === 1
+          ? 'Tomorrow'
+          : formatDate(date, 'short');
+  return (
+    <div className="date-block">
+      <div className="date-head">
+        <div className="date-title">
+          <h1>{heading}</h1>
+          <p className="date-sub" data-testid="selected-date">
+            <Icon name="calendar" size={16} />
+            {formatDate(date, 'long')}
+            {offset < 0 && <span className="pill">Past day</span>}
+            {offset > 0 && <span className="pill">Planning</span>}
+          </p>
+          <input
+            ref={picker}
+            className="date-overlay"
+            type="date"
+            aria-label="Choose a date"
+            value={date}
+            onClick={() => {
+              try {
+                picker.current?.showPicker();
+              } catch {}
+            }}
+            onChange={(e) => isIsoDate(e.target.value) && setDate(e.target.value)}
+          />
+        </div>
+        {date !== today && (
+          <button className="btn small" onClick={() => setDate(today)}>
+            Back to today
+          </button>
+        )}
+      </div>
+      <div className="week-strip" role="group" aria-label="This week">
+        <button className="strip-arrow" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
+          <Icon name="left" size={18} />
+        </button>
+        {weekOf(date).map((d) => {
+          const x = ledger.day(d);
+          return (
+            <button
+              key={d}
+              className={`strip-day ${d === today ? 'is-today' : ''}`}
+              aria-pressed={d === date}
+              aria-label={`${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
+              onClick={() => setDate(d)}
+            >
+              <small>{WEEKDAYS[weekday(d)][0]}</small>
+              <strong>{parts(d).d}</strong>
+              <span className={`strip-dot ${x.perfect ? 'perfect' : x.recorded ? 'on' : ''}`} aria-hidden>
+                {x.perfect ? '★' : ''}
+              </span>
+            </button>
+          );
+        })}
+        <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
+          <Icon name="right" size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Today() {
+  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const day = ledger.day(date);
+  const habits = ledger.eligibleHabits(date);
+  const future = date > today;
+  const first = useRef(true);
+  const [hideDone, setHideDone] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
+  const was = useRef({ date, perfect: day.perfect });
+
+  useEffect(() => {
+    const prev = was.current;
+    was.current = { date, perfect: day.perfect };
+    if (prev.date !== date || prev.perfect || !day.perfect) {
+      setCelebrate(false);
+      return;
+    }
+    setCelebrate(true);
+    const t = setTimeout(() => setCelebrate(false), 2400);
+    return () => clearTimeout(t);
+  }, [date, day.perfect]);
+
+  useEffect(() => {
+    if (focusHabit) {
+      const el = document.getElementById(`habit-${focusHabit}`);
+      el?.scrollIntoView({ block: 'center' });
+      el?.querySelector<HTMLElement>('.mark.done:not(:disabled)')?.focus({ preventScroll: true });
+      first.current = false;
+      return;
+    }
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (window.scrollY > 0) window.scrollTo({ top: 0 });
+  }, [date, focusHabit]);
+
+  const left = day.eligible - day.done - day.missed;
+  const tasks = state.data.bonusTasks.filter(
+    (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
+  );
+  const shown = hideDone ? habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done') : habits;
+  const addButton = isReviewer && (
+    <button className="btn primary" onClick={addHabit}>
+      + Add habit
+    </button>
+  );
+
+  return (
+    <div className="today-layout">
+      <div className="today-main">
+        <DateHead />
+
+        <div
+          className={`day-summary ${day.perfect ? 'perfect' : ''} ${celebrate ? 'celebrate' : ''}`}
+          data-testid="day-summary"
+        >
+          <div className="day-line">
+            <strong>
+              {day.done} of {day.eligible} done
+            </strong>
+            <span className="earned" data-testid="day-earned">
+              +{fmt(day.earned)} pts
+            </span>
+          </div>
+          <Bar value={day.eligible ? day.done / day.eligible : 0} label="Habits done" />
+          {day.perfect && !future ? (
+            <>
+              <p className="small perfect-note">
+                ★ Perfect day! {fmt(day.perfectBonus)} bonus points included.
+              </p>
+              <dl className="tiles">
+                <div>
+                  <dt>Habits done</dt>
+                  <dd>{day.done}</dd>
+                </div>
+                <div>
+                  <dt>Habit points</dt>
+                  <dd>{fmt(day.habitPoints)}</dd>
+                </div>
+                <div>
+                  <dt>Perfect bonus</dt>
+                  <dd>+{fmt(day.perfectBonus)}</dd>
+                </div>
+              </dl>
+              {day.taskPoints > 0 && (
+                <p className="small">Includes {fmt(day.taskPoints)} from bonus tasks.</p>
+              )}
+            </>
+          ) : (
+            <p className="small">
+              {future
+                ? 'This day hasn’t happened yet. Check-ins open on the day itself.'
+                : day.eligible === 0
+                  ? 'No habits are scheduled for this day.'
+                  : left > 0
+                    ? `${left} still to mark. Finish all ${day.eligible} for a ${fmt(day.perfectRate)}-point perfect-day bonus.`
+                    : `All marked. You did ${day.done} ${date === today ? 'today' : 'that day'}.`}
+              {day.taskPoints > 0 && ` Includes ${fmt(day.taskPoints)} from bonus tasks.`}
+            </p>
+          )}
+          <GoalStrip />
+        </div>
+
+        {ledger.wallet.daysMarked === 0 && canMark && !future && habits.length > 0 && (
+          <p className="alert info">
+            Welcome! Tap the check on the first habit you finish to start earning points.
+          </p>
+        )}
+
+        <div className="list-head">
+          <h2>Habits</h2>
+          <button className="link small" onClick={() => go('habits')}>
+            Habit library
+          </button>
+        </div>
+
+        {habits.length === 0 ? (
+          <Empty title="Nothing scheduled" action={addButton}>
+            {isReviewer
+              ? 'Add a habit to start tracking.'
+              : 'Habits will show up here once a family reviewer adds them.'}
+          </Empty>
+        ) : (
+          <>
+            <ul className="habit-list" aria-label="Habits">
+              {shown.map((h) => (
+                <HabitRow key={h.id} habit={h} date={date} future={future} focused={focusHabit === h.id} />
+              ))}
+            </ul>
+            {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
+          </>
+        )}
+
+        {habits.length > 0 && (
+          <div className="row list-actions">
+            {addButton}
+            {day.done > 0 && (
+              <label className="check small">
+                <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+                <span>Hide completed</span>
+              </label>
+            )}
+          </div>
+        )}
+
+        {tasks.length > 0 && (
+          <details className="bonus-row">
+            <summary>
+              <Icon name="task" size={18} />
+              <span>Bonus tasks · {tasks.length} open</span>
+            </summary>
+            <ul className="plain">
+              {tasks.map((t) => (
+                <li key={t.id} className="task-mini">
+                  <div>
+                    <strong>{t.name}</strong>
+                    <small>
+                      {fmt(t.points)} pts · {t.status === 'Done' ? 'Waiting for approval' : t.status}
+                    </small>
+                  </div>
+                  {canMark && <TaskDone id={t.id} done={t.status === 'Done'} />}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      <aside className="today-side">
+        <Wallet />
+        <GoalCard />
+      </aside>
+    </div>
+  );
+}
+
+function TaskDone({ id, done }: { id: string; done: boolean }) {
+  const { run, busy } = useApp();
+  return (
+    <button
+      className="btn small"
+      disabled={busy}
+      onClick={() => run('task.progress', { id, status: done ? 'In progress' : 'Done' })}
+    >
+      {done ? 'Not done yet' : 'I did it'}
+    </button>
+  );
+}
+
+export function HabitRow({
+  habit,
+  date,
+  future,
+  focused,
+  inDialog,
+}: {
+  habit: Habit;
+  date: string;
+  future: boolean;
+  focused?: boolean;
+  inDialog?: boolean;
+}) {
+  const { ledger, run, busy, canMark, state, openHabitProgress } = useApp();
+  const mark = ledger.mark(date, habit.id);
+  const entry = ledger.entry(date, habit.id);
+  const status = mark?.status ?? null;
+  const note = entry
+    ? entry.notes
+    : (state.data.legacyNotes.find((n) => n.date === date && n.habitId === habit.id)?.notes ?? null);
+  const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [gain, setGain] = useState(0);
+  const descId = useId();
+  const points = ledger.pointsFor(habit, date);
+  const stateLabel = status ?? (future ? 'Upcoming' : 'Not marked');
+
+  useEffect(() => {
+    if (!gain) return;
+    const t = setTimeout(() => setGain(0), 1400);
+    return () => clearTimeout(t);
+  }, [gain]);
+  useEffect(() => setFailed(false), [date, status]);
+  const noteRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editing) noteRef.current?.focus();
+  }, [editing]);
+
+  const set = async (s: 'Done' | 'Missed' | null) => {
+    if (saving) return;
+    setSaving(true);
+    setFailed(false);
+    const r = await run('checkin.set', { date, habitId: habit.id, status: s });
+    setSaving(false);
+    if (!r) setFailed(true);
+    else if (s === 'Done' && (r.delta ?? 0) > 0) setGain(r.delta!);
+  };
+  const editNote = () => {
+    setMenu(false);
+    setDraft(note ?? '');
+    setEditing(true);
+  };
+  const noteName = `${note ? 'Edit' : 'Add'} note for ${habit.name}`;
+
+  return (
+    <li
+      id={`habit-${habit.id}`}
+      className={`habit ${status ? status.toLowerCase() : 'unmarked'} ${focused ? 'focused' : ''} ${saving ? 'saving' : ''}`}
+      aria-busy={saving || undefined}
+    >
+      <CategoryIcon category={habit.category} />
+      <div className="habit-text">
+        <h3>
+          {canMark && !inDialog && !future ? (
+            <button className="habit-name" onClick={() => setMenu(true)} aria-haspopup="dialog">
+              {habit.name}
+            </button>
+          ) : (
+            habit.name
+          )}
+          {note && (
+            <span className="note-flag" title="Has a note">
+              <Icon name="note" size={14} />
+            </span>
+          )}
+        </h3>
+        {habit.definition && <p>{habit.definition}</p>}
+        <p className="meta">
+          <span>{habit.category || 'General'}</span>
+          {habit.type === 'Daily Task' && <span className="chip alt">Daily task</span>}
+          <span className="pts">{fmt(points)} pts</span>
+          <span
+            id={descId}
+            className={`status-text ${canMark && !future && (status === 'Done' || !status) ? 'sr-only' : ''}`}
+          >
+            {stateLabel}
+          </span>
+          {saving && <span className="saving-text">Saving…</span>}
+        </p>
+        {note && !editing && <p className="note">“{note}”</p>}
+        {failed && <p className="row-error small">Not saved. Try again.</p>}
+      </div>
+      {canMark && (
+        <div className="habit-actions" role="group" aria-label={`${habit.name} check-in`}>
+          {gain > 0 && (
+            <span className="gain" aria-hidden>
+              +{fmt(gain)}
+            </span>
+          )}
+          {future ? (
+            <span className="opens">Opens on {formatDate(date, 'short')}</span>
+          ) : (
+            <>
+              {!inDialog && (
+                <button
+                  className="more-btn"
+                  aria-label={`More for ${habit.name}`}
+                  aria-haspopup="dialog"
+                  onClick={() => setMenu(true)}
+                >
+                  <Icon name="more" size={18} />
+                </button>
+              )}
+              <button
+                className="mark missed"
+                aria-pressed={status === 'Missed'}
+                aria-label={`Mark ${habit.name} Missed`}
+                aria-describedby={descId}
+                onClick={() => status !== 'Missed' && set('Missed')}
+              >
+                <span aria-hidden>—</span>
+                <span className="miss-word" aria-hidden>
+                  Missed
+                </span>
+              </button>
+            </>
+          )}
+          <button
+            className="mark done"
+            aria-pressed={status === 'Done'}
+            aria-label={`Mark ${habit.name} Done`}
+            aria-describedby={descId}
+            disabled={future}
+            title={future ? 'Check-ins open on the day itself' : undefined}
+            onClick={() => status !== 'Done' && set('Done')}
+          >
+            <Icon name="check" size={24} />
+          </button>
+        </div>
+      )}
+      {inDialog && canMark && !future && (
+        <div className="row habit-extra">
+          <button
+            className="btn small"
+            aria-label={`Clear ${habit.name}`}
+            disabled={!status || saving}
+            onClick={() => set(null)}
+          >
+            Clear mark
+          </button>
+          <button className="btn small" aria-label={noteName} onClick={editNote}>
+            {note ? 'Edit note' : 'Add note'}
+          </button>
+        </div>
+      )}
+      {menu && (
+        <Modal title={habit.name} onClose={() => setMenu(false)}>
+          <p className="small muted">
+            {formatDate(date, 'long')} · {stateLabel}
+          </p>
+          <div className="menu-list">
+            <button
+              aria-label={`Clear ${habit.name}`}
+              disabled={!status || saving}
+              onClick={() => {
+                setMenu(false);
+                set(null);
+              }}
+            >
+              Clear mark
+            </button>
+            <button aria-label={noteName} onClick={editNote}>
+              {note ? 'Edit note' : 'Add note'}
+            </button>
+            <button
+              onClick={() => {
+                setMenu(false);
+                openHabitProgress(habit.id, date);
+              }}
+            >
+              See progress for this habit
+            </button>
+          </div>
+        </Modal>
+      )}
+      {editing && (
+        <form
+          className="note-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await run('checkin.set', { date, habitId: habit.id, status, notes: draft }))
+              setEditing(false);
+          }}
+        >
+          <input
+            aria-label={`Note for ${habit.name}`}
+            maxLength={280}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            ref={noteRef}
+          />
+          <button className="btn small primary" disabled={busy}>
+            Save
+          </button>
+          <button type="button" className="btn small" onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        </form>
+      )}
+    </li>
+  );
+}

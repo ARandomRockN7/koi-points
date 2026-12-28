@@ -1,0 +1,359 @@
+import { useState } from 'react';
+import { addDays, formatDate } from '../domain/dates';
+import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
+import { HABIT_TYPES, type Habit } from '../domain/types';
+import { CategoryIcon } from './icons';
+import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
+
+const SUGGESTIONS = [
+  { name: 'Reading', category: 'Reading', definition: 'Read for 20 focused minutes' },
+  { name: 'Math practice', category: 'Math', definition: 'Finish a short set of problems' },
+  { name: 'Movement', category: 'Health', definition: 'Move for 20 minutes' },
+  { name: 'Help at home', category: 'Life Skills', definition: 'Do one helpful job at home' },
+  { name: 'Music practice', category: 'Music', definition: 'Practice for 15 minutes' },
+];
+
+function Categories() {
+  const { state } = useApp();
+  const cats = [...new Set(state.data.habits.map((h) => h.category).filter(Boolean))].sort();
+  return (
+    <datalist id="habit-categories">
+      {cats.map((c) => (
+        <option key={c} value={c} />
+      ))}
+    </datalist>
+  );
+}
+
+export function LaterRate({
+  rates,
+  from,
+}: {
+  rates: { effectiveDate: string; points: number }[];
+  from: string;
+}) {
+  const later = rates
+    .filter((x) => from && x.effectiveDate > from)
+    .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))[0];
+  if (!later) return null;
+  return (
+    <p className="alert warn small">
+      A later change is already scheduled: {fmt(later.points)} pts from {formatDate(later.effectiveDate)}.
+      This change only lasts until then.
+    </p>
+  );
+}
+
+export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit }) {
+  const { run, today, ledger, state } = useApp();
+  const draftMode = habit?.draft;
+  const { v, setV, bind } = useForm({
+    name: habit?.name ?? '',
+    points: habit?.rates[0] ? String(habit.rates[0].points) : '',
+    startDate: habit?.startDate && habit.startDate >= today ? habit.startDate : today,
+    endDate: habit?.endDate ?? '',
+    category: habit?.category ?? '',
+    habitType: habit?.type ?? 'Habit',
+    definition: habit?.definition ?? '',
+    notes: habit?.notes ?? '',
+  });
+  const [draft, setDraft] = useState(false);
+  const [loseBonus, setLoseBonus] = useState(false);
+  const day = ledger.day(today);
+  const atRisk = !draft && v.startDate === today && day.perfect && day.perfectBonus > 0;
+  const payload = () => ({
+    ...(atRisk ? { acknowledgeBonusLoss: loseBonus } : {}),
+    name: v.name,
+    points: v.points === '' ? null : num(v.points),
+    startDate: v.startDate || null,
+    endDate: v.endDate || null,
+    category: v.category,
+    habitType: v.habitType,
+    definition: v.definition,
+    notes: v.notes,
+  });
+  return (
+    <CommandForm
+      submit={draftMode ? 'Start this habit' : draft ? 'Save draft' : 'Add habit'}
+      onDone={onDone}
+      onSubmit={() =>
+        draftMode
+          ? run('habit.update', { id: habit!.id, activate: true, ...payload() })
+          : run('habit.create', { ...payload(), draft })
+      }
+    >
+      <Categories />
+      {!habit && (
+        <div className="chips wrap" role="group" aria-label="Suggestions">
+          {SUGGESTIONS.filter((s) => !state.data.habits.some((h) => h.name === s.name)).map((s) => (
+            <button
+              key={s.name}
+              type="button"
+              className="filter-chip"
+              onClick={() => setV((x) => ({ ...x, ...s }))}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Field label="Name">
+        <input required maxLength={120} {...bind('name')} />
+      </Field>
+      <Field label="What counts">
+        <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
+      </Field>
+      <Field label="Points">
+        <input type="number" min={1} max={100000} step={1} required={!draft} {...bind('points')} />
+      </Field>
+      <Presets
+        values={[5, 10, 15, 20]}
+        current={v.points}
+        onPick={(points) => setV((x) => ({ ...x, points }))}
+      />
+      <div className="grid2">
+        <Field label="Start date">
+          <input type="date" min={today} required={!draft} {...bind('startDate')} />
+        </Field>
+        <Field label="Category" hint="Pick one or type a new one.">
+          <input list="habit-categories" maxLength={60} {...bind('category')} />
+        </Field>
+      </div>
+      <MoreOptions>
+        <Field label="Type" hint="Both repeat every day.">
+          <select {...bind('habitType')}>
+            {HABIT_TYPES.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Last day (optional)">
+          <input type="date" min={v.startDate || today} {...bind('endDate')} />
+        </Field>
+        <Field label="Notes (optional)">
+          <textarea maxLength={1000} rows={2} {...bind('notes')} />
+        </Field>
+        {!draftMode && (
+          <label className="check">
+            <input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} />
+            <span>Save as a draft. Drafts don’t count toward any day.</span>
+          </label>
+        )}
+      </MoreOptions>
+      {atRisk && (
+        <label className="check alert warn">
+          <input
+            type="checkbox"
+            required
+            checked={loseBonus}
+            onChange={(e) => setLoseBonus(e.target.checked)}
+          />
+          <span>
+            Starting today removes today’s {fmt(day.perfectBonus)}-point perfect-day bonus until this habit is
+            done. Continue, or choose tomorrow as the start date.
+          </span>
+        </label>
+      )}
+    </CommandForm>
+  );
+}
+
+export function Habits() {
+  const { state, today, isReviewer, addHabit, go } = useApp();
+  const [editing, setEditing] = useState<string | null>(null);
+  const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
+    g,
+    items: state.data.habits.filter((h) => habitLifecycle(h, today) === g),
+  }));
+  const labels = { active: 'Active', upcoming: 'Upcoming', archived: 'Archived', draft: 'Drafts' };
+  const current = state.data.habits.find((h) => h.id === editing);
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <button className="link" onClick={() => go('today')}>
+            ‹ Back to Today
+          </button>
+          <h1>Habit library</h1>
+        </div>
+        {isReviewer && (
+          <button className="btn primary" onClick={addHabit}>
+            + Add habit
+          </button>
+        )}
+      </div>
+      {groups.map(({ g, items }) =>
+        g === 'draft' && !items.length ? null : (
+          <Panel key={g} title={`${labels[g]} (${items.length})`}>
+            {items.length === 0 ? (
+              <Empty title={`No ${labels[g].toLowerCase()} habits`} />
+            ) : (
+              <ul className="plain divided">
+                {items.map((h) => (
+                  <li key={h.id} className="lib-row">
+                    <div className="person">
+                      <CategoryIcon category={h.category} />
+                      <div>
+                        <strong>{h.name}</strong>
+                        <p className="small">{h.definition}</p>
+                        <p className="meta">
+                          <span className="chip">{h.category || 'General'}</span>
+                          <span>{h.type}</span>
+                          {h.rates.length > 0 && (
+                            <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
+                          )}
+                          <span>
+                            {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
+                            {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    {isReviewer && (
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Edit ${h.name}`}
+                      >
+                        Edit
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        ),
+      )}
+      {current && (
+        <Modal
+          title={current.draft ? 'Finish draft' : `Edit ${current.name}`}
+          onClose={() => setEditing(null)}
+        >
+          {current.draft ? (
+            <HabitForm habit={current} onDone={() => setEditing(null)} />
+          ) : (
+            <HabitEditor habit={current} onDone={() => setEditing(null)} />
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
+  const { run, today, ledger } = useApp();
+  const [tab, setTab] = useState<'details' | 'rate' | 'end'>('details');
+  const d = useForm({
+    name: habit.name,
+    category: habit.category,
+    habitType: habit.type,
+    definition: habit.definition,
+    notes: habit.notes ?? '',
+  });
+  const earliest = habit.startDate! > today ? habit.startDate! : today;
+  const r = useForm({
+    points: String(rateOn(habit, today).points),
+    effectiveDate: ledger.entry(today, habit.id) ? addDays(today, 1) : earliest,
+  });
+  const e = useForm({ endDate: habit.endDate ?? earliest });
+  const archived = habitLifecycle(habit, today) === 'archived';
+  return (
+    <div className="stack">
+      <div className="tabs" role="tablist">
+        {(['details', 'rate', 'end'] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {{ details: 'Details', rate: 'Change points', end: 'End habit' }[t]}
+          </button>
+        ))}
+      </div>
+      {tab === 'details' && (
+        <CommandForm
+          submit="Save details"
+          onDone={onDone}
+          onSubmit={() => run('habit.update', { id: habit.id, ...d.v })}
+        >
+          <Categories />
+          <Field label="Name">
+            <input required maxLength={120} {...d.bind('name')} />
+          </Field>
+          <Field label="What counts">
+            <input maxLength={300} {...d.bind('definition')} />
+          </Field>
+          <div className="grid2">
+            <Field label="Category">
+              <input list="habit-categories" maxLength={60} {...d.bind('category')} />
+            </Field>
+            <Field label="Type">
+              <select {...d.bind('habitType')}>
+                {HABIT_TYPES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Notes">
+            <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
+          </Field>
+        </CommandForm>
+      )}
+      {tab === 'rate' && (
+        <>
+          <ul className="plain small">
+            {habit.rates.map((x) => (
+              <li key={x.effectiveDate}>
+                {fmt(x.points)} pts from {formatDate(x.effectiveDate)}
+              </li>
+            ))}
+          </ul>
+          {archived ? (
+            <p className="muted">This habit has ended.</p>
+          ) : (
+            <CommandForm
+              submit="Change points"
+              onDone={onDone}
+              confirm="I understand this only affects new check-ins from that date."
+              onSubmit={() =>
+                run('habit.rate', {
+                  id: habit.id,
+                  points: num(r.v.points),
+                  effectiveDate: r.v.effectiveDate,
+                  confirmed: true,
+                })
+              }
+            >
+              <p className="small muted">
+                This changes the value of future check-ins. To fix a recorded day, change the mark on Today.
+              </p>
+              <div className="grid2">
+                <Field label="New points">
+                  <input type="number" min={1} max={100000} required {...r.bind('points')} />
+                </Field>
+                <Field label="Starting">
+                  <input type="date" min={earliest} required {...r.bind('effectiveDate')} />
+                </Field>
+              </div>
+              <LaterRate rates={habit.rates} from={r.v.effectiveDate} />
+            </CommandForm>
+          )}
+        </>
+      )}
+      {tab === 'end' &&
+        (archived ? (
+          <p className="muted">Ended on {formatDate(habit.endDate!)}. Add a new habit to start again.</p>
+        ) : (
+          <CommandForm
+            submit="End habit"
+            danger
+            onDone={onDone}
+            confirm="End this habit after the chosen day."
+            onSubmit={() => run('habit.end', { id: habit.id, endDate: e.v.endDate, confirmed: true })}
+          >
+            <Field label="Last active day" hint="This day still counts. History is kept.">
+              <input type="date" min={earliest} required {...e.bind('endDate')} />
+            </Field>
+          </CommandForm>
+        ))}
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+local-data/
+test-results/
+playwright-report/
+*.sqlite*
+*.db
+*.xlsx
+*.xls
+.env*
+!.env.example
+local-login.txt
+setup-code.txt
