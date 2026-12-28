@@ -230,6 +230,7 @@ export class Ledger {
         continue;
       }
       this.marks.set(k, c);
+      if (!this.openOn(c.date)) continue;
       const d = this.ensureDay(c.date);
       d.recorded = true;
       if (c.status === 'Done') {
@@ -301,10 +302,14 @@ export class Ledger {
     d.earned = d.habitPoints + d.perfectBonus + d.taskPoints;
   }
 
-  private openOn(date: IsoDate) {
+  countsOn(date: IsoDate) {
     if (this.data.settings.profile !== 'personal') return true;
     const start = this.data.settings.openingDate;
     return !start || date >= start;
+  }
+
+  private openOn(date: IsoDate) {
+    return this.countsOn(date);
   }
 
   private eligibleCount(date: IsoDate) {
@@ -512,7 +517,8 @@ export function dailyLog(l: Ledger): LogDay[] {
     (a, b) =>
       a.date.localeCompare(b.date) || l.habits.get(a.habitId)!.sortOrder - l.habits.get(b.habitId)!.sortOrder,
   );
-  for (const c of marks)
+  for (const c of marks) {
+    if (!l.countsOn(c.date)) continue;
     push(c.date, {
       kind: 'habit',
       label: l.habits.get(c.habitId)!.name,
@@ -521,6 +527,7 @@ export function dailyLog(l: Ledger): LogDay[] {
       habitId: c.habitId,
       status: c.status!,
     });
+  }
   for (const d of l.days.values())
     if (d.perfect) push(d.date, { kind: 'perfect', label: 'Perfect-day bonus', points: d.perfectBonus });
   for (const t of l.data.bonusTasks)

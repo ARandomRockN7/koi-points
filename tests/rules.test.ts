@@ -294,6 +294,28 @@ describe('import and persistence', () => {
     const l = new Ledger(d, '2026-12-05');
     expect(l.invalidMarks).toHaveLength(3);
   });
+
+  it('leaves family marks before the opening date out of the wallet', () => {
+    const d = makeWorkspace('personal').repo.load();
+    d.checkins.push({
+      date: '2026-12-05',
+      habitId: 'G001',
+      status: 'Done',
+      capturedPoints: 10,
+      dayId: 'D20261205',
+      entryId: null,
+      notes: null,
+      sourceCell: null,
+      updatedAt: null,
+    });
+    const before = new Ledger(d, '2026-12-05').wallet.available;
+    d.settings.openingDate = '2027-01-01';
+    const practice = makeWorkspace('practice').repo.load();
+    const practiceBefore = new Ledger(practice, '2026-12-05').wallet.available;
+    practice.settings.openingDate = '2027-01-01';
+    expect(new Ledger(d, '2026-12-05').wallet.available).toBe(before - 10);
+    expect(new Ledger(practice, '2026-12-05').wallet.available).toBe(practiceBefore);
+  });
 });
 
 function handoffNorm(w: Workspace) {
