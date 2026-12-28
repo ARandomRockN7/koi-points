@@ -3137,6 +3137,7 @@ button,
   .main-foot {
     display: block;
     margin-top: 24px;
+    padding-bottom: 8px;
   }
   .top-tools {
     gap: 6px;
@@ -3248,14 +3249,15 @@ button,
     align-self: start;
   }
   .points-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    overflow: visible;
   }
   .points-strip span,
   .points-strip strong,
   .points-strip .link {
     flex: none;
+    max-width: 100%;
+    white-space: normal;
   }
   .habits-jump {
     min-height: 44px;

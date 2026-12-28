@@ -41,6 +41,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Habits and rewards use local pictures, and repeated labels were taken off the screens.',
       },
+      {
+        kind: 'Fixed',
+        text: 'On a phone, every point value stays readable, and the version badge sits above the bottom bar.',
+      },
     ],
   },
 ];
