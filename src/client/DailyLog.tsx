@@ -170,7 +170,9 @@ export function DailyLog() {
                     ))}
                   </ul>
                   <p className="small muted log-foot">
-                    {filtered && 'Full day: '}Earned {fmt(d.earned)} · Spent {fmt(d.spent)} ·{' '}
+                    {filtered && 'Full day: '}Earned {fmt(d.earned)}
+                    {d.day.heldPoints > 0 ? ` · ${fmt(d.day.heldPoints)} on hold` : ''} · Spent {fmt(d.spent)}{' '}
+                    ·{' '}
                     <button className="link" onClick={() => openDay(d.date)}>
                       Open day
                     </button>

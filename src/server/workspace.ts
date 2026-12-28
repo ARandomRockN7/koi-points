@@ -65,6 +65,9 @@ const REVIEW_COMMANDS = new Set([
   'reward.save',
   'reward.availability',
   'task.create',
+  'goal.save',
+  'project.save',
+  'core.save',
   'task.approve',
   'task.reverse',
   'task.cancel',
@@ -616,6 +619,114 @@ export class Workspace {
         const message = `Cancelled ${t.name}.`;
         this.log(cmd, actor, 'bonusTask', t.id, message);
         return { message, id: t.id };
+      }
+
+      case 'goal.save': {
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('J');
+        const existing = this.repo.goals().find((g) => g.id === id);
+        if (cmd.id && !existing) fail('That goal does not exist.', 'not_found', 404);
+        const goal = {
+          id,
+          name: str(cmd.name, 'Name', 120),
+          detail: opt(cmd.detail, 'Detail', 300)?.trim() ?? '',
+          status: cmd.status
+            ? oneOf(cmd.status, ['Open', 'Done'] as const, 'Status')
+            : (existing?.status ?? 'Open'),
+          createdBy: existing?.createdBy ?? actor.name,
+        };
+        this.repo.putGoal(goal);
+        const message = existing ? `Updated goal ${goal.name}.` : `Added goal ${goal.name}.`;
+        this.log(cmd, actor, 'goal', goal.id, message);
+        return { message, id: goal.id };
+      }
+
+      case 'project.save': {
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('P');
+        const existing = this.repo.projects().find((p) => p.id === id);
+        if (cmd.id && !existing) fail('That project does not exist.', 'not_found', 404);
+        const project = {
+          id,
+          name: str(cmd.name, 'Name', 120),
+          goal: opt(cmd.goal, 'Goal', 300)?.trim() ?? '',
+          status: cmd.status
+            ? oneOf(cmd.status, ['Open', 'Done'] as const, 'Status')
+            : (existing?.status ?? 'Open'),
+          createdBy: existing?.createdBy ?? actor.name,
+        };
+        this.repo.putProject(project);
+        const message = existing ? `Updated project ${project.name}.` : `Added project ${project.name}.`;
+        this.log(cmd, actor, 'project', project.id, message);
+        return { message, id: project.id };
+      }
+
+      case 'project.log': {
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        const event = {
+          id: this.repo.nextId('E'),
+          projectId: saved.id,
+          date: this.notFuture(date(cmd.date ?? today, 'Date'), 'The project note'),
+          body: str(cmd.body, 'What is happening', 500),
+          author: actor.name,
+          createdAt: this.now(),
+        };
+        this.repo.putProjectEvent(event);
+        const message = `${actor.name} added a note to ${saved.name}.`;
+        this.log(cmd, actor, 'projectEvent', event.id, message, { date: event.date });
+        return { message, id: event.id };
+      }
+
+      case 'core.save': {
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('C');
+        const existing = this.repo.coreTasks().find((t) => t.id === id);
+        if (cmd.id && !existing) fail('That core task does not exist.', 'not_found', 404);
+        const start = date(cmd.startDate ?? existing?.startDate ?? today, 'Start date');
+        const end = cmd.endDate ? date(cmd.endDate, 'End date') : (existing?.endDate ?? null);
+        if (end && end < start) fail('The end date is before the start date.');
+        const task = {
+          id,
+          name: str(cmd.name, 'Name', 120),
+          definition: opt(cmd.definition, 'What counts', 300)?.trim() ?? '',
+          startDate: start,
+          endDate: end,
+        };
+        this.repo.putCoreTask(task);
+        const message = existing ? `Updated core task ${task.name}.` : `Added core task ${task.name}.`;
+        this.log(cmd, actor, 'coreTask', task.id, message, { date: task.startDate });
+        return { message, id: task.id };
+      }
+
+      case 'core.mark': {
+        const task = this.repo.coreTasks().find((t) => t.id === cmd.id);
+        if (!task) fail('That core task does not exist.', 'not_found', 404);
+        const core = task!;
+        const d = date(cmd.date ?? today, 'Date');
+        this.notFuture(d, 'A core task');
+        const opening = this.repo.settings().openingDate;
+        if (this.profile === 'personal' && opening && d < opening)
+          fail(
+            `Family tracking starts on ${opening}. Earlier days are not part of the record.`,
+            'before_start',
+          );
+        if (d < core.startDate || (core.endDate && d > core.endDate))
+          fail(`${core.name} is not required on ${d}.`, 'ineligible');
+        const done = cmd.status === 'Done';
+        if (!done && cmd.status !== null) fail('A core task is either done or not marked.');
+        const prev = this.repo.coreMarks().find((m) => m.date === d && m.coreId === core.id);
+        if (done && prev) return { message: `${core.name} is already done.`, unchanged: true };
+        if (!done && !prev) return { message: `${core.name} is not marked.`, unchanged: true };
+        if (done) this.repo.putCoreMark({ date: d, coreId: core.id, status: 'Done', updatedAt: this.now() });
+        else this.repo.clearCoreMark(d, core.id);
+        const held = this.ledger().day(d);
+        const message = done
+          ? `${core.name} is done. Points for ${d} can count.`
+          : `${core.name} is not marked. Points for ${d} stay on hold until it is done.`;
+        this.log(cmd, actor, 'coreMark', `${d}|${core.id}`, message, {
+          date: d,
+          delta: done ? held.earned : -held.heldPoints,
+        });
+        return { message, id: core.id, delta: done ? held.earned : -held.heldPoints };
       }
 
       case 'purchase.request': {

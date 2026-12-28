@@ -192,7 +192,7 @@ function Changes({ r }: { r: Release }) {
 export function VersionBadge() {
   const [open, setOpen] = useState(false);
   const fresh = useSyncExternalStore(subscribeSeen, () => seen !== APP_VERSION);
-  const [latest, ...older] = CHANGELOG;
+  const latest = CHANGELOG[0];
   return (
     <>
       <button
@@ -219,14 +219,6 @@ export function VersionBadge() {
               </h3>
               <Changes r={latest} />
             </section>
-            {older.map((r) => (
-              <details key={r.version} className="release">
-                <summary>
-                  Version {r.version} <small className="muted">{formatDate(r.date)}</small>
-                </summary>
-                <Changes r={r} />
-              </details>
-            ))}
           </Modal>,
           document.body,
         )}

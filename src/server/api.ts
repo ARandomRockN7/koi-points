@@ -104,7 +104,18 @@ export function createApi(opts: ApiOptions) {
     const s = w.state();
     if (m.role === 'reviewer') return s;
     const actions = s.actions.filter((a) =>
-      ['checkin', 'purchase', 'bonusTask', 'habit', 'reward'].includes(a.entity),
+      [
+        'checkin',
+        'purchase',
+        'bonusTask',
+        'habit',
+        'reward',
+        'goal',
+        'project',
+        'projectEvent',
+        'coreTask',
+        'coreMark',
+      ].includes(a.entity),
     );
     return {
       ...s,

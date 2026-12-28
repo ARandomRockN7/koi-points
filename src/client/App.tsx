@@ -23,6 +23,7 @@ import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
+import { Plans } from './Plans';
 import { Today, Wallet } from './Today';
 import { AppCtx, Avatar, Modal, profileName, useTopDialog, type Ctx, type View } from './ui';
 
@@ -226,6 +227,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'today' },
   { view: 'progress', label: 'Progress', icon: 'progress' },
   { view: 'log', label: 'Log', icon: 'log' },
+  { view: 'plans', label: 'Plans', icon: 'target' },
   { view: 'rewards', label: 'Rewards', icon: 'rewards' },
   { view: 'family', label: 'Family', icon: 'family' },
 ];
@@ -334,7 +336,7 @@ function Workspace({
       } catch (e) {
         if ((e as ApiError).code === 'offline') setOnline(false);
       }
-    }, 20000);
+    }, 5000);
     return () => {
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('offline', off);
@@ -723,6 +725,8 @@ function Workspace({
           <Progress />
         ) : view === 'log' ? (
           <DailyLog />
+        ) : view === 'plans' ? (
+          <Plans />
         ) : view === 'rewards' ? (
           <Rewards />
         ) : view === 'habits' ? (

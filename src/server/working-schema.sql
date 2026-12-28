@@ -205,6 +205,57 @@ CREATE TABLE integration_settings (
   PRIMARY KEY (workspace, provider)
 );
 
+CREATE TABLE goals (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Done')),
+  created_by TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE projects (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  goal TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Done')),
+  created_by TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE project_events (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  body TEXT NOT NULL,
+  author TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
+);
+CREATE INDEX project_events_project ON project_events (workspace, project_id, created_at);
+
+CREATE TABLE core_tasks (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  definition TEXT NOT NULL DEFAULT '',
+  start_date TEXT NOT NULL,
+  end_date TEXT,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE core_marks (
+  workspace TEXT NOT NULL,
+  date TEXT NOT NULL,
+  core_id TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('Done')),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, date, core_id)
+);
+
 CREATE TABLE integration_links (
   workspace TEXT NOT NULL,
   provider TEXT NOT NULL,

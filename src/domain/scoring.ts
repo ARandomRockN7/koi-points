@@ -158,6 +158,8 @@ export interface DaySummary {
   perfectBonus: number;
   taskPoints: number;
   earned: number;
+  /** Points kept aside until every core task for the day is done. */
+  heldPoints: number;
 }
 
 export interface PeriodSummary {
@@ -175,6 +177,7 @@ export interface PeriodSummary {
   completion: number | null;
   untrackedDays: number;
   perfectDays: number;
+  heldPoints: number;
 }
 
 export type CellState = 'done' | 'missed' | 'unmarked' | 'inactive' | 'future';
@@ -201,6 +204,7 @@ export class Ledger {
     perfectBonus: number;
     taskPoints: number;
     daysMarked: number;
+    heldPoints: number;
     blocked: Purchase[];
     usable: boolean;
   };
@@ -209,6 +213,11 @@ export class Ledger {
     readonly data: WorkspaceData,
     readonly today: IsoDate,
   ) {
+    data.goals ??= [];
+    data.projects ??= [];
+    data.projectEvents ??= [];
+    data.coreTasks ??= [];
+    data.coreMarks ??= [];
     this.habits = new Map(data.habits.map((h) => [h.id, h]));
     this.validHabits = data.habits.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
@@ -265,6 +274,7 @@ export class Ledger {
       perfectBonus: all.perfectBonus,
       taskPoints: all.taskPoints,
       daysMarked: all.days,
+      heldPoints: all.heldPoints,
       blocked,
       usable: blocked.length === 0,
     };
@@ -293,13 +303,30 @@ export class Ledger {
       perfectBonus: 0,
       taskPoints: 0,
       earned: 0,
+      heldPoints: 0,
     };
+  }
+
+  coreOpen(date: IsoDate) {
+    const due = (this.data.coreTasks ?? []).filter(
+      (t) => t.startDate <= date && (t.endDate === null || date <= t.endDate),
+    );
+    if (!due.length || date > this.today) return [];
+    const done = new Set(
+      (this.data.coreMarks ?? []).filter((m) => m.date === date && m.status === 'Done').map((m) => m.coreId),
+    );
+    return due.filter((t) => !done.has(t.id));
   }
 
   private finish(d: DaySummary) {
     d.perfect = d.eligible > 0 && d.done === d.eligible;
     d.perfectBonus = d.perfect ? d.perfectRate : 0;
     d.earned = d.habitPoints + d.perfectBonus + d.taskPoints;
+    d.heldPoints = 0;
+    if (d.earned > 0 && this.coreOpen(d.date).length) {
+      d.heldPoints = d.earned;
+      d.earned = 0;
+    }
   }
 
   countsOn(date: IsoDate) {
@@ -376,6 +403,7 @@ export class Ledger {
       completion: null,
       untrackedDays: 0,
       perfectDays: 0,
+      heldPoints: 0,
     };
     for (const d of this.days.values()) {
       if (d.date < from || d.date > to) continue;
@@ -390,6 +418,7 @@ export class Ledger {
       s.perfectBonus += d.perfectBonus;
       s.taskPoints += d.taskPoints;
       s.earned += d.earned;
+      s.heldPoints += d.heldPoints;
     }
     for (const f of this.flows) {
       if (f.date < from || f.date > to) continue;

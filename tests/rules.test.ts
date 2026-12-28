@@ -316,6 +316,27 @@ describe('import and persistence', () => {
     expect(new Ledger(d, '2026-12-05').wallet.available).toBe(before - 10);
     expect(new Ledger(practice, '2026-12-05').wallet.available).toBe(practiceBefore);
   });
+
+  it('holds a day’s points until its core tasks are done', () => {
+    const w = makeWorkspace('practice');
+    const id = run(w, 'core.save', {
+      name: 'Journal',
+      definition: 'Write the day',
+      startDate: '2026-12-05',
+    }).id!;
+    for (const g of starters) mark(w, '2026-12-05', g, 'Done');
+    const held = w.ledger().day('2026-12-05');
+    expect(held.heldPoints).toBeGreaterThan(0);
+    expect(held.earned).toBe(0);
+    const projectId = run(w, 'project.save', { name: 'Bird feeder', goal: 'Build it together' }).id!;
+    run(w, 'project.log', { id: projectId, body: 'Cut the first piece.', date: '2026-12-05' }, learner);
+    expect(w.repo.projectEvents()).toHaveLength(1);
+    run(w, 'core.mark', { id, date: '2026-12-05', status: 'Done' }, learner);
+    const released = w.ledger().day('2026-12-05');
+    expect(released.heldPoints).toBe(0);
+    expect(released.earned).toBe(held.heldPoints);
+    expect(() => run(w, 'core.save', { name: 'Nope', startDate: '2026-12-05' }, learner)).toThrow(/reviewer/);
+  });
 });
 
 function handoffNorm(w: Workspace) {

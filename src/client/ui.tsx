@@ -14,7 +14,7 @@ import type { Profile } from '../domain/types';
 import type { ReviewState } from '../domain/review';
 import type { AppState, CommandResult, User } from './api';
 
-export type View = 'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits';
+export type View = 'today' | 'progress' | 'log' | 'plans' | 'rewards' | 'family' | 'habits';
 
 export interface Ctx {
   user: User;

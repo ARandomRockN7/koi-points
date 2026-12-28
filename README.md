@@ -52,7 +52,7 @@ The server checks every action, and Postgres row-level security enforces the sam
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.
-- The version number in the lower-left corner opens the list of changes in each release.
+- The version number opens the notes for version 1.00.
 - Download a backup from **Family → Settings → Data and backups**. Restore it in the same place; a preview appears before anything changes.
 - CSV exports put an apostrophe before text that a spreadsheet could run as a formula, such as a note starting with `=`. Text that already starts with apostrophes before such a character gets one more, so removing a single leading apostrophe from those cells restores the original text. Numbers are exported unchanged.
 

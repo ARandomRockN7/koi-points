@@ -88,6 +88,26 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
     pk: ['provider'],
     cols: ['provider', 'enabled', 'habit_id', 'lists', 'start_date'],
   },
+  goals: {
+    pk: ['id'],
+    cols: ['id', 'name', 'detail', 'status', 'created_by'],
+  },
+  projects: {
+    pk: ['id'],
+    cols: ['id', 'name', 'goal', 'status', 'created_by'],
+  },
+  project_events: {
+    pk: ['id'],
+    cols: ['id', 'project_id', 'date', 'body', 'author', 'created_at'],
+  },
+  core_tasks: {
+    pk: ['id'],
+    cols: ['id', 'name', 'definition', 'start_date', 'end_date'],
+  },
+  core_marks: {
+    pk: ['date', 'core_id'],
+    cols: ['date', 'core_id', 'status', 'updated_at'],
+  },
   integration_links: {
     pk: ['provider', 'kind', 'external_id'],
     cols: [

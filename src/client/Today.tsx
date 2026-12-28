@@ -54,7 +54,11 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
       </dl>
       <p className="small muted">
         Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)} and bonus tasks{' '}
-        {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
+        {fmt(w.taskPoints)}.
+        {w.heldPoints > 0
+          ? ` ${fmt(w.heldPoints)} points stay on hold until that day’s core tasks are done.`
+          : ''}{' '}
+        Spent {fmt(w.debits)} on approved rewards
         {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
       </p>
     </details>
@@ -321,6 +325,11 @@ export function Today() {
               {day.taskPoints > 0 && (
                 <p className="small">Includes {fmt(day.taskPoints)} from bonus tasks.</p>
               )}
+              {day.heldPoints > 0 && (
+                <p className="small">
+                  {fmt(day.heldPoints)} points stay on hold until every core task for this day is done.
+                </p>
+              )}
             </>
           ) : (
             <p className="small">
@@ -334,10 +343,14 @@ export function Today() {
                       ? `${left} still to mark. Finish all ${day.eligible} for a ${fmt(day.perfectRate)}-point perfect-day bonus.`
                       : `All marked. You did ${day.done} ${date === today ? 'today' : 'that day'}.`}
               {day.taskPoints > 0 && ` Includes ${fmt(day.taskPoints)} from bonus tasks.`}
+              {day.heldPoints > 0 &&
+                ` ${fmt(day.heldPoints)} points stay on hold until every core task for this day is done.`}
             </p>
           )}
           <GoalStrip />
         </div>
+
+        <CoreTasks date={date} future={future} beforeStart={beforeStart} />
 
         <div className="list-head">
           <h2>Habits</h2>
@@ -412,6 +425,54 @@ export function Today() {
         <GoalCard />
       </aside>
     </div>
+  );
+}
+
+function CoreTasks({ date, future, beforeStart }: { date: string; future: boolean; beforeStart: boolean }) {
+  const { state, ledger, canMark, run, busy, go } = useApp();
+  const tasks = state.data.coreTasks.filter(
+    (t) => t.startDate <= date && (t.endDate === null || date <= t.endDate),
+  );
+  if (!tasks.length) return null;
+  const open = ledger.coreOpen(date);
+  return (
+    <section className="core-block" aria-labelledby="core-heading">
+      <div className="list-head">
+        <h2 id="core-heading">Core tasks</h2>
+        <button className="link small" onClick={() => go('plans')}>
+          Plans
+        </button>
+      </div>
+      <p className="small muted">
+        These are required for the day. Points stay on hold until each one is done.
+      </p>
+      <ul className="habit-list" aria-label="Core tasks">
+        {tasks.map((t) => {
+          const done = state.data.coreMarks.some((m) => m.date === date && m.coreId === t.id);
+          return (
+            <li key={t.id} className="habit">
+              <div className="habit-main">
+                <strong>{t.name}</strong>
+                {t.definition && <small>{t.definition}</small>}
+              </div>
+              <button
+                type="button"
+                className="mark done"
+                aria-pressed={done}
+                aria-label={done ? `${t.name} done` : `Mark ${t.name} done`}
+                disabled={!canMark || busy || future || beforeStart}
+                onClick={() => run('core.mark', { id: t.id, date, status: done ? null : 'Done' })}
+              >
+                {done ? '✓' : ''}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {open.length > 0 && !future && !beforeStart && (
+        <p className="small">Still open: {open.map((t) => t.name).join(', ')}.</p>
+      )}
+    </section>
   );
 }
 

@@ -191,7 +191,7 @@ for (const [w, h] of [
     await signIn(page);
     for (const ws of ['Practice', 'Family']) {
       await page.getByRole('button', { name: `Open ${ws}` }).click();
-      for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
+      for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Family']) {
         await nav(page, view);
         await expect(page.locator('main h1')).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -338,7 +338,9 @@ test('quick add, version history and focus', async ({ page }) => {
 
   await page.getByRole('button', { name: /^Version / }).click();
   await expect(d).toContainText('Version 1.00');
-  await expect(d).toContainText('Version 1.0.0');
+  await expect(d).not.toContainText('Version 1.0.0');
+  await expect(d).not.toContainText('Version 1.1');
+  await expect(d).not.toContainText('Version 1.4');
   await page.keyboard.press('Escape');
 });
 
@@ -389,7 +391,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
 
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
+    for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Family']) {
       await nav(page, view);
       await expect(page.locator('main h1')).toBeVisible();
       expect(
@@ -562,6 +564,42 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   await nav(page, 'Family');
   await page.getByRole('tab', { name: 'Bonus tasks' }).click();
   await expect(page.locator('.purchase', { hasText: 'Water plants' })).toHaveCount(1);
+});
+
+test('plans, timelines and core tasks are shared', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'Open Family' }).click();
+  await nav(page, 'Plans');
+  await expect(page.getByRole('heading', { name: 'Plans' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add goal' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Finish the feeder');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add goal' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('Finish the feeder', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add project' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Bird feeder');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add project' }).click();
+  await expect(page.getByText('Bird feeder', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add core task' }).click();
+  await page.getByRole('dialog').getByLabel('Name').fill('Journal');
+  await page.getByRole('dialog').getByLabel('What counts').fill('Write the day');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add core task' }).click();
+  await expect(page.getByText('Journal', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.getByRole('button', { name: 'Open Family' }).click();
+  await nav(page, 'Plans');
+  await expect(page.getByText('Finish the feeder', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add goal' })).toHaveCount(0);
+  await page.getByLabel('What is happening').fill('Cut the first piece.');
+  await page.getByRole('button', { name: 'Add to timeline' }).click();
+  await expect(page.getByText('Cut the first piece.', { exact: true })).toBeVisible();
+  await nav(page, 'Today');
+  await page.getByRole('button', { name: 'Back to today' }).click();
+  await expect(page.getByRole('heading', { name: 'Core tasks' })).toBeVisible();
+  await expect(page.getByText('Points stay on hold until each one is done.')).toBeVisible();
+  await page.getByRole('button', { name: 'Mark Journal done' }).click();
+  await expect(page.getByRole('button', { name: 'Journal done' })).toBeVisible();
 });
 
 test('a check-in waits for another save and Missed is labelled on phones', async ({ page }) => {
