@@ -124,7 +124,7 @@ export function DailyLog() {
                         {d.day.recorded
                           ? `${d.day.done} of ${d.day.eligible} habits done${d.day.missed ? `, ${d.day.missed} missed` : ''}`
                           : 'No habits marked'}
-                        {d.day.perfect ? ' · ★ Perfect day' : ''}
+                        {d.day.perfect ? ' · Perfect day' : ''}
                         {d.spent !== 0 ? ` · Rewards ${signed(-d.spent)}` : ''}
                       </small>
                     </span>

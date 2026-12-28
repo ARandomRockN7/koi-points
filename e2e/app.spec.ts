@@ -76,7 +76,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await page.getByRole('button', { name: 'Previous month' }).click();
   await expect(page.getByTestId('period-earned')).toHaveText('1,994');
   await expect(page.getByTestId('period-completion')).toHaveText('77%');
-  await expect(page.getByTestId('lifetime')).toHaveText('5,436');
+  await expect(page.locator('.top-balance')).toContainText('5,436');
   await page
     .getByRole('button', { name: /^Reading, .*Done$/ })
     .first()
@@ -586,6 +586,7 @@ test('plans, timelines and core tasks are shared', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Add core task' }).click();
   await expect(page.getByText('Journal', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'I am Khoi' })).toBeVisible();
   await signIn(page, 'khoi@example.com', 'I am Khoi');
   await page.getByRole('button', { name: 'Open Family' }).click();
   await nav(page, 'Plans');

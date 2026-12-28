@@ -125,8 +125,8 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     if (!p) load();
   };
   const signOut = async () => {
-    await api('auth/logout', {}).catch(() => {});
     sessionStorage.clear();
+    await api('auth/logout', {}).catch(() => {});
     onSignOut();
   };
 

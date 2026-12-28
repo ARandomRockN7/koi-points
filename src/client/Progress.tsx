@@ -54,17 +54,11 @@ export function Progress() {
     <div className="stack">
       <div className="page-head">
         <h1>Progress</h1>
-        <div className="lifetime-chip" title="Lifetime balance does not change with the period">
-          <span>Lifetime available</span>
-          <strong data-testid="lifetime">
-            {ledger.wallet.usable ? fmt(ledger.wallet.available) : 'On hold'}
-          </strong>
-        </div>
       </div>
 
       {opening && today < opening && (
         <p className="alert info">
-          Family tracking starts {formatDate(opening, 'long')}. Earlier dates are not the start of the record.
+          Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
         </p>
       )}
       <div className="toolbar">
@@ -552,7 +546,7 @@ function MonthView({ month }: { month: string }) {
               <span className="cal-key tracked" aria-hidden /> Habits done
             </li>
             <li>
-              <span aria-hidden>★</span> Perfect day
+              <Icon name="star" size={14} /> Perfect day
             </li>
             <li>
               <span className="cal-key untracked" aria-hidden /> Not tracked
@@ -594,7 +588,15 @@ function MonthView({ month }: { month: string }) {
                 >
                   <small>{parts(d).d}</small>
                   <strong aria-hidden>
-                    {kind === 'perfect' ? '★' : kind === 'tracked' ? x.done : kind === 'future' ? '·' : ''}
+                    {kind === 'perfect' ? (
+                      <Icon name="star" size={12} />
+                    ) : kind === 'tracked' ? (
+                      x.done
+                    ) : kind === 'future' ? (
+                      '·'
+                    ) : (
+                      ''
+                    )}
                   </strong>
                 </button>
               );

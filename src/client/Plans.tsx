@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatDate } from '../domain/dates';
 import type { Project } from '../domain/types';
-import { CommandForm, Empty, Field, Modal, Panel, useApp, useForm, WorkspaceTag } from './ui';
+import { CommandForm, Empty, Field, Modal, Panel, useApp, useForm } from './ui';
 
 export function Plans() {
   const { isReviewer, state, today } = useApp();
@@ -16,7 +16,6 @@ export function Plans() {
           <h1>Plans</h1>
           <p className="muted">Goals, projects, and the daily tasks that keep a day’s points available.</p>
         </div>
-        <WorkspaceTag />
       </div>
 
       <Panel

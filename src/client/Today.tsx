@@ -81,7 +81,7 @@ export function GoalCard() {
   return (
     <Panel title="Reward goal" className="goal">
       <p className="goal-name">
-        <CategoryIcon category={r.category} /> {r.name}
+        <CategoryIcon category={r.category} name={r.name} /> {r.name}
       </p>
       {!ledger.wallet.usable ? (
         <p className="small muted">Costs {fmt(r.cost)} pts. Funding is hidden while the wallet is on hold.</p>
@@ -115,24 +115,6 @@ export function GoalCard() {
         </button>
       </div>
     </Panel>
-  );
-}
-
-function GoalStrip() {
-  const { ledger, state } = useApp();
-  const r = goalReward(state.data);
-  if (!r || !ledger.wallet.usable) return null;
-  const f = funding(r.cost, ledger.wallet.available);
-  return (
-    <button
-      className="goal-strip"
-      onClick={() => document.querySelector('.goal')?.scrollIntoView({ block: 'center' })}
-    >
-      <span>
-        Goal: <strong>{r.name}</strong>
-      </span>
-      <span>{f.affordable ? 'Ready' : `${fmt(f.needed)} to go`} ›</span>
-    </button>
   );
 }
 
@@ -196,7 +178,7 @@ function DateHead() {
               <small>{WEEKDAYS[weekday(d)][0]}</small>
               <strong>{parts(d).d}</strong>
               <span className={`strip-dot ${x.perfect ? 'perfect' : x.recorded ? 'on' : ''}`} aria-hidden>
-                {x.perfect ? '★' : ''}
+                {x.perfect ? <Icon name="star" size={10} /> : null}
               </span>
             </button>
           );
@@ -264,25 +246,23 @@ export function Today() {
       <div className="today-main">
         <DateHead />
 
-        {beforeStart && opening && (
+        {opening && (beforeStart || today < opening) && (
           <p className="alert info start-note">
             Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
           </p>
-        )}
-        {opening && today < opening && !beforeStart && (
-          <p className="alert info start-note">Family tracking starts {formatDate(opening, 'long')}.</p>
         )}
 
         <div className="points-strip" aria-label="Point values">
           <strong>Point values</strong>
           <span>Perfect day +{fmt(day.perfectRate)}</span>
-          {state.data.habits
-            .filter((h) => !h.draft)
-            .map((h) => (
-              <span key={h.id}>
-                {h.name} {fmt(ledger.scheduledPoints(h, opening && date < opening ? opening : date))}
-              </span>
-            ))}
+          {habits.length === 0 &&
+            state.data.habits
+              .filter((h) => !h.draft)
+              .map((h) => (
+                <span key={h.id}>
+                  {h.name} {fmt(ledger.scheduledPoints(h, opening && date < opening ? opening : date))}
+                </span>
+              ))}
           {isReviewer && (
             <button className="link small" onClick={() => go('habits')}>
               Change points
@@ -306,7 +286,7 @@ export function Today() {
           {day.perfect && !future ? (
             <>
               <p className="small perfect-note">
-                ★ Perfect day! {fmt(day.perfectBonus)} bonus points included.
+                Perfect day. {fmt(day.perfectBonus)} bonus points included.
               </p>
               <dl className="tiles">
                 <div>
@@ -334,7 +314,7 @@ export function Today() {
           ) : (
             <p className="small">
               {beforeStart && opening
-                ? `Check-ins open on ${formatDate(opening, 'long')}.`
+                ? 'Check-ins stay closed until then.'
                 : future
                   ? 'This day hasn’t happened yet. Check-ins open on the day itself.'
                   : day.eligible === 0
@@ -347,14 +327,13 @@ export function Today() {
                 ` ${fmt(day.heldPoints)} points stay on hold until every core task for this day is done.`}
             </p>
           )}
-          <GoalStrip />
         </div>
 
         <CoreTasks date={date} future={future} beforeStart={beforeStart} />
 
         <div className="list-head">
           <h2>Habits</h2>
-          <button className="link small" onClick={() => go('habits')}>
+          <button className="link small habits-jump" onClick={() => go('habits')}>
             Habit library
           </button>
         </div>
@@ -362,7 +341,7 @@ export function Today() {
         {habits.length === 0 ? (
           <Empty title="Nothing scheduled" action={addButton}>
             {beforeStart && opening
-              ? `Habits open on ${formatDate(opening, 'long')}.`
+              ? 'Habits show up here when tracking starts.'
               : isReviewer
                 ? 'Add a habit to start tracking.'
                 : 'Habits will show up here once a family reviewer adds them.'}
@@ -463,7 +442,7 @@ function CoreTasks({ date, future, beforeStart }: { date: string; future: boolea
                 disabled={!canMark || busy || future || beforeStart}
                 onClick={() => run('core.mark', { id: t.id, date, status: done ? null : 'Done' })}
               >
-                {done ? '✓' : ''}
+                {done ? <Icon name="check" size={18} /> : null}
               </button>
             </li>
           );
@@ -556,7 +535,7 @@ export function HabitRow({
       className={`habit ${status ? status.toLowerCase() : 'unmarked'} ${focused ? 'focused' : ''} ${saving ? 'saving' : ''}`}
       aria-busy={saving || undefined}
     >
-      <CategoryIcon category={habit.category} />
+      <CategoryIcon category={habit.category} name={habit.name} />
       <div className="habit-text">
         <h3>
           {canMark && !inDialog && !future ? (
@@ -574,7 +553,6 @@ export function HabitRow({
         </h3>
         {habit.definition && <p>{habit.definition}</p>}
         <p className="meta">
-          <span>{habit.category || 'General'}</span>
           {habit.type === 'Daily Task' && <span className="chip alt">Daily task</span>}
           <span className="pts">{fmt(points)} pts</span>
           <span

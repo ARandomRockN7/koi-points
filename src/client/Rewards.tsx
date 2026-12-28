@@ -43,7 +43,7 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
       onSubmit={() => run('purchase.request', { rewardId, notes, expectedCost: r.cost })}
     >
       <div className="reward-hero">
-        <CategoryIcon category={r.category} large />
+        <CategoryIcon category={r.category} name={r.name} large />
         <strong>{r.name}</strong>
       </div>
       <dl className="kv">
@@ -80,9 +80,9 @@ function FeaturedGoal() {
   return (
     <section className="featured goal" aria-label="Your goal">
       <div className="reward-hero">
-        <CategoryIcon category={r.category} large />
+        <CategoryIcon category={r.category} name={r.name} large />
         <div>
-          <span className="chip gold">★ Your goal</span>
+          <span className="chip gold">Your goal</span>
           <h2>{r.name}</h2>
         </div>
       </div>
@@ -101,9 +101,13 @@ function FeaturedGoal() {
           <dd>{percent(f.ratio)}</dd>
         </div>
       </dl>
-      {canMark && r.availability === 'Available' && f.affordable && (
-        <button className="btn gold" onClick={() => requestReward(r.id)}>
-          Request your goal
+      {canMark && r.availability === 'Available' && (
+        <button
+          className={`btn ${f.affordable ? 'gold' : ''}`}
+          aria-label={`Request ${r.name}`}
+          onClick={() => requestReward(r.id)}
+        >
+          Request
         </button>
       )}
     </section>
@@ -120,8 +124,10 @@ export function Rewards() {
   const visible = state.data.rewards.filter((r) => isReviewer || r.availability !== 'Retired');
   const cats = [...new Set(visible.map((r) => r.category || 'General'))].sort();
   const active = cats.includes(cat) ? cat : '';
+  const featuredId = ledger.wallet.usable ? goalReward(state.data)?.id : undefined;
   const sorted = visible
     .filter((r) => !active || (r.category || 'General') === active)
+    .filter((r) => r.id !== featuredId)
     .sort((a, b) => a.cost - b.cost);
   const open = sorted.filter((r) => r.availability === 'Available');
   const groups = [
@@ -133,7 +139,6 @@ export function Rewards() {
       : [{ title: 'Rewards', items: open }]),
     { title: 'Not available right now', items: sorted.filter((r) => r.availability !== 'Available') },
   ].filter((g) => g.items.length);
-  const affordable = visible.filter((r) => r.availability === 'Available' && r.cost <= avail).length;
   const waiting = state.data.purchases.filter(
     (p) => p.status === 'Requested' || p.status === 'Approved',
   ).length;
@@ -144,15 +149,16 @@ export function Rewards() {
     const live = r.availability === 'Available';
     return (
       <li key={r.id} className={`reward ${goal ? 'is-goal' : ''} ${live ? '' : 'off'}`}>
-        <CategoryIcon category={r.category} />
+        <CategoryIcon category={r.category} name={r.name} />
         <div className="reward-info">
           <h3>{r.name}</h3>
           <p className="cost">{fmt(r.cost)} pts</p>
-          <div className="reward-top">
-            <span className="chip">{r.category || 'General'}</span>
-            {goal && <span className="chip gold">★ Goal</span>}
-            {!live && <span className="chip alt">{r.availability}</span>}
-          </div>
+          {(goal || !live) && (
+            <div className="reward-top">
+              {goal && <span className="chip gold">Goal</span>}
+              {!live && <span className="chip alt">{r.availability}</span>}
+            </div>
+          )}
           {r.notes && <p className="small muted">{r.notes}</p>}
         </div>
         {live && ledger.wallet.usable && !f.affordable && (
@@ -202,9 +208,6 @@ export function Rewards() {
       <div className="page-head">
         <div>
           <h1>Rewards</h1>
-          {ledger.wallet.usable && (
-            <p className="muted">{affordable} of the available rewards can be afforded right now.</p>
-          )}
         </div>
         {isReviewer && (
           <button className="btn primary" onClick={() => setEditing('new')}>

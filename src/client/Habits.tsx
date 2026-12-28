@@ -192,7 +192,7 @@ export function Habits() {
                 {items.map((h) => (
                   <li key={h.id} className="lib-row">
                     <div className="person">
-                      <CategoryIcon category={h.category} />
+                      <CategoryIcon category={h.category} name={h.name} />
                       <div>
                         <strong>{h.name}</strong>
                         <p className="small">{h.definition}</p>

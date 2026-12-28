@@ -37,6 +37,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'The signed-in name and avatar stay visible, Missed is a circle, and family tracking starts January 1, 2027.',
       },
+      {
+        kind: 'Improved',
+        text: 'Habits and rewards use local pictures, and repeated labels were taken off the screens.',
+      },
     ],
   },
 ];
