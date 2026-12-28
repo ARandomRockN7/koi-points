@@ -45,33 +45,46 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
-const CATEGORY: [RegExp, string][] = [
-  [/read|book/i, '📖'],
-  [/math|number/i, '➗'],
-  [/cod|program|tech/i, '💻'],
-  [/design|art|draw|creat|sketch/i, '🎨'],
-  [/school|study|homework|learn/i, '🎒'],
-  [/health|move|sport|exercis|active|fitness/i, '🏃'],
-  [/life|home|chore|help|tidy/i, '🏠'],
-  [/music|piano|instrument/i, '🎵'],
-  [/writ/i, '✏️'],
-  [/science/i, '🔬'],
-  [/language/i, '🗣️'],
-  [/kind|social|friend/i, '🤝'],
-  [/sleep|rest/i, '🌙'],
-  [/choice/i, '🎬'],
-  [/privilege|screen|game/i, '🎮'],
-  [/experience|outing|activity|trip/i, '🌳'],
-  [/item|treat|food/i, '🎁'],
-  [/milestone/i, '🏆'],
+const PICTURES: [RegExp, string][] = [
+  [/dessert|sweet|ice cream/i, 'dessert'],
+  [/movie|film|cinema/i, 'movie'],
+  [/game|screen|console|privilege/i, 'game'],
+  [/outing|shared activity|experience|trip|park/i, 'outing'],
+  [/treat|snack|item/i, 'treat'],
+  [/trophy|milestone|bigger agreed/i, 'trophy'],
+  [/tidy|clean|prepare/i, 'tidy'],
+  [/help at home|chore|life skill/i, 'help'],
+  [/read|book/i, 'reading'],
+  [/math|number/i, 'math'],
+  [/cod|program|tech/i, 'coding'],
+  [/design|art|draw|creat|sketch/i, 'design'],
+  [/school|study|homework|learn/i, 'school'],
+  [/health|move|sport|exercis|active|fitness/i, 'health'],
+  [/music|piano|instrument/i, 'music'],
+  [/writ/i, 'writing'],
+  [/science/i, 'science'],
+  [/choice/i, 'choice'],
+  [/home|help/i, 'help'],
 ];
 
-export function CategoryIcon({ category, large }: { category: string | null | undefined; large?: boolean }) {
-  const c = category?.trim() || 'General';
-  const emoji = CATEGORY.find(([re]) => re.test(c))?.[1];
+export function pictureFor(name?: string | null, category?: string | null) {
+  const text = `${name ?? ''} ${category ?? ''}`.trim();
+  return PICTURES.find(([re]) => re.test(text))?.[1] ?? 'general';
+}
+
+export function CategoryIcon({
+  category,
+  name,
+  large,
+}: {
+  category: string | null | undefined;
+  name?: string | null;
+  large?: boolean;
+}) {
+  const file = pictureFor(name, category);
   return (
-    <span className={`cat-icon ${large ? 'large' : ''} ${emoji ? '' : 'letter'}`} aria-hidden="true">
-      {emoji ?? c[0].toUpperCase()}
+    <span className={`cat-icon ${large ? 'large' : ''}`} aria-hidden="true">
+      <img src={`/art/${file}.svg`} alt="" width={large ? 56 : 40} height={large ? 56 : 40} />
     </span>
   );
 }

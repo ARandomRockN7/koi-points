@@ -7,6 +7,7 @@ import { storageError, supabaseBackend, type Session } from '../src/server/backe
 import { supabaseFromEnv } from '../src/server/config';
 import { uploadSeeds } from '../src/server/handoff';
 import { localBackend, type LocalBackend } from '../src/server/local-backend';
+import { provision } from './accounts';
 import { HANDOFF_DIR, TEST_CLOCK } from './helpers';
 
 const KEY = 'k'.repeat(40);
@@ -112,15 +113,15 @@ describe('Supabase connection', () => {
       }
       return { status: res.status, data: await res.json() };
     };
+    await provision(backend, {
+      email: 'a@example.com',
+      password: 'long-password',
+      name: 'A',
+      role: 'reviewer',
+    });
     expect(
-      (
-        await call('auth/setup', {
-          code: 'code',
-          email: 'a@example.com',
-          name: 'A',
-          password: 'long-password',
-        })
-      ).status,
+      (await call('auth/login', { email: 'a@example.com', password: 'long-password', entry: 'observer' }))
+        .status,
     ).toBe(200);
     expect((await call('workspaces/practice/setup', {})).status).toBe(200);
     const r = await call('workspaces/practice/command', {

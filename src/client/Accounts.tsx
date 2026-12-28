@@ -36,15 +36,12 @@ export function Accounts() {
   }, [load]);
 
   return (
-    <Panel
-      title="Family accounts"
-      action={
-        <button className="btn small primary" onClick={() => setInviting(true)}>
-          + Invite someone
-        </button>
-      }
-    >
-      <p className="small muted">Only invited people can sign in. Accounts apply to both workspaces.</p>
+    <Panel title="Family accounts" action={null}>
+      <p className="small muted">
+        Khoi and Observers sign in from the start screen. Accounts are created by the family owner. An
+        Observer who is the family reviewer can approve points and change roles. Accounts apply to both
+        workspaces.
+      </p>
       {error && <p className="alert error">{error}</p>}
       {data && (
         <ul className="plain divided">

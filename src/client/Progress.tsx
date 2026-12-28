@@ -31,7 +31,9 @@ type CellRef = { date: string; habitId: string };
 const weekLabel = (w: string) => `${formatDate(w, 'short')} – ${formatDate(addDays(w, 6), 'short')}`;
 
 export function Progress() {
-  const { review, setReview, today, ledger } = useApp();
+  const { review, setReview, today, ledger, state } = useApp();
+  const opening = state.data.settings.openingDate;
+  const trackingStarted = !opening || today >= opening;
   const r = resolveReview(review, today);
   const [picking, setPicking] = useState(false);
   const step = (n: number) =>
@@ -52,14 +54,13 @@ export function Progress() {
     <div className="stack">
       <div className="page-head">
         <h1>Progress</h1>
-        <div className="lifetime-chip" title="Lifetime balance does not change with the period">
-          <span>Lifetime available</span>
-          <strong data-testid="lifetime">
-            {ledger.wallet.usable ? fmt(ledger.wallet.available) : 'On hold'}
-          </strong>
-        </div>
       </div>
 
+      {opening && today < opening && (
+        <p className="alert info">
+          Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
+        </p>
+      )}
       <div className="toolbar">
         <Tabs
           label="Review period"
@@ -99,7 +100,8 @@ export function Progress() {
             )}
           </div>
         )}
-        {meetingAvailable(today) &&
+        {trackingStarted &&
+          meetingAvailable(today) &&
           (r.meeting ? (
             <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
               Exit December meeting
@@ -544,7 +546,7 @@ function MonthView({ month }: { month: string }) {
               <span className="cal-key tracked" aria-hidden /> Habits done
             </li>
             <li>
-              <span aria-hidden>★</span> Perfect day
+              <Icon name="star" size={14} /> Perfect day
             </li>
             <li>
               <span className="cal-key untracked" aria-hidden /> Not tracked
@@ -586,7 +588,15 @@ function MonthView({ month }: { month: string }) {
                 >
                   <small>{parts(d).d}</small>
                   <strong aria-hidden>
-                    {kind === 'perfect' ? '★' : kind === 'tracked' ? x.done : kind === 'future' ? '·' : ''}
+                    {kind === 'perfect' ? (
+                      <Icon name="star" size={12} />
+                    ) : kind === 'tracked' ? (
+                      x.done
+                    ) : kind === 'future' ? (
+                      '·'
+                    ) : (
+                      ''
+                    )}
                   </strong>
                 </button>
               );

@@ -6,6 +6,7 @@ import { tickTickFromEnv } from '../src/server/integrations';
 import { TokenBox } from '../src/server/integrations/credentials';
 import { parseTime, TickTickClient, toTask } from '../src/server/integrations/ticktick/client';
 import { localBackend, type LocalBackend } from '../src/server/local-backend';
+import { provision } from './accounts';
 import { HANDOFF_DIR } from './helpers';
 
 const PW = 'correct horse battery';
@@ -155,23 +156,12 @@ beforeAll(async () => {
   backend = await localBackend();
   await uploadSeeds(backend, HANDOFF_DIR);
   api = createApi({ backend, clock, setupCode: 'setup-code-for-tests', secureCookies: false, ticktick: cfg });
-  await reviewer.call('auth/setup', {
-    code: 'setup-code-for-tests',
-    email: 'r@example.com',
-    name: 'Rae',
-    password: PW,
-  });
-  for (const [c, name, role] of [
-    [khoi, 'Khoi', 'learner'],
-    [viewer, 'Dad', 'viewer'],
-  ] as const) {
-    const inv = await reviewer.call('members/invite', {
-      email: `${name.toLowerCase()}@example.com`,
-      name,
-      role,
-    });
-    await c.call('auth/accept', { token: inv.data.token, password: PW });
-  }
+  await provision(backend, { email: 'r@example.com', password: PW, name: 'Rae', role: 'reviewer' });
+  await provision(backend, { email: 'khoi@example.com', password: PW, name: 'Khoi', role: 'learner' });
+  await provision(backend, { email: 'dad@example.com', password: PW, name: 'Dad', role: 'viewer' });
+  await reviewer.call('auth/login', { email: 'r@example.com', password: PW, entry: 'observer' });
+  await khoi.call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'khoi' });
+  await viewer.call('auth/login', { email: 'dad@example.com', password: PW, entry: 'observer' });
   await reviewer.call('workspaces/personal/setup', {});
   habitId = (await reviewer.cmd('habit.create', { name: 'Homework', points: 10, category: 'School' })).data
     .result.id;

@@ -244,6 +244,11 @@ details > summary {
 
 /* Controls */
 .btn {
+  transition:
+    transform 0.14s ease,
+    background 0.16s ease,
+    border-color 0.16s ease,
+    filter 0.16s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -496,6 +501,10 @@ input[type='checkbox'] {
   z-index: 15;
 }
 .nav a {
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -810,6 +819,9 @@ input[type='checkbox'] {
   overflow: hidden;
 }
 .habit {
+  transition:
+    background 0.22s ease,
+    border-color 0.22s ease;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px 12px;
@@ -910,18 +922,20 @@ input[type='checkbox'] {
 .mark.done[aria-pressed='true'] {
   background: var(--teal);
   color: var(--on-accent);
+  animation: pop 0.28s ease;
 }
 .mark.missed {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
   background: transparent;
-  border-style: dashed;
-  border-color: #b88b74;
+  border: 2px solid #b88b74;
   color: var(--miss);
-  border-radius: 3px;
+  border-radius: 50%;
 }
 .mark.missed[aria-pressed='true'] {
   background: var(--miss);
@@ -1015,20 +1029,6 @@ input[type='checkbox'] {
 }
 
 /* Progress */
-.lifetime-chip {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  background: var(--brand-surface);
-  color: #dbe5f5;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.85rem;
-}
-.lifetime-chip strong {
-  color: var(--gold);
-  font-size: 1.05rem;
-}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -1462,6 +1462,7 @@ table.data {
 
 /* Modal, toast, entry */
 .modal {
+  animation: fade-in 0.22s ease both;
   width: min(560px, calc(100vw - 20px));
   max-height: calc(100dvh - 24px);
   padding: 0;
@@ -1476,6 +1477,7 @@ table.data {
 }
 .modal::backdrop {
   background: rgba(14, 26, 48, 0.55);
+  animation: fade-in 0.2s ease both;
 }
 .modal > header {
   position: sticky;
@@ -1561,6 +1563,72 @@ table.data {
 .auth-card .form > .btn {
   align-self: stretch;
 }
+.auth-card {
+  width: min(460px, 100%);
+}
+.entry-pick h2 {
+  margin-bottom: 4px;
+}
+.entry-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.entry-card {
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-height: 92px;
+  padding: 16px 16px 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--teal);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.entry-card.observer {
+  border-left-color: var(--gold);
+}
+.entry-card strong {
+  font-size: 1.15rem;
+  color: var(--heading);
+}
+.entry-card span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.entry-card:hover,
+.entry-card:focus-visible {
+  background: var(--mint);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(20, 40, 75, 0.08);
+}
+.entry-card:active {
+  transform: scale(0.98);
+}
+.auth-step,
+.center-screen {
+  animation: fade-up 0.28s ease both;
+}
+.main {
+  animation: fade-in 0.28s ease both;
+}
+.entry-back {
+  align-self: flex-start;
+}
+@media (min-width: 520px) {
+  .entry-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .chooser {
   width: min(720px, 100%);
   display: flex;
@@ -1579,9 +1647,6 @@ table.data {
   border-top-color: var(--gold);
 }
 
-.goal-strip {
-  display: none;
-}
 .main:focus {
   outline: none;
 }
@@ -1654,6 +1719,110 @@ option {
 .top-tools.push {
   margin-left: auto;
 }
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--brand-surface-2);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 10px 3px 3px;
+  cursor: pointer;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.account-chip .avatar {
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  color: var(--brand-surface);
+}
+.account-chip-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  text-align: left;
+}
+.account-chip-text small {
+  font-size: 0.7rem;
+  opacity: 0.85;
+  font-weight: 600;
+}
+.points-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: 0.9rem;
+}
+.points-strip span {
+  background: var(--card);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--ink);
+}
+.date-block,
+.page-head {
+  position: sticky;
+  top: var(--top);
+  z-index: 6;
+  background: var(--bg);
+}
+.list-head {
+  padding: 6px 0;
+}
+.plan-list {
+  display: grid;
+  gap: 10px;
+}
+.plan-list li,
+.project-card {
+  display: grid;
+  gap: 4px;
+}
+.project-card {
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--card);
+}
+.project-card .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: start;
+}
+.timeline {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--mint-2);
+  display: grid;
+  gap: 8px;
+}
+.timeline p {
+  margin: 2px 0 0;
+}
+.core-block {
+  margin: 8px 0 4px;
+}
+.core-block .habit {
+  align-items: center;
+}
+.main {
+  animation: fade-in 0.16s ease both;
+}
+button,
+.mark,
+.nav a {
+  touch-action: manipulation;
+}
 .top-btn {
   display: inline-flex;
   align-items: center;
@@ -1681,14 +1850,22 @@ option {
 }
 .auth-tools {
   position: fixed;
-  left: 16px;
-  bottom: 12px;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   gap: 10px;
+  max-width: calc(100vw - 32px);
 }
 .auth-tools .version {
-  color: #dbe5f5;
+  margin-left: 0;
+  color: #eef3fb;
+}
+.auth-tools .version-new {
+  color: #b8f3ea;
+}
+.auth-tools .version-new .dot {
+  background: #5ee0d4;
 }
 .chooser .top-btn {
   background: var(--card);
@@ -1733,27 +1910,24 @@ option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
-  border-radius: 12px;
+  border-radius: 14px;
+  overflow: hidden;
   background: var(--mint);
-  color: var(--teal-dark);
-  font-size: 1.25rem;
   line-height: 1;
 }
-.cat-icon.letter {
-  font-size: 1rem;
-  font-weight: 800;
+.cat-icon img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 .cat-icon.large {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  font-size: 1.8rem;
-}
-.cat-icon.large.letter {
-  font-size: 1.4rem;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
 }
 .chips,
 .presets {
@@ -2042,14 +2216,16 @@ option {
   gap: 6px;
   align-self: flex-start;
   min-height: 32px;
+  max-width: 100%;
   padding: 4px 8px;
-  margin-left: -8px;
+  margin-left: 0;
   border: 0;
   border-radius: 6px;
   background: none;
   color: var(--muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
 }
 .version:hover {
@@ -2546,6 +2722,10 @@ option {
   min-width: 0;
 }
 .cal-day {
+  transition:
+    background 0.18s ease,
+    transform 0.18s ease,
+    border-color 0.18s ease;
   width: 100%;
   min-height: 48px;
   display: flex;
@@ -2792,25 +2972,6 @@ option {
   .today-layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .goal-strip {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    text-align: left;
-    padding: 6px 10px;
-    border: 1px solid var(--gold-line);
-    border-radius: 10px;
-    background: var(--gold-soft);
-    color: var(--gold-ink);
-    font-size: 0.875rem;
-    cursor: pointer;
-  }
-  .goal-strip > span:last-child {
-    white-space: nowrap;
-    font-weight: 700;
-  }
   .today-side {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
@@ -2819,7 +2980,7 @@ option {
 }
 @media (min-width: 761px) and (max-width: 980px) {
   :root {
-    --side: 72px;
+    --side: 96px;
   }
   .nav {
     padding: 12px 4px;
@@ -2852,10 +3013,11 @@ option {
   }
   .nav-user .version {
     align-self: center;
-    flex-direction: column;
-    gap: 0;
+    flex-direction: row;
+    gap: 4px;
     margin: 0;
-    padding: 4px;
+    padding: 4px 2px;
+    font-size: 0.7rem;
   }
 }
 @media (pointer: coarse), (max-width: 760px) {
@@ -2876,7 +3038,9 @@ option {
     height: 44px;
   }
   .mark.missed {
-    min-width: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     min-height: 44px;
   }
   .more-btn {
@@ -2903,6 +3067,18 @@ option {
   .brand {
     display: none;
   }
+  .account-chip-text small {
+    display: none;
+  }
+  .account-chip {
+    max-width: 42vw;
+  }
+  .account-chip-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 28vw;
+  }
   .nav {
     top: auto;
     right: 0;
@@ -2922,7 +3098,7 @@ option {
     justify-content: center;
     gap: 2px;
     padding: 4px 0;
-    font-size: 0.72rem;
+    font-size: 0.66rem;
     position: relative;
   }
   .nav a[aria-current='page'],
@@ -2961,6 +3137,7 @@ option {
   .main-foot {
     display: block;
     margin-top: 24px;
+    padding-bottom: 8px;
   }
   .top-tools {
     gap: 6px;
@@ -2986,6 +3163,9 @@ option {
   body:has(.quick-add) .chips,
   body:has(.quick-add) .queue-group {
     margin-right: 68px;
+  }
+  body:has(.quick-add) .empty {
+    padding-right: 72px;
   }
   .panel-body {
     padding: 12px;
@@ -3063,23 +3243,31 @@ option {
     padding: 8px;
   }
   .habit .cat-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 1.05rem;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     align-self: start;
+  }
+  .points-strip {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .points-strip span,
+  .points-strip strong,
+  .points-strip .link {
+    flex: none;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .habits-jump {
+    min-height: 44px;
   }
   .habit-actions {
     gap: 4px;
   }
   .mark.missed {
-    flex-direction: column;
-    gap: 0;
-    padding: 2px 4px;
-    line-height: 1.1;
-  }
-  .miss-word {
-    font-size: 0.7rem;
+    width: 44px;
+    height: 44px;
   }
   .habit-actions .more-btn {
     display: none;
@@ -3189,7 +3377,7 @@ option {
     padding: 0;
   }
   .reward-actions .set-goal {
-    min-height: 32px;
+    min-height: 44px;
   }
   .reward-actions .more-btn {
     margin: 0;
@@ -3222,6 +3410,23 @@ option {
   }
   .top-tools {
     gap: 4px;
+    min-width: 0;
+  }
+  .account-chip {
+    max-width: 7.5rem;
+    padding-right: 8px;
+    min-width: 0;
+  }
+  .account-chip-text {
+    min-width: 0;
+  }
+  .account-chip-text strong {
+    max-width: 4.2rem;
+  }
+  .top-balance {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .save-state {
     position: absolute;
@@ -3234,21 +3439,54 @@ option {
     border-radius: 6px;
   }
   .habit .cat-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 0.95rem;
+    width: 36px;
+    height: 36px;
   }
   .tabs button {
     padding: 8px 8px;
     font-size: 0.9rem;
   }
 }
-@media (max-width: 360px) {
-  .habit .cat-icon {
+@media (min-width: 761px) {
+  .habits-jump {
     display: none;
   }
-  .habit {
-    grid-template-columns: minmax(0, 1fr) auto;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -160,6 +160,46 @@ export interface Settings {
   revision: number;
 }
 
+export interface FamilyGoal {
+  id: string;
+  name: string;
+  detail: string;
+  status: 'Open' | 'Done';
+  createdBy: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  goal: string;
+  status: 'Open' | 'Done';
+  createdBy: string;
+}
+
+export interface ProjectEvent {
+  id: string;
+  projectId: string;
+  date: IsoDate;
+  body: string;
+  author: string;
+  createdAt: string;
+}
+
+export interface CoreTask {
+  id: string;
+  name: string;
+  definition: string;
+  startDate: IsoDate;
+  endDate: IsoDate | null;
+}
+
+export interface CoreMark {
+  date: IsoDate;
+  coreId: string;
+  status: 'Done';
+  updatedAt: string;
+}
+
 export interface WorkspaceData {
   settings: Settings;
   habits: Habit[];
@@ -169,6 +209,11 @@ export interface WorkspaceData {
   rewards: Reward[];
   bonusTasks: BonusTask[];
   purchases: Purchase[];
+  goals: FamilyGoal[];
+  projects: Project[];
+  projectEvents: ProjectEvent[];
+  coreTasks: CoreTask[];
+  coreMarks: CoreMark[];
   /** Legacy per-day rates that differ from the habit's imported base rate. */
   legacyOverrides: { date: IsoDate; habitId: string; points: number }[];
   legacyNotes: { date: IsoDate; habitId: string; notes: string }[];

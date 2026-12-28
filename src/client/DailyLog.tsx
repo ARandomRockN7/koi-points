@@ -21,8 +21,15 @@ function matches(e: LogEntry, kind: Kind, q: string) {
 }
 
 export function DailyLog() {
-  const { ledger, openDay, openReward } = useApp();
-  const log = useMemo(() => dailyLog(ledger).reverse(), [ledger]);
+  const { ledger, openDay, openReward, state } = useApp();
+  const opening = state.data.settings.openingDate;
+  const log = useMemo(
+    () =>
+      dailyLog(ledger)
+        .filter((d) => !opening || d.date >= opening)
+        .reverse(),
+    [ledger, opening],
+  );
   const months = [...new Set(log.map((d) => monthOf(d.date)))];
   const [saved, setMonth] = useSession('log-month', '');
   const month = months.includes(saved) ? saved : '';
@@ -117,7 +124,7 @@ export function DailyLog() {
                         {d.day.recorded
                           ? `${d.day.done} of ${d.day.eligible} habits done${d.day.missed ? `, ${d.day.missed} missed` : ''}`
                           : 'No habits marked'}
-                        {d.day.perfect ? ' · ★ Perfect day' : ''}
+                        {d.day.perfect ? ' · Perfect day' : ''}
                         {d.spent !== 0 ? ` · Rewards ${signed(-d.spent)}` : ''}
                       </small>
                     </span>
@@ -163,7 +170,9 @@ export function DailyLog() {
                     ))}
                   </ul>
                   <p className="small muted log-foot">
-                    {filtered && 'Full day: '}Earned {fmt(d.earned)} · Spent {fmt(d.spent)} ·{' '}
+                    {filtered && 'Full day: '}Earned {fmt(d.earned)}
+                    {d.day.heldPoints > 0 ? ` · ${fmt(d.day.heldPoints)} on hold` : ''} · Spent {fmt(d.spent)}{' '}
+                    ·{' '}
                     <button className="link" onClick={() => openDay(d.date)}>
                       Open day
                     </button>

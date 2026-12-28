@@ -2,6 +2,7 @@ import type { Clock } from '../domain/dates';
 import { DomainError, type Profile } from '../domain/types';
 import type { Row } from './db';
 import { TABLES, WORKSPACE_COLS } from './tables';
+import { resolveOpening } from '../domain/opening';
 import { Workspace } from './workspace';
 
 import type { Backend } from './backend';
@@ -57,6 +58,9 @@ export class Store {
         for (const r of snap.tables[t] ?? []) st.run(p, ...def.cols.map((c) => r[c] ?? null));
       }
     });
+    const opening = resolveOpening(p, (snap.workspace.opening_date as string | null) ?? null);
+    if (opening !== ((snap.workspace.opening_date as string | null) ?? null))
+      w.db.run('UPDATE workspace SET opening_date=? WHERE workspace=?', opening, p);
     return w;
   }
 

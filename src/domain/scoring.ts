@@ -158,6 +158,8 @@ export interface DaySummary {
   perfectBonus: number;
   taskPoints: number;
   earned: number;
+  /** Points kept aside until every core task for the day is done. */
+  heldPoints: number;
 }
 
 export interface PeriodSummary {
@@ -175,6 +177,7 @@ export interface PeriodSummary {
   completion: number | null;
   untrackedDays: number;
   perfectDays: number;
+  heldPoints: number;
 }
 
 export type CellState = 'done' | 'missed' | 'unmarked' | 'inactive' | 'future';
@@ -201,6 +204,7 @@ export class Ledger {
     perfectBonus: number;
     taskPoints: number;
     daysMarked: number;
+    heldPoints: number;
     blocked: Purchase[];
     usable: boolean;
   };
@@ -209,6 +213,11 @@ export class Ledger {
     readonly data: WorkspaceData,
     readonly today: IsoDate,
   ) {
+    data.goals ??= [];
+    data.projects ??= [];
+    data.projectEvents ??= [];
+    data.coreTasks ??= [];
+    data.coreMarks ??= [];
     this.habits = new Map(data.habits.map((h) => [h.id, h]));
     this.validHabits = data.habits.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
@@ -230,6 +239,7 @@ export class Ledger {
         continue;
       }
       this.marks.set(k, c);
+      if (!this.openOn(c.date)) continue;
       const d = this.ensureDay(c.date);
       d.recorded = true;
       if (c.status === 'Done') {
@@ -264,6 +274,7 @@ export class Ledger {
       perfectBonus: all.perfectBonus,
       taskPoints: all.taskPoints,
       daysMarked: all.days,
+      heldPoints: all.heldPoints,
       blocked,
       usable: blocked.length === 0,
     };
@@ -292,16 +303,44 @@ export class Ledger {
       perfectBonus: 0,
       taskPoints: 0,
       earned: 0,
+      heldPoints: 0,
     };
+  }
+
+  coreOpen(date: IsoDate) {
+    const due = (this.data.coreTasks ?? []).filter(
+      (t) => t.startDate <= date && (t.endDate === null || date <= t.endDate),
+    );
+    if (!due.length || date > this.today) return [];
+    const done = new Set(
+      (this.data.coreMarks ?? []).filter((m) => m.date === date && m.status === 'Done').map((m) => m.coreId),
+    );
+    return due.filter((t) => !done.has(t.id));
   }
 
   private finish(d: DaySummary) {
     d.perfect = d.eligible > 0 && d.done === d.eligible;
     d.perfectBonus = d.perfect ? d.perfectRate : 0;
     d.earned = d.habitPoints + d.perfectBonus + d.taskPoints;
+    d.heldPoints = 0;
+    if (d.earned > 0 && this.coreOpen(d.date).length) {
+      d.heldPoints = d.earned;
+      d.earned = 0;
+    }
+  }
+
+  countsOn(date: IsoDate) {
+    if (this.data.settings.profile !== 'personal') return true;
+    const start = this.data.settings.openingDate;
+    return !start || date >= start;
+  }
+
+  private openOn(date: IsoDate) {
+    return this.countsOn(date);
   }
 
   private eligibleCount(date: IsoDate) {
+    if (!this.openOn(date)) return 0;
     let n = 0;
     for (const h of this.validHabits)
       if (h.startDate! <= date && (h.endDate === null || date <= h.endDate)) n++;
@@ -313,6 +352,7 @@ export class Ledger {
   }
 
   eligibleHabits(date: IsoDate) {
+    if (!this.openOn(date)) return [];
     return this.validHabits
       .filter((h) => isEligible(h, date))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id, 'en', { numeric: true }));
@@ -340,7 +380,7 @@ export class Ledger {
   }
 
   cell(h: Habit, date: IsoDate): CellState {
-    if (!isEligible(h, date)) return 'inactive';
+    if (!this.openOn(date) || !isEligible(h, date)) return 'inactive';
     if (date > this.today) return 'future';
     const m = this.mark(date, h.id);
     if (!m) return 'unmarked';
@@ -363,6 +403,7 @@ export class Ledger {
       completion: null,
       untrackedDays: 0,
       perfectDays: 0,
+      heldPoints: 0,
     };
     for (const d of this.days.values()) {
       if (d.date < from || d.date > to) continue;
@@ -377,6 +418,7 @@ export class Ledger {
       s.perfectBonus += d.perfectBonus;
       s.taskPoints += d.taskPoints;
       s.earned += d.earned;
+      s.heldPoints += d.heldPoints;
     }
     for (const f of this.flows) {
       if (f.date < from || f.date > to) continue;
@@ -504,7 +546,8 @@ export function dailyLog(l: Ledger): LogDay[] {
     (a, b) =>
       a.date.localeCompare(b.date) || l.habits.get(a.habitId)!.sortOrder - l.habits.get(b.habitId)!.sortOrder,
   );
-  for (const c of marks)
+  for (const c of marks) {
+    if (!l.countsOn(c.date)) continue;
     push(c.date, {
       kind: 'habit',
       label: l.habits.get(c.habitId)!.name,
@@ -513,6 +556,7 @@ export function dailyLog(l: Ledger): LogDay[] {
       habitId: c.habitId,
       status: c.status!,
     });
+  }
   for (const d of l.days.values())
     if (d.perfect) push(d.date, { kind: 'perfect', label: 'Perfect-day bonus', points: d.perfectBonus });
   for (const t of l.data.bonusTasks)

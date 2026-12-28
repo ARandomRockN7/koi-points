@@ -5,6 +5,7 @@ import { fmt, Ledger } from '../domain/scoring';
 import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
+import { withMotion } from './motion';
 import { Family, TaskForm } from './Family';
 import {
   LearnerQuick,
@@ -22,6 +23,7 @@ import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
+import { Plans } from './Plans';
 import { Today, Wallet } from './Today';
 import { AppCtx, Avatar, Modal, profileName, useTopDialog, type Ctx, type View } from './ui';
 
@@ -123,8 +125,8 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     if (!p) load();
   };
   const signOut = async () => {
-    await api('auth/logout', {}).catch(() => {});
     sessionStorage.clear();
+    await api('auth/logout', {}).catch(() => {});
     onSignOut();
   };
 
@@ -225,6 +227,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'today' },
   { view: 'progress', label: 'Progress', icon: 'progress' },
   { view: 'log', label: 'Log', icon: 'log' },
+  { view: 'plans', label: 'Plans', icon: 'target' },
   { view: 'rewards', label: 'Rewards', icon: 'rewards' },
   { view: 'family', label: 'Family', icon: 'family' },
 ];
@@ -296,7 +299,10 @@ function Workspace({
       setLoadError(null);
       setOnline(true);
       setDateRaw((d) => {
-        if (!d) return s.data.settings.openingDate || s.today;
+        if (!d) {
+          const opening = s.data.settings.openingDate;
+          return opening && opening <= s.today ? opening : s.today;
+        }
         if (before && before !== s.today && d === before) {
           sessionStorage.removeItem(`khoi:${profile}:date`);
           return s.today;
@@ -330,7 +336,7 @@ function Workspace({
       } catch (e) {
         if ((e as ApiError).code === 'offline') setOnline(false);
       }
-    }, 20000);
+    }, 5000);
     return () => {
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('offline', off);
@@ -412,6 +418,38 @@ function Workspace({
   const run = useCallback<Ctx['run']>(
     (type, args = {}, opts) => {
       const body = { type, ...args };
+      if (type === 'checkin.set' && stateRef.current) {
+        const cur = stateRef.current;
+        const date = String(args.date ?? '');
+        const habitId = String(args.habitId ?? '');
+        const status = (args.status ?? null) as 'Done' | 'Missed' | null;
+        const ledger = new Ledger(cur.data, cur.today);
+        const habit = ledger.habits.get(habitId);
+        const prev = cur.data.checkins.find((c) => c.date === date && c.habitId === habitId);
+        const points = status === 'Done' && habit ? ledger.pointsFor(habit, date) : null;
+        const next = {
+          ...cur,
+          data: {
+            ...cur.data,
+            checkins: [
+              ...cur.data.checkins.filter((c) => !(c.date === date && c.habitId === habitId)),
+              {
+                date,
+                habitId,
+                dayId: prev?.dayId ?? date,
+                entryId: prev?.entryId ?? null,
+                status,
+                capturedPoints: points,
+                notes: prev?.notes ?? null,
+                sourceCell: prev?.sourceCell ?? null,
+                updatedAt: prev?.updatedAt ?? null,
+              },
+            ],
+          },
+        };
+        stateRef.current = next;
+        setStateRaw(next);
+      }
       const go = () => {
         // Resubmitting after a lost response reuses the same ID, so it applies once.
         const requestId = inDoubt.current.get(JSON.stringify(body)) ?? newId();
@@ -430,9 +468,11 @@ function Workspace({
   );
 
   const go = useCallback((v: View) => {
-    setSheet(null);
-    location.hash = v;
-    setView(v);
+    withMotion(() => {
+      setSheet(null);
+      location.hash = v;
+      setView(v);
+    });
     window.scrollTo({ top: 0 });
   }, []);
   const setDate = useCallback(
@@ -603,12 +643,16 @@ function Workspace({
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
             <ThemeToggle />
             <button
-              className="top-btn account-btn"
-              aria-label="Your account"
+              className="account-chip"
+              aria-label={`Your account, ${user.name}`}
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
             >
-              {user.name.trim()[0]?.toUpperCase()}
+              <Avatar name={user.name} />
+              <span className="account-chip-text">
+                <strong>{user.name}</strong>
+                <small>{ROLE_LABEL[user.role]}</small>
+              </span>
             </button>
           </span>
         </div>
@@ -655,15 +699,13 @@ function Workspace({
           </a>
         )}
         <div className="nav-user">
-          <strong>{user.name}</strong>
-          <small>{ROLE_LABEL[user.role]}</small>
           <button className="link" onClick={onSignOut}>
             Sign out
           </button>
           <VersionBadge />
         </div>
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
+      <main id="main" className="main" tabIndex={-1} key={view}>
         {!online && (
           <div className="alert error" role="alert">
             You’re offline. Changes can’t be saved until the connection returns.{' '}
@@ -683,6 +725,8 @@ function Workspace({
           <Progress />
         ) : view === 'log' ? (
           <DailyLog />
+        ) : view === 'plans' ? (
+          <Plans />
         ) : view === 'rewards' ? (
           <Rewards />
         ) : view === 'habits' ? (

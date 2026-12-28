@@ -142,11 +142,11 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
               } else if (await run('goal.select', { rewardId: r.id })) onDone();
             }}
           >
-            <CategoryIcon category={r.category} />
+            <CategoryIcon category={r.category} name={r.name} />
             <span>
               <strong>{r.name}</strong>
               <small>
-                {fmt(r.cost)} pts{goal ? ' · ★ Current goal' : ''}
+                {fmt(r.cost)} pts{goal ? ' · Current goal' : ''}
               </small>
             </span>
           </button>
@@ -192,7 +192,7 @@ function Changes({ r }: { r: Release }) {
 export function VersionBadge() {
   const [open, setOpen] = useState(false);
   const fresh = useSyncExternalStore(subscribeSeen, () => seen !== APP_VERSION);
-  const [latest, ...older] = CHANGELOG;
+  const latest = CHANGELOG[0];
   return (
     <>
       <button
@@ -203,7 +203,7 @@ export function VersionBadge() {
         }}
         aria-label={`Version ${APP_VERSION}, see what’s new`}
       >
-        v{APP_VERSION}
+        {APP_VERSION}
         {fresh && (
           <span className="version-new">
             <span className="dot" aria-hidden /> New
@@ -219,14 +219,6 @@ export function VersionBadge() {
               </h3>
               <Changes r={latest} />
             </section>
-            {older.map((r) => (
-              <details key={r.version} className="release">
-                <summary>
-                  Version {r.version} <small className="muted">{formatDate(r.date)}</small>
-                </summary>
-                <Changes r={r} />
-              </details>
-            ))}
           </Modal>,
           document.body,
         )}

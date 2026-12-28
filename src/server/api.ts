@@ -1,9 +1,10 @@
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
 import { DomainError, isProfile, PROFILES, type Profile } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
+import { familyStart } from '../domain/opening';
 import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
@@ -84,7 +85,7 @@ export function createApi(opts: ApiOptions) {
   const seeds = new Seeds(backend);
   const ticktick = opts.ticktick ? tickTickIntegration(opts.ticktick, store, clock) : null;
   const secure = opts.secureCookies ?? true;
-  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : null);
+  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : familyStart());
 
   const cookie = (name: string, value: string, maxAge: number) =>
     `${name}=${encodeURIComponent(value)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -99,23 +100,22 @@ export function createApi(opts: ApiOptions) {
       err('Too many attempts. Wait 15 minutes and try again.', 'rate_limited', 429);
   }
 
-  async function createAccount(mail: string, pw: string, link: (id: string) => Promise<boolean>) {
-    const id = await backend.createUser(mail, pw);
-    let ok = false;
-    try {
-      ok = await link(id);
-    } finally {
-      if (!ok) await backend.deleteUser(id);
-    }
-    if (!ok) err('This link is no longer valid.', 'conflict', 409);
-    return id;
-  }
-
   function view(w: Workspace, m: Member) {
     const s = w.state();
     if (m.role === 'reviewer') return s;
     const actions = s.actions.filter((a) =>
-      ['checkin', 'purchase', 'bonusTask', 'habit', 'reward'].includes(a.entity),
+      [
+        'checkin',
+        'purchase',
+        'bonusTask',
+        'habit',
+        'reward',
+        'goal',
+        'project',
+        'projectEvent',
+        'coreTask',
+        'coreMark',
+      ].includes(a.entity),
     );
     return {
       ...s,
@@ -180,7 +180,8 @@ export function createApi(opts: ApiOptions) {
       const me = member && !member.disabled ? member : null;
 
       if (route === 'auth/session' && method === 'GET') {
-        const needsSetup = (await backend.admin<number>('member.count')) === 0;
+        const members = await backend.admin<Member[]>('member.list');
+        const needsSetup = members.length === 0;
         return respond(200, {
           user: me && { id: me.user_id, email: me.email, name: me.display_name, role: me.role },
           needsSetup,
@@ -202,35 +203,27 @@ export function createApi(opts: ApiOptions) {
           await backend.admin('attempt.fail', { key: `ip:${sha256(ip)}` });
           err('That email and password did not match a family account.', 'bad_login', 401);
         }
+        const entry = b.entry === 'khoi' || b.entry === 'observer' ? b.entry : null;
+        if (entry === 'khoi' && m!.role !== 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is an Observer account. Choose I am Observer.', 'wrong_entry', 403);
+        }
+        if (entry === 'observer' && m!.role === 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is Khoi’s account. Choose I am Khoi.', 'wrong_entry', 403);
+        }
         await backend.admin('attempt.clear', { key });
         setCookies.push(...sessionCookies(s!));
         return respond(200, {
           user: { id: m!.user_id, email: m!.email, name: m!.display_name, role: m!.role },
         });
       }
+      if ((route === 'auth/join' || route === 'auth/setup' || route === 'auth/accept') && method === 'POST') {
+        err('Accounts are created by the family owner.', 'forbidden', 403);
+      }
       if (route === 'auth/logout' && method === 'POST') {
         if (token && userId) await backend.signOut(token);
         setCookies.splice(0, setCookies.length, ...clearCookies());
-        return respond(200, { ok: true });
-      }
-      if (route === 'auth/setup' && method === 'POST') {
-        const b = await readJson(req);
-        await throttle('setup');
-        if (!opts.setupCode) err('Setup is not enabled on this server.', 'forbidden', 403);
-        const given = Buffer.from(sha256(String(b.code ?? '')));
-        if (!timingSafeEqual(given, Buffer.from(sha256(opts.setupCode!)))) {
-          await backend.admin('attempt.fail', { key: 'setup' });
-          err('That setup code is not correct.', 'forbidden', 403);
-        }
-        if ((await backend.admin<number>('member.count')) > 0)
-          err('Setup is already complete.', 'conflict', 409);
-        const mail = email(b.email),
-          pw = password(b.password),
-          name = displayName(b.name);
-        await createAccount(mail, pw, (id) =>
-          backend.admin('member.bootstrap', { user_id: id, email: mail, display_name: name }),
-        );
-        setCookies.push(...sessionCookies((await backend.signIn(mail, pw))!));
         return respond(200, { ok: true });
       }
       if (route === 'auth/invite' && method === 'POST') {
@@ -242,22 +235,6 @@ export function createApi(opts: ApiOptions) {
           err('This invitation is invalid or has expired.', 'not_found', 404);
         }
         return respond(200, { email: inv.email, name: inv.display_name, role: inv.role });
-      }
-      if (route === 'auth/accept' && method === 'POST') {
-        const b = await readJson(req);
-        await throttle(`invite:${sha256(ip)}`);
-        const token_hash = sha256(String(b.token ?? ''));
-        const inv = await backend.admin('invite.get', { token_hash });
-        if (!inv) {
-          await backend.admin('attempt.fail', { key: `invite:${sha256(ip)}` });
-          err('This invitation is invalid or has expired.', 'not_found', 404);
-        }
-        const pw = password(b.password);
-        await createAccount(inv.email, pw, (id) =>
-          backend.admin('invite.accept', { token_hash, user_id: id }),
-        );
-        setCookies.push(...sessionCookies((await backend.signIn(inv.email, pw))!));
-        return respond(200, { ok: true });
       }
 
       if (ticktick && `/api/${route}` === CALLBACK_PATH && method === 'GET') {
