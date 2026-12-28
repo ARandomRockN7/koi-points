@@ -203,7 +203,14 @@ export function Habits() {
                             <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
                           )}
                           <span>
-                            {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
+                            {h.startDate
+                              ? `From ${formatDate(
+                                  state.data.settings.openingDate &&
+                                    h.startDate < state.data.settings.openingDate
+                                    ? state.data.settings.openingDate
+                                    : h.startDate,
+                                )}`
+                              : 'No start date'}
                             {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
                           </span>
                         </p>

@@ -569,8 +569,8 @@ test('a check-in waits for another save and Missed is labelled on phones', async
   await signIn(page);
   await page.getByRole('button', { name: 'Open Family' }).click();
   const missed = page.getByRole('button', { name: 'Mark Reading Missed' });
-  await expect(missed.locator('.miss-word')).toBeVisible();
-  await expect(missed).toHaveText(/Missed/);
+  await expect(missed).toBeVisible();
+  await expect(missed).toHaveAttribute('aria-label', 'Mark Reading Missed');
 
   await page.locator('.bonus-row summary').click();
   let release = () => {};

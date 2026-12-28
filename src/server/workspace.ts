@@ -295,6 +295,12 @@ export class Workspace {
       case 'checkin.set': {
         const d = date(cmd.date, 'Date');
         this.notFuture(d, 'A check-in');
+        const opening = this.repo.settings().openingDate;
+        if (this.profile === 'personal' && opening && d < opening)
+          fail(
+            `Family tracking starts on ${opening}. Earlier days are not part of the record.`,
+            'before_start',
+          );
         const h = this.habit(cmd.habitId);
         if (!isEligible(h, d)) fail(`${h.name} is not active on ${d}.`, 'ineligible');
         const status = cmd.status === null ? null : oneOf(cmd.status, ['Done', 'Missed'] as const, 'Outcome');

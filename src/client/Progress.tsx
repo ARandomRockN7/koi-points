@@ -31,7 +31,9 @@ type CellRef = { date: string; habitId: string };
 const weekLabel = (w: string) => `${formatDate(w, 'short')} – ${formatDate(addDays(w, 6), 'short')}`;
 
 export function Progress() {
-  const { review, setReview, today, ledger } = useApp();
+  const { review, setReview, today, ledger, state } = useApp();
+  const opening = state.data.settings.openingDate;
+  const trackingStarted = !opening || today >= opening;
   const r = resolveReview(review, today);
   const [picking, setPicking] = useState(false);
   const step = (n: number) =>
@@ -60,6 +62,11 @@ export function Progress() {
         </div>
       </div>
 
+      {opening && today < opening && (
+        <p className="alert info">
+          Family tracking starts {formatDate(opening, 'long')}. Earlier dates are not the start of the record.
+        </p>
+      )}
       <div className="toolbar">
         <Tabs
           label="Review period"
@@ -99,7 +106,8 @@ export function Progress() {
             )}
           </div>
         )}
-        {meetingAvailable(today) &&
+        {trackingStarted &&
+          meetingAvailable(today) &&
           (r.meeting ? (
             <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
               Exit December meeting

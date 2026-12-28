@@ -4,6 +4,7 @@ import { localToday, systemClock, type Clock } from '../domain/dates';
 import { DomainError, isProfile, PROFILES, type Profile } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
+import { familyStart } from '../domain/opening';
 import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
@@ -84,7 +85,7 @@ export function createApi(opts: ApiOptions) {
   const seeds = new Seeds(backend);
   const ticktick = opts.ticktick ? tickTickIntegration(opts.ticktick, store, clock) : null;
   const secure = opts.secureCookies ?? true;
-  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : null);
+  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : familyStart());
 
   const cookie = (name: string, value: string, maxAge: number) =>
     `${name}=${encodeURIComponent(value)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;

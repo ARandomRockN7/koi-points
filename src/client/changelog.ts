@@ -29,6 +29,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'An Observer who is the family reviewer can still approve points and change habits.',
       },
+      {
+        kind: 'Improved',
+        text: 'The signed-in name and avatar stay visible, Missed is a circle, and family tracking starts January 1, 2027.',
+      },
     ],
   },
   {

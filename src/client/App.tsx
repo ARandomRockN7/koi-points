@@ -297,7 +297,10 @@ function Workspace({
       setLoadError(null);
       setOnline(true);
       setDateRaw((d) => {
-        if (!d) return s.data.settings.openingDate || s.today;
+        if (!d) {
+          const opening = s.data.settings.openingDate;
+          return opening && opening <= s.today ? opening : s.today;
+        }
         if (before && before !== s.today && d === before) {
           sessionStorage.removeItem(`khoi:${profile}:date`);
           return s.today;
@@ -413,6 +416,38 @@ function Workspace({
   const run = useCallback<Ctx['run']>(
     (type, args = {}, opts) => {
       const body = { type, ...args };
+      if (type === 'checkin.set' && stateRef.current) {
+        const cur = stateRef.current;
+        const date = String(args.date ?? '');
+        const habitId = String(args.habitId ?? '');
+        const status = (args.status ?? null) as 'Done' | 'Missed' | null;
+        const ledger = new Ledger(cur.data, cur.today);
+        const habit = ledger.habits.get(habitId);
+        const prev = cur.data.checkins.find((c) => c.date === date && c.habitId === habitId);
+        const points = status === 'Done' && habit ? ledger.pointsFor(habit, date) : null;
+        const next = {
+          ...cur,
+          data: {
+            ...cur.data,
+            checkins: [
+              ...cur.data.checkins.filter((c) => !(c.date === date && c.habitId === habitId)),
+              {
+                date,
+                habitId,
+                dayId: prev?.dayId ?? date,
+                entryId: prev?.entryId ?? null,
+                status,
+                capturedPoints: points,
+                notes: prev?.notes ?? null,
+                sourceCell: prev?.sourceCell ?? null,
+                updatedAt: prev?.updatedAt ?? null,
+              },
+            ],
+          },
+        };
+        stateRef.current = next;
+        setStateRaw(next);
+      }
       const go = () => {
         // Resubmitting after a lost response reuses the same ID, so it applies once.
         const requestId = inDoubt.current.get(JSON.stringify(body)) ?? newId();
@@ -606,12 +641,16 @@ function Workspace({
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
             <ThemeToggle />
             <button
-              className="top-btn account-btn"
-              aria-label="Your account"
+              className="account-chip"
+              aria-label={`Your account, ${user.name}`}
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
             >
-              {user.name.trim()[0]?.toUpperCase()}
+              <Avatar name={user.name} />
+              <span className="account-chip-text">
+                <strong>{user.name}</strong>
+                <small>{ROLE_LABEL[user.role]}</small>
+              </span>
             </button>
           </span>
         </div>
@@ -658,8 +697,6 @@ function Workspace({
           </a>
         )}
         <div className="nav-user">
-          <strong>{user.name}</strong>
-          <small>{ROLE_LABEL[user.role]}</small>
           <button className="link" onClick={onSignOut}>
             Sign out
           </button>

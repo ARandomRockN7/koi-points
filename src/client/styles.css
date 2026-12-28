@@ -925,16 +925,17 @@ input[type='checkbox'] {
   animation: pop 0.28s ease;
 }
 .mark.missed {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px 10px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
   background: transparent;
-  border-style: dashed;
-  border-color: #b88b74;
+  border: 2px solid #b88b74;
   color: var(--miss);
-  border-radius: 3px;
+  border-radius: 50%;
 }
 .mark.missed[aria-pressed='true'] {
   background: var(--miss);
@@ -1734,6 +1735,72 @@ option {
 }
 .top-tools.push {
   margin-left: auto;
+}
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--brand-surface-2);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 10px 3px 3px;
+  cursor: pointer;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.account-chip .avatar {
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  color: var(--brand-surface);
+}
+.account-chip-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+  text-align: left;
+}
+.account-chip-text small {
+  font-size: 0.7rem;
+  opacity: 0.85;
+  font-weight: 600;
+}
+.points-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold-ink);
+  font-size: 0.9rem;
+}
+.points-strip span {
+  background: var(--card);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--ink);
+}
+.date-block,
+.page-head {
+  position: sticky;
+  top: var(--top);
+  z-index: 6;
+  background: var(--bg);
+}
+.list-head {
+  padding: 6px 0;
+}
+.main {
+  animation: fade-in 0.16s ease both;
+}
+button,
+.mark,
+.nav a {
+  touch-action: manipulation;
 }
 .top-btn {
   display: inline-flex;
@@ -2961,7 +3028,9 @@ option {
     height: 44px;
   }
   .mark.missed {
-    min-width: 40px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     min-height: 44px;
   }
   .more-btn {
@@ -2987,6 +3056,18 @@ option {
   }
   .brand {
     display: none;
+  }
+  .account-chip-text small {
+    display: none;
+  }
+  .account-chip {
+    max-width: 42vw;
+  }
+  .account-chip-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 28vw;
   }
   .nav {
     top: auto;
@@ -3158,13 +3239,8 @@ option {
     gap: 4px;
   }
   .mark.missed {
-    flex-direction: column;
-    gap: 0;
-    padding: 2px 4px;
-    line-height: 1.1;
-  }
-  .miss-word {
-    font-size: 0.7rem;
+    width: 44px;
+    height: 44px;
   }
   .habit-actions .more-btn {
     display: none;
@@ -3307,6 +3383,23 @@ option {
   }
   .top-tools {
     gap: 4px;
+    min-width: 0;
+  }
+  .account-chip {
+    max-width: 7.5rem;
+    padding-right: 8px;
+    min-width: 0;
+  }
+  .account-chip-text {
+    min-width: 0;
+  }
+  .account-chip-text strong {
+    max-width: 4.2rem;
+  }
+  .top-balance {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .save-state {
     position: absolute;
@@ -3364,12 +3457,6 @@ option {
   100% {
     transform: scale(1);
   }
-}
-::view-transition-old(root) {
-  animation: fade-out 0.16s ease both;
-}
-::view-transition-new(root) {
-  animation: fade-in 0.24s ease both;
 }
 @keyframes fade-out {
   from {

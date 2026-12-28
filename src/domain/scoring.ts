@@ -301,7 +301,14 @@ export class Ledger {
     d.earned = d.habitPoints + d.perfectBonus + d.taskPoints;
   }
 
+  private openOn(date: IsoDate) {
+    if (this.data.settings.profile !== 'personal') return true;
+    const start = this.data.settings.openingDate;
+    return !start || date >= start;
+  }
+
   private eligibleCount(date: IsoDate) {
+    if (!this.openOn(date)) return 0;
     let n = 0;
     for (const h of this.validHabits)
       if (h.startDate! <= date && (h.endDate === null || date <= h.endDate)) n++;
@@ -313,6 +320,7 @@ export class Ledger {
   }
 
   eligibleHabits(date: IsoDate) {
+    if (!this.openOn(date)) return [];
     return this.validHabits
       .filter((h) => isEligible(h, date))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id, 'en', { numeric: true }));
@@ -340,7 +348,7 @@ export class Ledger {
   }
 
   cell(h: Habit, date: IsoDate): CellState {
-    if (!isEligible(h, date)) return 'inactive';
+    if (!this.openOn(date) || !isEligible(h, date)) return 'inactive';
     if (date > this.today) return 'future';
     const m = this.mark(date, h.id);
     if (!m) return 'unmarked';

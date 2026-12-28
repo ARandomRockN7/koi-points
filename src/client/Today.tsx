@@ -209,7 +209,9 @@ export function Today() {
   const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
-  const future = date > today;
+  const opening = state.data.settings.openingDate;
+  const beforeStart = !!opening && date < opening;
+  const future = date > today || beforeStart;
   const first = useRef(true);
   const [hideDone, setHideDone] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
@@ -258,6 +260,32 @@ export function Today() {
       <div className="today-main">
         <DateHead />
 
+        {beforeStart && opening && (
+          <p className="alert info start-note">
+            Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
+          </p>
+        )}
+        {opening && today < opening && !beforeStart && (
+          <p className="alert info start-note">Family tracking starts {formatDate(opening, 'long')}.</p>
+        )}
+
+        <div className="points-strip" aria-label="Point values">
+          <strong>Point values</strong>
+          <span>Perfect day +{fmt(day.perfectRate)}</span>
+          {state.data.habits
+            .filter((h) => !h.draft)
+            .map((h) => (
+              <span key={h.id}>
+                {h.name} {fmt(ledger.scheduledPoints(h, opening && date < opening ? opening : date))}
+              </span>
+            ))}
+          {isReviewer && (
+            <button className="link small" onClick={() => go('habits')}>
+              Change points
+            </button>
+          )}
+        </div>
+
         <div
           className={`day-summary ${day.perfect ? 'perfect' : ''} ${celebrate ? 'celebrate' : ''}`}
           data-testid="day-summary"
@@ -296,24 +324,20 @@ export function Today() {
             </>
           ) : (
             <p className="small">
-              {future
-                ? 'This day hasn’t happened yet. Check-ins open on the day itself.'
-                : day.eligible === 0
-                  ? 'No habits are scheduled for this day.'
-                  : left > 0
-                    ? `${left} still to mark. Finish all ${day.eligible} for a ${fmt(day.perfectRate)}-point perfect-day bonus.`
-                    : `All marked. You did ${day.done} ${date === today ? 'today' : 'that day'}.`}
+              {beforeStart && opening
+                ? `Check-ins open on ${formatDate(opening, 'long')}.`
+                : future
+                  ? 'This day hasn’t happened yet. Check-ins open on the day itself.'
+                  : day.eligible === 0
+                    ? 'No habits are scheduled for this day.'
+                    : left > 0
+                      ? `${left} still to mark. Finish all ${day.eligible} for a ${fmt(day.perfectRate)}-point perfect-day bonus.`
+                      : `All marked. You did ${day.done} ${date === today ? 'today' : 'that day'}.`}
               {day.taskPoints > 0 && ` Includes ${fmt(day.taskPoints)} from bonus tasks.`}
             </p>
           )}
           <GoalStrip />
         </div>
-
-        {ledger.wallet.daysMarked === 0 && canMark && !future && habits.length > 0 && (
-          <p className="alert info">
-            Welcome! Tap the check on the first habit you finish to start earning points.
-          </p>
-        )}
 
         <div className="list-head">
           <h2>Habits</h2>
@@ -324,15 +348,25 @@ export function Today() {
 
         {habits.length === 0 ? (
           <Empty title="Nothing scheduled" action={addButton}>
-            {isReviewer
-              ? 'Add a habit to start tracking.'
-              : 'Habits will show up here once a family reviewer adds them.'}
+            {beforeStart && opening
+              ? `Habits open on ${formatDate(opening, 'long')}.`
+              : isReviewer
+                ? 'Add a habit to start tracking.'
+                : 'Habits will show up here once a family reviewer adds them.'}
           </Empty>
         ) : (
           <>
             <ul className="habit-list" aria-label="Habits">
               {shown.map((h) => (
-                <HabitRow key={h.id} habit={h} date={date} future={future} focused={focusHabit === h.id} />
+                <HabitRow
+                  key={h.id}
+                  habit={h}
+                  date={date}
+                  future={future}
+                  beforeStart={beforeStart}
+                  opening={opening}
+                  focused={focusHabit === h.id}
+                />
               ))}
             </ul>
             {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
@@ -400,12 +434,16 @@ export function HabitRow({
   future,
   focused,
   inDialog,
+  beforeStart,
+  opening,
 }: {
   habit: Habit;
   date: string;
   future: boolean;
   focused?: boolean;
   inDialog?: boolean;
+  beforeStart?: boolean;
+  opening?: string | null;
 }) {
   const { ledger, run, busy, canMark, state, openHabitProgress } = useApp();
   const mark = ledger.mark(date, habit.id);
@@ -497,7 +535,11 @@ export function HabitRow({
             </span>
           )}
           {future ? (
-            <span className="opens">Opens on {formatDate(date, 'short')}</span>
+            <span className="opens">
+              {beforeStart && opening
+                ? `Starts ${formatDate(opening, 'short')}`
+                : `Opens on ${formatDate(date, 'short')}`}
+            </span>
           ) : (
             <>
               {!inDialog && (
@@ -515,12 +557,10 @@ export function HabitRow({
                 aria-pressed={status === 'Missed'}
                 aria-label={`Mark ${habit.name} Missed`}
                 aria-describedby={descId}
+                disabled={future}
                 onClick={() => status !== 'Missed' && set('Missed')}
               >
                 <span aria-hidden>—</span>
-                <span className="miss-word" aria-hidden>
-                  Missed
-                </span>
               </button>
             </>
           )}
