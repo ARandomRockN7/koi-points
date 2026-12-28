@@ -180,12 +180,17 @@ export function createApi(opts: ApiOptions) {
       const me = member && !member.disabled ? member : null;
 
       if (route === 'auth/session' && method === 'GET') {
-        const needsSetup = (await backend.admin<number>('member.count')) === 0;
+        const members = await backend.admin<Member[]>('member.list');
+        const needsSetup = members.length === 0;
         return respond(200, {
           user: me && { id: me.user_id, email: me.email, name: me.display_name, role: me.role },
           needsSetup,
           setupEnabled: needsSetup && !!opts.setupCode,
           storage: backend.kind,
+          join: {
+            khoi: !members.some((m) => m.role === 'learner' && !m.disabled),
+            observer: true,
+          },
         });
       }
       if (route === 'auth/login' && method === 'POST') {
@@ -202,11 +207,47 @@ export function createApi(opts: ApiOptions) {
           await backend.admin('attempt.fail', { key: `ip:${sha256(ip)}` });
           err('That email and password did not match a family account.', 'bad_login', 401);
         }
+        const entry = b.entry === 'khoi' || b.entry === 'observer' ? b.entry : null;
+        if (entry === 'khoi' && m!.role !== 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is an Observer account. Choose I am Observer.', 'wrong_entry', 403);
+        }
+        if (entry === 'observer' && m!.role === 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is Khoi’s account. Choose I am Khoi.', 'wrong_entry', 403);
+        }
         await backend.admin('attempt.clear', { key });
         setCookies.push(...sessionCookies(s!));
         return respond(200, {
           user: { id: m!.user_id, email: m!.email, name: m!.display_name, role: m!.role },
         });
+      }
+      if (route === 'auth/join' && method === 'POST') {
+        const b = await readJson(req);
+        await throttle(`join:${sha256(ip)}`, 20);
+        if (b.entry !== 'khoi' && b.entry !== 'observer') err('Choose I am Khoi or I am Observer.');
+        const entry = b.entry as 'khoi' | 'observer';
+        const mail = email(b.email),
+          pw = password(b.password),
+          name = displayName(b.name);
+        const id = await backend.createUser(mail, pw);
+        let joined: string | false = false;
+        try {
+          joined = await backend.admin<string | false>('member.join', {
+            user_id: id,
+            email: mail,
+            display_name: name,
+            entry,
+          });
+        } finally {
+          if (joined !== 'learner' && joined !== 'reviewer' && joined !== 'viewer')
+            await backend.deleteUser(id);
+        }
+        if (joined === 'khoi_taken') err('Khoi already has an account. Sign in instead.', 'conflict', 409);
+        if (joined !== 'learner' && joined !== 'reviewer' && joined !== 'viewer')
+          err('That account could not be created.', 'conflict', 409);
+        setCookies.push(...sessionCookies((await backend.signIn(mail, pw))!));
+        return respond(200, { ok: true });
       }
       if (route === 'auth/logout' && method === 'POST') {
         if (token && userId) await backend.signOut(token);

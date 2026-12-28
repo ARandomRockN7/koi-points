@@ -44,7 +44,11 @@ export function Accounts() {
         </button>
       }
     >
-      <p className="small muted">Only invited people can sign in. Accounts apply to both workspaces.</p>
+      <p className="small muted">
+        Khoi and Observers sign in from the start screen. The first Observer can approve points. Later
+        Observers can watch progress, and a reviewer can invite someone or change their role. Accounts apply
+        to both workspaces.
+      </p>
       {error && <p className="alert error">{error}</p>}
       {data && (
         <ul className="plain divided">

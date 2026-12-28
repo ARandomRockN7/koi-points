@@ -203,7 +203,7 @@ export function VersionBadge() {
         }}
         aria-label={`Version ${APP_VERSION}, see what’s new`}
       >
-        v{APP_VERSION}
+        {APP_VERSION}
         {fresh && (
           <span className="version-new">
             <span className="dot" aria-hidden /> New

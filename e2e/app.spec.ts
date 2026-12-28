@@ -6,8 +6,9 @@ const EMAIL = 'reviewer@example.com';
 
 test.describe.configure({ mode: 'serial' });
 
-async function signIn(page: Page, email = EMAIL) {
+async function signIn(page: Page, email = EMAIL, entry: 'I am Khoi' | 'I am Observer' = 'I am Observer') {
   await page.goto('/');
+  await page.getByRole('button', { name: entry }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -25,11 +26,16 @@ async function confirmDialog(page: Page, button: string) {
 
 test('first reviewer sets up both workspaces', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Setup code').fill('e2e-setup-code');
+  await expect(page.getByRole('button', { name: 'I am Khoi' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I am Observer' })).toBeVisible();
+  await expect(page.getByLabel('Setup code')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Version 1.00, see what’s new' })).toBeVisible();
+  await page.getByRole('button', { name: 'I am Observer' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   await page.getByLabel('Your name').fill('Reviewer');
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PW);
-  await page.getByRole('button', { name: 'Create reviewer account' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByRole('button', { name: 'Set up Family' }).click();
   await expect(balance(page)).toHaveText('0');
   await expect(page.locator('.habit')).toHaveCount(8);
@@ -339,7 +345,7 @@ test('quick add, version history and focus', async ({ page }) => {
   await expect(add).toBeFocused();
 
   await page.getByRole('button', { name: /^Version / }).click();
-  await expect(d).toContainText('Version 1.4.0');
+  await expect(d).toContainText('Version 1.00');
   await expect(d).toContainText('Version 1.0.0');
   await page.keyboard.press('Escape');
 });

@@ -103,6 +103,40 @@ describe('accounts and roles', () => {
     ).toBe(409);
   });
 
+  it('lets a new Observer join as a viewer and checks the sign-in choice', async () => {
+    const session = await new Client().call('auth/session');
+    expect(session.data.join).toEqual({ khoi: false, observer: true });
+    const joined = new Client();
+    expect(
+      (
+        await joined.call('auth/join', {
+          entry: 'observer',
+          name: 'Aunt',
+          email: 'aunt@example.com',
+          password: PW,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await joined.call('auth/session')).data.user.role).toBe('viewer');
+    expect(
+      (await new Client().call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'observer' }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await new Client().call('auth/login', { email: 'r@example.com', password: PW, entry: 'khoi' })).status,
+    ).toBe(403);
+    expect(
+      (
+        await new Client().call('auth/join', {
+          entry: 'khoi',
+          name: 'Other',
+          email: 'other@example.com',
+          password: PW,
+        })
+      ).status,
+    ).toBe(409);
+  });
+
   it('lets Khoi check in and request, but not approve', async () => {
     const r = await khoi.cmd('practice', 'checkin.set', {
       date: '2026-11-18',

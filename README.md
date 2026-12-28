@@ -1,6 +1,6 @@
 # Khoi’s points
 
-A family habit and rewards app. Version 1.4.0.
+A family habit and rewards app. Version 1.00.
 
 On a laptop it can run with an embedded Postgres database. A Vercel deployment uses a hosted Supabase project for Postgres and sign-in. It does not use the local database.
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4310. On the first start, the server writes a one-time setup code to `local-data/setup-code.txt`. Enter it with your name, email and a password to create the first family reviewer. Then choose **Set up Family** or **Set up Practice**.
+Open http://127.0.0.1:4310. Choose **I am Observer** or **I am Khoi**, then sign in or create that account with a name, email and password. The first Observer account is the family reviewer. Then choose **Set up Family** or **Set up Practice**.
 
 Local data is stored in `local-data/pg`. Set `KHOI_DATA_DIR` to keep it somewhere else.
 
@@ -34,7 +34,7 @@ The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into p
 
 ## Accounts and roles
 
-Accounts are invite-only. A family reviewer opens **Family → People → Invite someone** and shares the one-time link, which expires after 7 days.
+Sign-in starts with **I am Khoi** or **I am Observer**. New members can create an account from that screen. The first Observer becomes the family reviewer. Later Observers start as viewers and can watch progress. A family reviewer can still open **Family → People → Invite someone** and share a one-time link, which expires after 7 days.
 
 | Role            | Can do                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------- |
@@ -61,12 +61,13 @@ The server checks every action, and Postgres row-level security enforces the sam
 A hosted deployment needs a Supabase project. Do not point Vercel at the local `local-data` database.
 
 1. Create a Supabase project, or use the project already chosen for this app. Applying migrations changes that project, so do that only when you are ready.
-2. In **Authentication → Sign In / Providers**, keep email sign-in on and turn off **Allow new users to sign up**. The app creates accounts for invited people.
+2. In **Authentication → Sign In / Providers**, keep email sign-in on and leave **Allow new users to sign up** on. The app creates confirmed accounts when a member joins.
 3. Apply the migrations in order. Either paste each file into the SQL editor and run it, or use the Supabase CLI from this folder:
    - `supabase/migrations/20261228000000_khoi_schema.sql`
    - `supabase/migrations/20261228000100_khoi_gateway.sql`
    - `supabase/migrations/20261228000200_khoi_hardening.sql`
    - `supabase/migrations/20261228000300_khoi_integrations.sql`
+   - `supabase/migrations/20261228000400_khoi_member_join.sql`
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF
@@ -83,7 +84,7 @@ A hosted deployment needs a Supabase project. Do not point Vercel at the local `
    - `KHOI_SETUP_CODE`: a one-time code you choose, used only to create the first family reviewer
 5. Register the server key. Run `npm run --silent server-key` and execute the SQL it prints in the SQL editor. Only a hash of the key is stored.
 6. Upload the starting data with `npm run seed`. Keep the handoff files off GitHub. Point `KHOI_HANDOFF_DIR` at the folder that holds them.
-7. Run `npm run build && npm start`. The server reports `supabase storage`. Create the first reviewer with `KHOI_SETUP_CODE`.
+7. Run `npm run build && npm start`. The server reports `supabase storage`. Create the first Observer account from the sign-in screen.
 
 Keep `.env.local` private. To go back to local storage, rename `.env.local`.
 

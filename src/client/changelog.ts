@@ -10,6 +10,24 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.00',
+    date: '2026-12-28',
+    changes: [
+      {
+        kind: 'New',
+        text: 'Sign-in starts with two choices: I am Khoi, or I am Observer.',
+      },
+      {
+        kind: 'New',
+        text: 'Khoi and Observers can create an account, then sign in with email and password.',
+      },
+      {
+        kind: 'Improved',
+        text: 'The first Observer account can approve points and change habits. Other Observers can watch progress.',
+      },
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-28',
     changes: [

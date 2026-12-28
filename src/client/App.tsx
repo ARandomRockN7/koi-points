@@ -30,6 +30,7 @@ interface SessionInfo {
   needsSetup: boolean;
   setupEnabled: boolean;
   storage: string;
+  join?: { khoi: boolean; observer: boolean };
 }
 
 export function App() {
