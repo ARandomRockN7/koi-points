@@ -2747,6 +2747,9 @@ button,
 .seg-tasks {
   background: var(--lavender);
 }
+.seg-adjust {
+  background: var(--gold);
+}
 .practice-totals {
   display: flex;
   flex-wrap: wrap;
@@ -2994,6 +2997,10 @@ button,
 .log-icon.refund {
   background: var(--mint);
   color: var(--teal-dark);
+}
+.log-icon.adjust {
+  background: var(--gold-soft);
+  color: var(--gold-ink);
 }
 
 /* Rewards additions */
@@ -3902,7 +3909,7 @@ button:active,
   body:has(.quick-add) .day-summary,
   body:has(.quick-add) .log-day,
   body:has(.quick-add) .empty {
-    padding-right: 72px;
+    padding-right: 88px;
   }
   .toolbar input.search {
     flex: 1 1 100%;

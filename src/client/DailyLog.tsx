@@ -2,31 +2,160 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatMonth, monthOf, parts, weekday, WEEKDAYS } from '../domain/dates';
 import { dailyLog, fmt, signed, type LogEntry } from '../domain/scoring';
 import { Icon, type IconName } from './icons';
-import { Chips, Empty, useApp, useSession } from './ui';
+import { Chips, Empty, Field, Modal, useApp, useSession } from './ui';
 
-type Kind = 'all' | 'perfect' | 'bonus' | 'spend';
+type Kind = 'all' | 'perfect' | 'bonus' | 'spend' | 'adjust';
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'perfect', label: 'Perfect days' },
   { value: 'bonus', label: 'Bonus tasks' },
   { value: 'spend', label: 'Rewards' },
+  { value: 'adjust', label: 'Adjustments' },
 ];
-const ICON: Record<string, IconName> = { perfect: 'star', task: 'task', debit: 'rewards', refund: 'refund' };
+const ICON: Record<string, IconName> = {
+  perfect: 'star',
+  task: 'task',
+  debit: 'rewards',
+  refund: 'refund',
+  adjust: 'star',
+};
 
 function matches(e: LogEntry, kind: Kind, q: string) {
   if (kind === 'perfect' && e.kind !== 'perfect') return false;
   if (kind === 'bonus' && e.kind !== 'task') return false;
   if (kind === 'spend' && e.kind !== 'debit' && e.kind !== 'refund') return false;
-  return !q || e.label.toLowerCase().includes(q);
+  if (kind === 'adjust' && e.kind !== 'adjust') return false;
+  const hay = `${e.label} ${e.detail ?? ''}`.toLowerCase();
+  return !q || hay.includes(q);
+}
+
+function AdjustPoints() {
+  const { run, busy } = useApp();
+  const [open, setOpen] = useState(false);
+  const [direction, setDirection] = useState<'add' | 'subtract'>('add');
+  const [amount, setAmount] = useState('10');
+  const [reason, setReason] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState('');
+  const points = Number(amount);
+  const close = () => {
+    setOpen(false);
+    setConfirming(false);
+    setError('');
+  };
+  const submit = async (confirmed = false) => {
+    if (!Number.isInteger(points) || points < 1) {
+      setError('Enter a whole number of points.');
+      return;
+    }
+    if (!reason.trim()) {
+      setError('A reason is required.');
+      return;
+    }
+    if (direction === 'subtract' && !confirmed) {
+      setConfirming(true);
+      setError('');
+      return;
+    }
+    const result = await run('points.adjust', {
+      direction,
+      amount: points,
+      reason: reason.trim(),
+      confirmed: direction === 'subtract',
+    });
+    if (result) {
+      setReason('');
+      close();
+    }
+  };
+  return (
+    <>
+      <button className="btn" onClick={() => setOpen(true)}>
+        Adjust points
+      </button>
+      {open && (
+        <Modal title="Adjust points" onClose={close}>
+          {confirming ? (
+            <div className="stack-sm">
+              <p>
+                Subtract {points} points? {reason.trim()}
+              </p>
+              <p className="small muted">This change is recorded in the log with the reason and your name.</p>
+              <div className="row">
+                <button className="btn" onClick={() => setConfirming(false)}>
+                  Back
+                </button>
+                <button className="btn danger" disabled={busy} onClick={() => submit(true)}>
+                  Confirm subtraction
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form
+              className="stack-sm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submit();
+              }}
+            >
+              <div className="seg" role="group" aria-label="Add or subtract">
+                <button
+                  type="button"
+                  className={direction === 'add' ? 'on' : ''}
+                  aria-pressed={direction === 'add'}
+                  onClick={() => setDirection('add')}
+                >
+                  Add points
+                </button>
+                <button
+                  type="button"
+                  className={direction === 'subtract' ? 'on' : ''}
+                  aria-pressed={direction === 'subtract'}
+                  onClick={() => setDirection('subtract')}
+                >
+                  Subtract points
+                </button>
+              </div>
+              <Field label="Points">
+                <input
+                  inputMode="numeric"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  aria-label="Points"
+                />
+              </Field>
+              <Field label="Reason">
+                <input
+                  value={reason}
+                  maxLength={200}
+                  onChange={(e) => setReason(e.target.value)}
+                  aria-label="Reason"
+                  placeholder="Missed expectation or extra help"
+                />
+              </Field>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="btn primary" disabled={busy} type="submit">
+                {direction === 'add' ? 'Save points' : 'Review subtraction'}
+              </button>
+            </form>
+          )}
+        </Modal>
+      )}
+    </>
+  );
 }
 
 export function DailyLog() {
-  const { ledger, openDay, openReward, state } = useApp();
+  const { ledger, openDay, openReward, state, isReviewer } = useApp();
   const opening = state.data.settings.openingDate;
   const log = useMemo(
     () =>
       dailyLog(ledger)
-        .filter((d) => !opening || d.date >= opening)
+        .filter((d) => !opening || d.date >= opening || d.entries.some((e) => e.kind === 'adjust'))
         .reverse(),
     [ledger, opening],
   );
@@ -56,6 +185,7 @@ export function DailyLog() {
           <h1>Daily log</h1>
           <p className="muted">Each day, and how the balance changed.</p>
         </div>
+        {isReviewer && <AdjustPoints />}
       </div>
       {log.length > 0 && (
         <>
@@ -64,7 +194,7 @@ export function DailyLog() {
               type="search"
               className="search"
               aria-label="Search the log"
-              placeholder="Search habits, tasks or rewards"
+              placeholder="Search the log"
               value={search}
               onChange={(e) => reset(setSearch)(e.target.value)}
             />

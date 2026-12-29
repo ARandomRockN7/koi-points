@@ -170,6 +170,7 @@ export interface PeriodSummary {
   habitPoints: number;
   perfectBonus: number;
   taskPoints: number;
+  adjustments: number;
   earned: number;
   spent: number;
   debits: number;
@@ -218,6 +219,7 @@ export class Ledger {
     data.projectEvents ??= [];
     data.coreTasks ??= [];
     data.coreMarks ??= [];
+    data.adjustments ??= [];
     this.habits = new Map(data.habits.map((h) => [h.id, h]));
     this.validHabits = data.habits.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
@@ -407,6 +409,7 @@ export class Ledger {
       habitPoints: 0,
       perfectBonus: 0,
       taskPoints: 0,
+      adjustments: 0,
       earned: 0,
       spent: 0,
       debits: 0,
@@ -430,6 +433,11 @@ export class Ledger {
       s.taskPoints += d.taskPoints;
       s.earned += d.earned;
       s.heldPoints += d.heldPoints;
+    }
+    for (const a of this.data.adjustments ?? []) {
+      if (a.date < from || a.date > to || a.date > this.today) continue;
+      s.adjustments += a.points;
+      s.earned += a.points;
     }
     for (const f of this.flows) {
       if (f.date < from || f.date > to) continue;
@@ -597,7 +605,7 @@ export function describeChange(
 }
 
 export interface LogEntry {
-  kind: 'habit' | 'perfect' | 'task' | 'debit' | 'refund';
+  kind: 'habit' | 'perfect' | 'task' | 'debit' | 'refund' | 'adjust';
   label: string;
   points: number;
   detail?: string;
@@ -658,6 +666,15 @@ export function dailyLog(l: Ledger): LogDay[] {
       detail:
         f.kind === 'debit' ? `Reward approved by ${f.purchase.approvedBy}` : `Refund: ${f.purchase.reason}`,
     });
+  for (const a of l.data.adjustments ?? []) {
+    if (a.date > l.today) continue;
+    push(a.date, {
+      kind: 'adjust',
+      label: a.points > 0 ? 'Points added' : 'Points removed',
+      points: a.points,
+      detail: `${a.reason} · ${a.actor}`,
+    });
+  }
   let balance = 0;
   return [...byDate.keys()].sort().map((date) => {
     const entries = byDate.get(date)!;
@@ -665,8 +682,10 @@ export function dailyLog(l: Ledger): LogDay[] {
     const spent = entries
       .filter((e) => e.kind === 'debit' || e.kind === 'refund')
       .reduce((s, e) => s - e.points, 0);
-    const net = day.earned - spent;
+    const adjusted = entries.filter((e) => e.kind === 'adjust').reduce((s, e) => s + e.points, 0);
+    const earned = day.earned + adjusted;
+    const net = earned - spent;
     balance += net;
-    return { date, entries, earned: day.earned, spent, net, balance, day };
+    return { date, entries, earned, spent, net, balance, day };
   });
 }

@@ -261,6 +261,17 @@ CREATE TABLE core_marks (
   PRIMARY KEY (workspace, date, core_id)
 );
 
+CREATE TABLE adjustments (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  points INTEGER NOT NULL CHECK (points <> 0),
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
+);
+
 CREATE TABLE integration_links (
   workspace TEXT NOT NULL,
   provider TEXT NOT NULL,
