@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { PICTURE_GROUPS, artPicture, pictureLabel, uploadPicture } from '../shared/pictures';
 import { api } from './api';
 import { CategoryIcon, pictureSrc } from './icons';
@@ -18,12 +18,47 @@ export function PictureField({
   category?: string;
 }) {
   const { profile } = useApp();
+  const uid = useId();
+  const labelId = `${uid}-label`;
+  const hintId = `${uid}-hint`;
+  const panelId = `${uid}-panel`;
+  const fileId = `${uid}-file`;
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState(PICTURE_GROUPS[0].id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const shown = PICTURE_GROUPS.find((g) => g.id === group) ?? PICTURE_GROUPS[0];
   const preview = value || null;
+  const groupIndex = Math.max(
+    0,
+    PICTURE_GROUPS.findIndex((g) => g.id === group),
+  );
+
+  useEffect(() => {
+    if (open) tabRefs.current[groupIndex]?.focus();
+  }, [open, groupIndex]);
+
+  const moveGroup = (next: number) => {
+    const i = (next + PICTURE_GROUPS.length) % PICTURE_GROUPS.length;
+    setGroup(PICTURE_GROUPS[i].id);
+  };
+
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      moveGroup(groupIndex + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      moveGroup(groupIndex - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      moveGroup(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      moveGroup(PICTURE_GROUPS.length - 1);
+    }
+  };
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -61,44 +96,64 @@ export function PictureField({
   };
 
   return (
-    <div className="picture-field">
+    <div className="picture-field" role="group" aria-labelledby={labelId}>
       <div className="picture-current">
         <CategoryIcon category={category} name={name} picture={preview} large />
         <div>
-          <strong>Picture</strong>
+          <strong id={labelId}>Picture</strong>
           <p className="small muted">{pictureLabel(preview)}</p>
         </div>
-        <button type="button" className="btn small" onClick={() => setOpen((v) => !v)}>
+        <button
+          type="button"
+          className="btn small"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((v) => !v)}
+        >
           {open ? 'Done' : 'Choose picture'}
         </button>
       </div>
       {open && (
-        <div className="picture-picker" role="group" aria-label="Choose a picture">
-          <div className="chips wrap picture-groups" role="tablist" aria-label="Picture groups">
-            {PICTURE_GROUPS.map((g) => (
+        <div className="picture-picker" id={panelId}>
+          <div
+            className="chips wrap picture-groups"
+            role="tablist"
+            aria-label="Picture groups"
+            onKeyDown={onTabKey}
+          >
+            {PICTURE_GROUPS.map((g, i) => (
               <button
                 key={g.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
                 type="button"
                 role="tab"
+                id={`${uid}-tab-${g.id}`}
                 className="filter-chip"
                 aria-selected={group === g.id}
-                aria-pressed={group === g.id}
+                aria-controls={`${uid}-grid`}
+                tabIndex={group === g.id ? 0 : -1}
                 onClick={() => setGroup(g.id)}
               >
                 {g.label}
               </button>
             ))}
           </div>
-          <div className="picture-grid">
+          <div
+            className="picture-grid"
+            id={`${uid}-grid`}
+            role="tabpanel"
+            aria-labelledby={`${uid}-tab-${shown.id}`}
+          >
             <button
               type="button"
               className={`picture-choice ${!value ? 'on' : ''}`}
               aria-pressed={!value}
-              aria-label="Automatic picture"
               onClick={() => onChange('')}
             >
               <CategoryIcon category={category} name={name} />
-              <span>Auto</span>
+              <span>Automatic picture</span>
             </button>
             {shown.pictures.map((p) => {
               const id = artPicture(p.id);
@@ -108,7 +163,6 @@ export function PictureField({
                   type="button"
                   className={`picture-choice ${value === id ? 'on' : ''}`}
                   aria-pressed={value === id}
-                  aria-label={p.label}
                   onClick={() => onChange(id)}
                 >
                   <img src={`/art/${p.id}.svg`} alt="" width={48} height={48} />
@@ -117,18 +171,22 @@ export function PictureField({
               );
             })}
           </div>
-          <label className="picture-upload">
-            <span>{busy ? 'Saving picture…' : 'Upload a custom picture'}</span>
+          <div className="picture-upload">
+            <label htmlFor={fileId}>{busy ? 'Saving picture…' : 'Upload a custom picture'}</label>
             <input
+              id={fileId}
               type="file"
               accept={ACCEPT}
               disabled={busy}
+              aria-busy={busy || undefined}
+              aria-describedby={hintId}
               onChange={(e) => {
                 void upload(e.target.files?.[0]);
                 e.target.value = '';
               }}
             />
-          </label>
+            <small id={hintId}>JPEG, PNG, or WebP. Up to 2 MB.</small>
+          </div>
           {value.startsWith('upload:') && (
             <p className="small muted">
               Custom picture saved.{' '}

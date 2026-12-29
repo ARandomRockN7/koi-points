@@ -67,7 +67,7 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'New',
-        text: 'Habits, tasks, goals, projects, and rewards can use a picture from a grouped gallery, or a custom upload.',
+        text: 'Habits, tasks, goals, projects, and rewards can use a picture from a grouped gallery, or a custom upload. The picker uses labelled controls, 44px targets, and keyboard group tabs.',
       },
     ],
   },

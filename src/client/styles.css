@@ -4214,9 +4214,14 @@ body:has(dialog[open]) .quick-add {
   display: grid;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--input-border);
   border-radius: 16px;
   background: var(--raised);
+}
+.picture-groups .filter-chip {
+  min-height: 44px;
+  min-width: 44px;
+  border-color: var(--input-border);
 }
 .picture-grid {
   display: grid;
@@ -4229,13 +4234,24 @@ body:has(dialog[open]) .quick-add {
   display: grid;
   justify-items: center;
   gap: 4px;
+  min-width: 44px;
   min-height: 88px;
   padding: 8px 4px;
-  border: 2px solid transparent;
+  border: 2px solid var(--input-border);
   border-radius: 14px;
   background: var(--card);
   color: var(--ink);
   cursor: pointer;
+}
+.picture-choice:hover {
+  border-color: var(--teal);
+}
+.picture-choice:active {
+  background: var(--mint);
+}
+.picture-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 .picture-choice img,
 .picture-choice .cat-icon {
@@ -4243,22 +4259,50 @@ body:has(dialog[open]) .quick-add {
   height: 48px;
 }
 .picture-choice span {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   text-align: center;
+  color: var(--ink);
 }
 .picture-choice.on {
   border-color: var(--teal);
   background: var(--mint);
+  box-shadow: inset 0 0 0 1px var(--teal);
 }
 .picture-upload {
   display: grid;
   gap: 6px;
+}
+.picture-upload label {
   font-weight: 600;
   color: var(--heading);
 }
 .picture-upload input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--ink);
   font-weight: 400;
+}
+.picture-upload input:disabled {
+  cursor: not-allowed;
+}
+.picture-upload small {
+  color: var(--muted);
+}
+.picture-upload input::file-selector-button {
+  min-height: 44px;
+  margin-right: 10px;
+  padding: 4px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--heading);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 .picture-upload-preview {
   width: 40px;
