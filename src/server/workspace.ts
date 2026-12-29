@@ -30,6 +30,7 @@ import { legacyChanges, planImport, writeImport } from './importer';
 import type { IntegrationHost } from './integrations/records';
 import { DATA_TABLES, OPTIONAL_TABLES, Repo, sha256, stableJson } from './repo';
 import { validId, type NormalizedImport } from './snapshot';
+import { isPictureValue } from '../shared/pictures';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
@@ -114,6 +115,11 @@ function opt(v: unknown, label: string, max = 1000): string | null {
   clean(v, label);
   if ((v as string).length > max) fail(`${label} is too long.`);
   return (v as string).trim() ? (v as string) : null;
+}
+function pictureOf(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (!isPictureValue(v)) fail('Choose a picture from the list or upload one.');
+  return v as string;
 }
 function int(v: unknown, label: string, range: readonly [number, number]) {
   if (!inRange(v, range)) fail(`${label} must be a whole number from ${fmt(range[0])} to ${fmt(range[1])}.`);
@@ -400,6 +406,7 @@ export class Workspace {
           draft,
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
+          picture: pictureOf(cmd.picture),
         };
         const lost = draft ? 0 : this.bonusAtRisk(cmd, startDate!);
         this.repo.putHabit(h);
@@ -425,6 +432,7 @@ export class Workspace {
               ? h.definition
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
+          picture: cmd.picture === undefined ? h.picture : pictureOf(cmd.picture),
         };
         let lost = 0;
         if (h.draft && cmd.activate) {
@@ -527,6 +535,7 @@ export class Workspace {
           availability:
             existing?.availability ?? oneOf(cmd.availability ?? 'Available', AVAILABILITIES, 'Availability'),
           notes: opt(cmd.notes, 'Notes'),
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
         };
         this.repo.putReward(r);
         const message = existing
@@ -567,6 +576,7 @@ export class Workspace {
           status: 'Not started',
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
+          picture: pictureOf(cmd.picture),
         };
         this.repo.putTask(t);
         const message = `Added bonus task ${t.name}.`;
@@ -634,6 +644,7 @@ export class Workspace {
             ? oneOf(cmd.status, ['Open', 'Done'] as const, 'Status')
             : (existing?.status ?? 'Open'),
           createdBy: existing?.createdBy ?? actor.name,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
         };
         this.repo.putGoal(goal);
         const message = existing ? `Updated goal ${goal.name}.` : `Added goal ${goal.name}.`;
@@ -662,6 +673,7 @@ export class Workspace {
           points,
           approvedBy: existing?.approvedBy ?? null,
           approvedDate: existing?.approvedDate ?? null,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
         };
         this.repo.putProject(project);
         const message = existing ? `Updated project ${project.name}.` : `Added project ${project.name}.`;
@@ -754,6 +766,7 @@ export class Workspace {
           definition: opt(cmd.definition, 'What counts', 300)?.trim() ?? '',
           startDate: start,
           endDate: end,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
         };
         this.repo.putCoreTask(task);
         const message = existing ? `Updated core task ${task.name}.` : `Added core task ${task.name}.`;

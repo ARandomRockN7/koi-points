@@ -90,7 +90,7 @@ export function GoalCard() {
   return (
     <Panel title="Reward goal" className="goal">
       <p className="goal-name">
-        <CategoryIcon category={r.category} name={r.name} /> {r.name}
+        <CategoryIcon category={r.category} name={r.name} picture={r.picture} /> {r.name}
       </p>
       {!ledger.wallet.usable ? (
         <p className="small muted">Costs {fmt(r.cost)} pts. Funding is hidden while the wallet is on hold.</p>
@@ -403,6 +403,7 @@ export function Today() {
             <ul className="plain">
               {tasks.map((t) => (
                 <li key={t.id} className="task-mini">
+                  <CategoryIcon category={t.category} name={t.name} picture={t.picture} />
                   <div>
                     <strong>{t.name}</strong>
                     <small>
@@ -447,7 +448,7 @@ function PointValues({ date, onClose }: { date: string; onClose: () => void }) {
             .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))[0];
           return (
             <li key={h.id}>
-              <CategoryIcon category={h.category} name={h.name} />
+              <CategoryIcon category={h.category} name={h.name} picture={h.picture} />
               <span>
                 <strong>{h.name}</strong>
                 {later && (
@@ -499,6 +500,7 @@ function CoreTasks({ date, future, beforeStart }: { date: string; future: boolea
           const done = state.data.coreMarks.some((m) => m.date === date && m.coreId === t.id);
           return (
             <li key={t.id} className="habit">
+              <CategoryIcon category={null} name={t.name} picture={t.picture} />
               <div className="habit-main">
                 <strong>{t.name}</strong>
                 {t.definition && <small>{t.definition}</small>}
@@ -604,7 +606,7 @@ export function HabitRow({
       className={`habit ${status ? status.toLowerCase() : 'unmarked'} ${focused ? 'focused' : ''} ${saving ? 'saving' : ''}`}
       aria-busy={saving || undefined}
     >
-      <CategoryIcon category={habit.category} name={habit.name} />
+      <CategoryIcon category={habit.category} name={habit.name} picture={habit.picture} />
       <div className="habit-text">
         <h3>
           {canMark && !inDialog && !future ? (

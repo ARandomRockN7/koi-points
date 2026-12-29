@@ -136,6 +136,7 @@ export class Repo {
       draft: !!r.draft,
       sortOrder: r.sort_order,
       rates: rates.get(r.id) ?? [],
+      picture: r.picture ?? null,
     }));
   }
 
@@ -154,6 +155,7 @@ export class Repo {
         notes: h.notes,
         draft: h.draft,
         sort_order: h.sortOrder,
+        picture: h.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -288,10 +290,24 @@ export class Repo {
       cost: r.cost,
       availability: r.availability,
       notes: r.notes,
+      picture: r.picture ?? null,
     }));
   }
   putReward(r: Reward) {
-    this.db.insert('rewards', { workspace: this.ws, ...r }, 'INSERT OR REPLACE');
+    this.db.insert(
+      'rewards',
+      {
+        workspace: this.ws,
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        cost: r.cost,
+        availability: r.availability,
+        notes: r.notes,
+        picture: r.picture ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
   }
 
   tasks(): BonusTask[] {
@@ -305,6 +321,7 @@ export class Repo {
       status: r.status,
       approvedBy: r.approved_by,
       notes: r.notes,
+      picture: r.picture ?? null,
     }));
   }
   putTask(t: BonusTask) {
@@ -321,6 +338,7 @@ export class Repo {
         status: t.status,
         approved_by: t.approvedBy,
         notes: t.notes,
+        picture: t.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -495,6 +513,7 @@ export class Repo {
       detail: r.detail,
       status: r.status,
       createdBy: r.created_by,
+      picture: r.picture ?? null,
     }));
   }
   putGoal(g: FamilyGoal) {
@@ -507,6 +526,7 @@ export class Repo {
         detail: g.detail,
         status: g.status,
         created_by: g.createdBy,
+        picture: g.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -521,6 +541,7 @@ export class Repo {
       points: Number(r.points ?? 0),
       approvedBy: r.approved_by ?? null,
       approvedDate: r.approved_date ?? null,
+      picture: r.picture ?? null,
     }));
   }
   putProject(p: Project) {
@@ -536,6 +557,7 @@ export class Repo {
         points: p.points ?? 0,
         approved_by: p.approvedBy ?? null,
         approved_date: p.approvedDate ?? null,
+        picture: p.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -576,6 +598,7 @@ export class Repo {
       definition: r.definition,
       startDate: r.start_date,
       endDate: r.end_date,
+      picture: r.picture ?? null,
     }));
   }
   putCoreTask(t: CoreTask) {
@@ -588,6 +611,7 @@ export class Repo {
         definition: t.definition,
         start_date: t.startDate,
         end_date: t.endDate,
+        picture: t.picture ?? null,
       },
       'INSERT OR REPLACE',
     );

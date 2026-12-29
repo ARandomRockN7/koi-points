@@ -91,12 +91,15 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
       <ul className="plain divided">
         {tasks.map((t) => (
           <li key={t.id} className="lib-row">
-            <span>
-              <strong>{t.name}</strong>
-              <br />
-              <small className="muted">
-                {fmt(t.points)} pts · {t.status === 'Done' ? 'Waiting for approval' : t.status}
-              </small>
+            <span className="person">
+              <CategoryIcon category={t.category} name={t.name} picture={t.picture} />
+              <span>
+                <strong>{t.name}</strong>
+                <br />
+                <small className="muted">
+                  {fmt(t.points)} pts · {t.status === 'Done' ? 'Waiting for approval' : t.status}
+                </small>
+              </span>
             </span>
             <span className="row">
               {t.status === 'Not started' && (
@@ -144,7 +147,7 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
                 } else if (await run('goal.select', { rewardId: r.id })) onDone();
               }}
             >
-              <CategoryIcon category={r.category} name={r.name} />
+              <CategoryIcon category={r.category} name={r.name} picture={r.picture} />
               <span>
                 <strong>{r.name}</strong>
                 <small>

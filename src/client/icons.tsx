@@ -1,3 +1,7 @@
+import type { Profile } from '../domain/types';
+import { isArtPicture, isUploadPicture } from '../shared/pictures';
+import { useApp } from './ui';
+
 const PATHS = {
   today:
     'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -72,19 +76,38 @@ export function pictureFor(name?: string | null, category?: string | null) {
   return PICTURES.find(([re]) => re.test(text))?.[1] ?? 'general';
 }
 
+export function pictureSrc(
+  picture: string | null | undefined,
+  name?: string | null,
+  category?: string | null,
+  profile?: Profile,
+) {
+  if (picture && isUploadPicture(picture) && profile)
+    return `/api/workspaces/${profile}/pictures/${picture.slice(7)}`;
+  if (picture && isArtPicture(picture)) return `/art/${picture.slice(4)}.svg`;
+  return `/art/${pictureFor(name, category)}.svg`;
+}
+
 export function CategoryIcon({
   category,
   name,
+  picture,
   large,
 }: {
   category: string | null | undefined;
   name?: string | null;
+  picture?: string | null;
   large?: boolean;
 }) {
-  const file = pictureFor(name, category);
+  const { profile } = useApp();
   return (
     <span className={`cat-icon ${large ? 'large' : ''}`} aria-hidden="true">
-      <img src={`/art/${file}.svg`} alt="" width={large ? 56 : 40} height={large ? 56 : 40} />
+      <img
+        src={pictureSrc(picture, name, category, profile)}
+        alt=""
+        width={large ? 56 : 40}
+        height={large ? 56 : 40}
+      />
     </span>
   );
 }

@@ -9,7 +9,15 @@ import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
 import { sha256 } from './repo';
-import { MAX_PROOF_BYTES, memoryProofs, proofKind, type ProofStore } from './proofs';
+import {
+  MAX_PICTURE_BYTES,
+  MAX_PROOF_BYTES,
+  memoryProofs,
+  PICTURE_ID,
+  pictureType,
+  proofKind,
+  type ProofStore,
+} from './proofs';
 import { Store } from './store';
 import type { Workspace } from './workspace';
 
@@ -371,6 +379,19 @@ export function createApi(opts: ApiOptions) {
         });
       }
 
+      if (method === 'GET' && parts[2] === 'pictures' && parts[3]) {
+        if (!PICTURE_ID.test(parts[3])) err('That picture is not here.', 'not_found', 404);
+        const picture = await proofs.get(p, parts[3]);
+        if (!picture) err('That picture is not here.', 'not_found', 404);
+        return new Response(Buffer.from(picture!.bytes), {
+          status: 200,
+          headers: {
+            'content-type': picture!.contentType,
+            'cache-control': 'private, max-age=60',
+          },
+        });
+      }
+
       if (method === 'PUT' && parts[2] === 'proofs' && parts[3]) {
         if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
         const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim();
@@ -378,6 +399,18 @@ export function createApi(opts: ApiOptions) {
         const bytes = new Uint8Array(await req.arrayBuffer());
         if (!bytes.length) err('Choose a photo or video.');
         if (bytes.length > MAX_PROOF_BYTES) err('That file is too large.', 'too_large', 413);
+        await proofs.put(p, parts[3], contentType, bytes);
+        return respond(200, { ok: true });
+      }
+
+      if (method === 'PUT' && parts[2] === 'pictures' && parts[3]) {
+        if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+        if (!PICTURE_ID.test(parts[3])) err('That picture is not here.', 'not_found', 404);
+        const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim();
+        pictureType(contentType);
+        const bytes = new Uint8Array(await req.arrayBuffer());
+        if (!bytes.length) err('Choose a picture.');
+        if (bytes.length > MAX_PICTURE_BYTES) err('That picture is too large.', 'too_large', 413);
         await proofs.put(p, parts[3], contentType, bytes);
         return respond(200, { ok: true });
       }
@@ -415,10 +448,25 @@ export function createApi(opts: ApiOptions) {
           const signed = await proofs.signUpload(p, id);
           return respond(200, { id, kind, uploadUrl: signed });
         }
+        case 'pictures': {
+          if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+          const contentType = String(b.contentType ?? '');
+          pictureType(contentType);
+          const size = Number(b.size);
+          if (!Number.isFinite(size) || size < 1) err('Choose a picture.');
+          if (size > MAX_PICTURE_BYTES) err('That picture is too large.', 'too_large', 413);
+          const id = `pic-${randomBytes(10).toString('hex')}`;
+          const signed = await proofs.signUpload(p, id);
+          return respond(200, { id, uploadUrl: signed });
+        }
         case 'command': {
           if (b.type === 'project.log' && b.proofId) {
             const proof = await proofs.get(p, String(b.proofId));
             if (!proof) err('Add the photo or video again.');
+          }
+          if (typeof b.picture === 'string' && b.picture.startsWith('upload:')) {
+            const picture = await proofs.get(p, b.picture.slice(7));
+            if (!picture) err('Add the picture again.');
           }
           const result = await store.write(at, p, (w) =>
             w.execute(b, { name: user.display_name, role: user.role }),
