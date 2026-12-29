@@ -1,6 +1,6 @@
 {
   "name": "khoi-points",
-  "version": "1.4.0",
+  "version": "1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
     "schema": "node scripts/schema.mjs",
+    "fixtures": "node scripts/make-test-fixtures.mjs",
     "seed": "node scripts/build-server.mjs && node --env-file-if-exists=.env.local --disable-warning=ExperimentalWarning dist/server/seed.js",
     "server-key": "node scripts/server-key.mjs"
   },

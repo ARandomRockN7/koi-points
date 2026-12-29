@@ -1,6 +1,6 @@
 # Khoi’s points
 
-A family habit and rewards app. Version 1.4.0.
+A family habit and rewards app. Version 1.00.
 
 On a laptop it can run with an embedded Postgres database. A Vercel deployment uses a hosted Supabase project for Postgres and sign-in. It does not use the local database.
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4310. On the first start, the server writes a one-time setup code to `local-data/setup-code.txt`. Enter it with your name, email and a password to create the first family reviewer. Then choose **Set up Family** or **Set up Practice**.
+Open http://127.0.0.1:4310. Choose **I am Observer** or **I am Khoi**, then sign in with email and password. Accounts are created by the owner. Then start Live or Testing.
 
 Local data is stored in `local-data/pg`. Set `KHOI_DATA_DIR` to keep it somewhere else.
 
@@ -30,11 +30,11 @@ By default the app looks in its parent folder, so placing this project at `Khoi/
 KHOI_HANDOFF_DIR=/path/to/Khoi npm start
 ```
 
-The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into private storage. You can also import a snapshot or a V6 `.xlsx` workbook from **Family → Settings → Data and backups**.
+The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into private storage. Reviewers can export the workspace from **Review → Settings → Data**.
 
 ## Accounts and roles
 
-Accounts are invite-only. A family reviewer opens **Family → People → Invite someone** and shares the one-time link, which expires after 7 days.
+Sign-in starts with **I am Khoi** or **I am Observer**. After that choice, the screen asks only for email and password. Accounts are created by the owner. An Observer who is the family reviewer can approve points, confirm rewards, and change habits. Other Observers can watch progress.
 
 | Role            | Can do                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------- |
@@ -46,14 +46,14 @@ The server checks every action, and Postgres row-level security enforces the sam
 
 ## Everyday use
 
-- Switch between the Family and Practice workspaces with the label in the top bar. Practice is marked in gold.
+- Switch between Live and Testing with the control in the top bar. Testing data stays separate from the live family record.
 - On **Today**, tap the round check to mark a habit done. Tap the habit’s name to clear a mark, add a note or see its progress.
-- **Progress** has week, month and year views.
+- **Progress** has week, month and year views, with compact charts for points and habit completion. It also shows current streak, best streak, completion rate, and a simple habit history. Weeks run Monday through Sunday.
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.
-- The version number in the lower-left corner opens the list of changes in each release.
-- Download a backup from **Family → Settings → Data and backups**. Restore it in the same place; a preview appears before anything changes.
+- The version number opens the notes for version 1.00.
+- Export the workspace from **Review → Settings → Data**.
 - CSV exports put an apostrophe before text that a spreadsheet could run as a formula, such as a note starting with `=`. Text that already starts with apostrophes before such a character gets one more, so removing a single leading apostrophe from those cells restores the original text. Numbers are exported unchanged.
 
 ## Connect hosted Supabase
@@ -61,12 +61,17 @@ The server checks every action, and Postgres row-level security enforces the sam
 A hosted deployment needs a Supabase project. Do not point Vercel at the local `local-data` database.
 
 1. Create a Supabase project, or use the project already chosen for this app. Applying migrations changes that project, so do that only when you are ready.
-2. In **Authentication → Sign In / Providers**, keep email sign-in on and turn off **Allow new users to sign up**. The app creates accounts for invited people.
+2. In **Authentication → Sign In / Providers**, keep email sign-in on. Create family accounts in Supabase. The app sign-in screen does not register visitors.
 3. Apply the migrations in order. Either paste each file into the SQL editor and run it, or use the Supabase CLI from this folder:
    - `supabase/migrations/20261228000000_khoi_schema.sql`
    - `supabase/migrations/20261228000100_khoi_gateway.sql`
    - `supabase/migrations/20261228000200_khoi_hardening.sql`
    - `supabase/migrations/20261228000300_khoi_integrations.sql`
+   - `supabase/migrations/20261228000400_khoi_member_join.sql`
+   - `supabase/migrations/20261228000500_khoi_plans.sql`
+   - `supabase/migrations/20261228000600_khoi_project_proofs.sql`
+   - `supabase/migrations/20261228000700_khoi_point_adjustments.sql`
+   - `supabase/migrations/20261228000800_khoi_pictures.sql`
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF
@@ -83,7 +88,7 @@ A hosted deployment needs a Supabase project. Do not point Vercel at the local `
    - `KHOI_SETUP_CODE`: a one-time code you choose, used only to create the first family reviewer
 5. Register the server key. Run `npm run --silent server-key` and execute the SQL it prints in the SQL editor. Only a hash of the key is stored.
 6. Upload the starting data with `npm run seed`. Keep the handoff files off GitHub. Point `KHOI_HANDOFF_DIR` at the folder that holds them.
-7. Run `npm run build && npm start`. The server reports `supabase storage`. Create the first reviewer with `KHOI_SETUP_CODE`.
+7. Run `npm run build && npm start`. The server reports `supabase storage`. Sign in with an account the owner created.
 
 Keep `.env.local` private. To go back to local storage, rename `.env.local`.
 
@@ -148,7 +153,7 @@ The access token is encrypted and stored only on the server. Backups include the
 
 ## Tests and checks
 
-Tests use the handoff data, so set `KHOI_HANDOFF_DIR` if it is not in the parent folder.
+Tests use the handoff data when `KHOI_HANDOFF_DIR` or a parent `data` folder is present. Otherwise they use the synthetic records in `fixtures/`. Those fixtures are for checks only and are not Khoi’s family history.
 
 ```bash
 npm run format:check

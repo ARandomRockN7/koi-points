@@ -1,0 +1,7053 @@
+{
+  "schemaVersion": 1,
+  "profile": "practice",
+  "selectedRewardId": "R001",
+  "perfectDayRates": [
+    {
+      "startDate": "2026-09-01",
+      "points": 10
+    }
+  ],
+  "habits": [
+    {
+      "id": "G001",
+      "name": "Reading",
+      "category": "Reading",
+      "type": "Habit",
+      "definition": "Reading",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G002",
+      "name": "Math practice",
+      "category": "Math",
+      "type": "Habit",
+      "definition": "Math practice",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G003",
+      "name": "Coding practice",
+      "category": "Coding",
+      "type": "Habit",
+      "definition": "Coding practice",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G004",
+      "name": "Design / create",
+      "category": "Design",
+      "type": "Habit",
+      "definition": "Design / create",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G005",
+      "name": "Homework / study block",
+      "category": "School",
+      "type": "Habit",
+      "definition": "Homework / study block",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G006",
+      "name": "Active movement",
+      "category": "Health",
+      "type": "Habit",
+      "definition": "Active movement",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 8,
+      "notes": null
+    },
+    {
+      "id": "G007",
+      "name": "Help at home",
+      "category": "Life Skills",
+      "type": "Habit",
+      "definition": "Help at home",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G008",
+      "name": "Tidy and prepare",
+      "category": "Life Skills",
+      "type": "Habit",
+      "definition": "Tidy and prepare",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G009",
+      "name": "Instrument practice",
+      "category": "Music",
+      "type": "Habit",
+      "definition": "Instrument practice",
+      "startDate": "2026-11-15",
+      "endDate": null,
+      "points": 12,
+      "notes": null
+    }
+  ],
+  "rewards": [
+    {
+      "id": "R001",
+      "name": "Choose a shared activity",
+      "category": "Experience",
+      "cost": 75,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R002",
+      "name": "Movie night",
+      "category": "Privilege",
+      "cost": 40,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R003",
+      "name": "Choose dessert",
+      "category": "Choice",
+      "cost": 75,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R004",
+      "name": "Small agreed treat or item",
+      "category": "Item",
+      "cost": 30,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R005",
+      "name": "Bigger agreed reward",
+      "category": "Milestone",
+      "cost": 200,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R006",
+      "name": "Extra 30 minutes of agreed gamescreen time",
+      "category": "Privilege",
+      "cost": 25,
+      "availability": "Available",
+      "notes": null
+    }
+  ],
+  "checkins": [
+    {
+      "date": "2026-09-01",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00097",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00098",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00099",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00100",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00101",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00102",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00103",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-01",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00104",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00105",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00106",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00107",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00108",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00109",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00110",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00111",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-02",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00112",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00113",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00114",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00115",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00116",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00117",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00118",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00119",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-03",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00120",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00121",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00122",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00123",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00124",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00125",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00126",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00127",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-04",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00128",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00129",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00130",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00131",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00132",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00133",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00134",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00135",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-05",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00136",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00137",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00138",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00139",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00140",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00141",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00142",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00143",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-06",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00144",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00145",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00146",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00147",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00148",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00149",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00150",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00151",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-07",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00152",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00153",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00154",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00155",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00156",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00157",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00158",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00159",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-08",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00160",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00161",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00162",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00163",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00164",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00165",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00166",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00167",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-09",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00168",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00169",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00170",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00171",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00172",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00173",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00174",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00175",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-10",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00176",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00177",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00178",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00179",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00180",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00181",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00182",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00183",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-11",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00184",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00185",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00186",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00187",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00188",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00189",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00190",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00191",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-12",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00192",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00193",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00194",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00195",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00196",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00197",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00198",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00199",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-13",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00200",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00201",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00202",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00203",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00204",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00205",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00206",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00207",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-14",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00208",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00209",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00210",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00211",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00212",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00213",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00214",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00215",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-15",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00216",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00217",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00218",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00219",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00220",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00221",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00222",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00223",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-16",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00224",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00225",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00226",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00227",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00228",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00229",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00230",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00231",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-17",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00232",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00233",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00234",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00235",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00236",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00237",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00238",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00239",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-18",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00240",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00241",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00242",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00243",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00244",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00245",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00246",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00247",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-19",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00248",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00249",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00250",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00251",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00252",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00253",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00254",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00255",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-20",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00256",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00257",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00258",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00259",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00260",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00261",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00262",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00263",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-21",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00264",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00265",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00266",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00267",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00268",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00269",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00270",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00271",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-22",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00272",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00273",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00274",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00275",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00276",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00277",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00278",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00279",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-23",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00280",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00281",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00282",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00283",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00284",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00285",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00286",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00287",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-24",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00288",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00289",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00290",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00291",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00292",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00293",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00294",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00295",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-25",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00296",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00297",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00298",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00299",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00300",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00301",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00302",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00303",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-26",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00304",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00305",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00306",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00307",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00308",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00309",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00310",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00311",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-27",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00312",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00313",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00314",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00315",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00316",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00317",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00318",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00319",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-28",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00320",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00321",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00322",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00323",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00324",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00325",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00326",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00327",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-29",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00328",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00329",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00330",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00331",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00332",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00333",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00334",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00335",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-09-30",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00336",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00337",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00338",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00339",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00340",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00341",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00342",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00343",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-01",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00344",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00345",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00346",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00347",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00348",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00349",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00350",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00351",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-02",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00352",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00353",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00354",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00355",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00356",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00357",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00358",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00359",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-03",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00360",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00361",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00362",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00363",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00364",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00365",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00366",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00367",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-04",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00368",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00369",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00370",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00371",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00372",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00373",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00374",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00375",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-05",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00376",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00377",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00378",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00379",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00380",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00381",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00382",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00383",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-06",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00384",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00385",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00386",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00387",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00388",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00389",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00390",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00391",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-07",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00392",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00393",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00394",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00395",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00396",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00397",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00398",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00399",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-08",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00400",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00401",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00402",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00403",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00404",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00405",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00406",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00407",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-09",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00408",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00409",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00410",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00411",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00412",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00413",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00414",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00415",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-10",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00416",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00417",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00418",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00419",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00420",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00421",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00422",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00423",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-11",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00424",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00425",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00426",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00427",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00428",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00429",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00430",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00431",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-12",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00432",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00433",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00434",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00435",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00436",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00437",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00438",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00439",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-13",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00440",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00441",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00442",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00443",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00444",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00445",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00446",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00447",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-14",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00448",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00449",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00450",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00451",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00452",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00453",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00454",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00455",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-15",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00456",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00457",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00458",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00459",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00460",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00461",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00462",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00463",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-16",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00464",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00465",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00466",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00467",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00468",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00469",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00470",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00471",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-17",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00472",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00473",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00474",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00475",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00476",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00477",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00478",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00479",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-18",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00480",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00481",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00482",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00483",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00484",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00485",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00486",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00487",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-19",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00488",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00489",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00490",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00491",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00492",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00493",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00494",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00495",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-20",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00496",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00497",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00498",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00499",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00500",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00501",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00502",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00503",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-21",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00504",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00505",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00506",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00507",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00508",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00509",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00510",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00511",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-22",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00512",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00513",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00514",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00515",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00516",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00517",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00518",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00519",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-23",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00520",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00521",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00522",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00523",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00524",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00525",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00526",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00527",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-24",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00528",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00529",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00530",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00531",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00532",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00533",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00534",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00535",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-25",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00536",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00537",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00538",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00539",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00540",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00541",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00542",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00543",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-26",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00544",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00545",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00546",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00547",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00548",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00549",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00550",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00551",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-27",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00552",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00553",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00554",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00555",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00556",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00557",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00558",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00559",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-28",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00560",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00561",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00562",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00563",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00564",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00565",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00566",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00567",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-29",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00568",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00569",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00570",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00571",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00572",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00573",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00574",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00575",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-30",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00576",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00577",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00578",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00579",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00580",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00581",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00582",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00583",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-10-31",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00584",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00585",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00586",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00587",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00588",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00589",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00590",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00591",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-01",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00592",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00593",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00594",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00595",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00596",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00597",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00598",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00599",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-02",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00600",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00601",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00602",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00603",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00604",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00605",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00606",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00607",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-03",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00608",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00609",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00610",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00611",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00612",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00613",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00614",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00615",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-04",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00616",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00617",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00618",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00619",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00620",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00621",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00622",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00623",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-05",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00624",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00625",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00626",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00627",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00628",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00629",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00630",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00631",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-06",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00632",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00633",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00634",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00635",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00636",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00637",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00638",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00639",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-07",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00640",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00641",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00642",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00643",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00644",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00645",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00646",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00647",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-08",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00648",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00649",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00650",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00651",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00652",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00653",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00654",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00655",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-09",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00656",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00657",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00658",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00659",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00660",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00661",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00662",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00663",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-10",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00664",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00665",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00666",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00667",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00668",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00669",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00670",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00671",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-11",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00672",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00673",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00674",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00675",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00676",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00677",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00678",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00679",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-12",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00680",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00681",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00682",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00683",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00684",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00685",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00686",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00687",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-13",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00688",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00689",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00690",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00691",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00692",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00693",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00694",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00695",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-14",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00696",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00697",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00698",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00699",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00700",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00701",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00702",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00703",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00704",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-15",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00705",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00706",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00707",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00708",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00709",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00710",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00711",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00712",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-16",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00713",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00714",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00715",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00716",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00717",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00718",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00719",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00720",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-17",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00721",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00722",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00723",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00724",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00725",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00726",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00727",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00728",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-18",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00729",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00730",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00731",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00732",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00733",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00734",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00735",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00736",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-19",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00737",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00738",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00739",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00740",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00741",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00742",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00743",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00744",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-20",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00745",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00746",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00747",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00748",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00749",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00750",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00751",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00752",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-11-21",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00753",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00754",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00755",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00756",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00757",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00758",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00759",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00760",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-22",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00761",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00762",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00763",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00764",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00765",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00766",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00767",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00768",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-23",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00769",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00770",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00771",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00772",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00773",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00774",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00775",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00776",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-24",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00777",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00778",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00779",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00780",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00781",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00782",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00783",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00784",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-25",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00785",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00786",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00787",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00788",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00789",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00790",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00791",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00792",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-26",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00793",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00794",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00795",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00796",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00797",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00798",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00799",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00800",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-27",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00801",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00802",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00803",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00804",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00805",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00806",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00807",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00808",
+      "status": "Missed",
+      "capturedPoints": null,
+      "notes": null
+    },
+    {
+      "date": "2026-11-28",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00809",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00810",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00811",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00812",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00813",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00814",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00815",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00816",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-29",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00817",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00818",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00819",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00820",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00821",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00822",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00823",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00824",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-11-30",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G001",
+      "dayId": null,
+      "entryId": "L00825",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G002",
+      "dayId": null,
+      "entryId": "L00826",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G003",
+      "dayId": null,
+      "entryId": "L00827",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G004",
+      "dayId": null,
+      "entryId": "L00828",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G005",
+      "dayId": null,
+      "entryId": "L00829",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G006",
+      "dayId": null,
+      "entryId": "L00830",
+      "status": "Done",
+      "capturedPoints": 8,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G007",
+      "dayId": null,
+      "entryId": "L00831",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G008",
+      "dayId": null,
+      "entryId": "L00832",
+      "status": "Done",
+      "capturedPoints": 10,
+      "notes": null
+    },
+    {
+      "date": "2026-12-01",
+      "habitId": "G009",
+      "dayId": null,
+      "entryId": null,
+      "status": "Done",
+      "capturedPoints": 12,
+      "notes": null
+    }
+  ],
+  "bonusTasks": [
+    {
+      "id": "T001",
+      "date": "2026-09-10",
+      "name": "Help with dishes",
+      "category": "Life Skills",
+      "definition": "",
+      "points": 20,
+      "status": "Approved",
+      "approvedBy": "Reviewer",
+      "notes": null
+    },
+    {
+      "id": "T002",
+      "date": "2026-10-12",
+      "name": "Fold laundry",
+      "category": "Life Skills",
+      "definition": "",
+      "points": 35,
+      "status": "Approved",
+      "approvedBy": "Reviewer",
+      "notes": null
+    },
+    {
+      "id": "T003",
+      "date": "2026-11-08",
+      "name": "Water plants",
+      "category": "Life Skills",
+      "definition": "",
+      "points": 25,
+      "status": "Approved",
+      "approvedBy": "Reviewer",
+      "notes": null
+    },
+    {
+      "id": "T004",
+      "date": "2026-12-03",
+      "name": "Tidy desk",
+      "category": "Life Skills",
+      "definition": "",
+      "points": 15,
+      "status": "Done",
+      "approvedBy": null,
+      "notes": null
+    }
+  ],
+  "purchases": [
+    {
+      "id": "X001",
+      "requestDate": "2026-09-17",
+      "rewardId": "R001",
+      "quotedName": "Choose a shared activity",
+      "quotedPoints": 75,
+      "status": "Fulfilled",
+      "approvedBy": "Reviewer",
+      "approvalDate": "2026-09-17",
+      "fulfilledDate": "2026-09-18",
+      "refundDate": null,
+      "requestedBy": "Khoi",
+      "reason": null,
+      "notes": null,
+      "refundedBy": null
+    },
+    {
+      "id": "X002",
+      "requestDate": "2026-10-20",
+      "rewardId": "R002",
+      "quotedName": "Movie night",
+      "quotedPoints": 100,
+      "status": "Refunded",
+      "approvedBy": "Reviewer",
+      "approvalDate": "2026-10-20",
+      "fulfilledDate": "2026-10-21",
+      "refundDate": "2026-10-26",
+      "requestedBy": "Khoi",
+      "reason": "Returned",
+      "notes": null,
+      "refundedBy": "Reviewer"
+    },
+    {
+      "id": "X003",
+      "requestDate": "2026-11-12",
+      "rewardId": "R005",
+      "quotedName": "Bigger agreed reward",
+      "quotedPoints": 150,
+      "status": "Fulfilled",
+      "approvedBy": "Reviewer",
+      "approvalDate": "2026-11-12",
+      "fulfilledDate": "2026-11-13",
+      "refundDate": null,
+      "requestedBy": "Khoi",
+      "reason": null,
+      "notes": null,
+      "refundedBy": null
+    },
+    {
+      "id": "X004",
+      "requestDate": "2026-12-01",
+      "rewardId": "R005",
+      "quotedName": "Choose a shared activity",
+      "quotedPoints": 200,
+      "status": "Requested",
+      "approvedBy": null,
+      "approvalDate": null,
+      "fulfilledDate": null,
+      "refundDate": null,
+      "requestedBy": "Khoi",
+      "reason": null,
+      "notes": null,
+      "refundedBy": null
+    }
+  ]
+}

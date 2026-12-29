@@ -12,6 +12,12 @@ import type {
   Purchase,
   QuarantineItem,
   Reward,
+  FamilyGoal,
+  Project,
+  ProjectEvent,
+  CoreTask,
+  CoreMark,
+  PointAdjustment,
   Settings,
   WorkspaceData,
 } from '../domain/types';
@@ -50,9 +56,24 @@ export const DATA_TABLES = [
   'import_records',
   'integration_settings',
   'integration_links',
+  'goals',
+  'projects',
+  'project_events',
+  'core_tasks',
+  'core_marks',
+  'adjustments',
 ] as const;
 /** Tables added after the first backups were made. */
-export const OPTIONAL_TABLES = new Set<string>(['integration_settings', 'integration_links']);
+export const OPTIONAL_TABLES = new Set<string>([
+  'integration_settings',
+  'integration_links',
+  'goals',
+  'projects',
+  'project_events',
+  'core_tasks',
+  'core_marks',
+  'adjustments',
+]);
 
 export class Repo {
   constructor(
@@ -115,6 +136,7 @@ export class Repo {
       draft: !!r.draft,
       sortOrder: r.sort_order,
       rates: rates.get(r.id) ?? [],
+      picture: r.picture ?? null,
     }));
   }
 
@@ -133,6 +155,7 @@ export class Repo {
         notes: h.notes,
         draft: h.draft,
         sort_order: h.sortOrder,
+        picture: h.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -267,10 +290,24 @@ export class Repo {
       cost: r.cost,
       availability: r.availability,
       notes: r.notes,
+      picture: r.picture ?? null,
     }));
   }
   putReward(r: Reward) {
-    this.db.insert('rewards', { workspace: this.ws, ...r }, 'INSERT OR REPLACE');
+    this.db.insert(
+      'rewards',
+      {
+        workspace: this.ws,
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        cost: r.cost,
+        availability: r.availability,
+        notes: r.notes,
+        picture: r.picture ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
   }
 
   tasks(): BonusTask[] {
@@ -284,6 +321,7 @@ export class Repo {
       status: r.status,
       approvedBy: r.approved_by,
       notes: r.notes,
+      picture: r.picture ?? null,
     }));
   }
   putTask(t: BonusTask) {
@@ -300,6 +338,7 @@ export class Repo {
         status: t.status,
         approved_by: t.approvedBy,
         notes: t.notes,
+        picture: t.picture ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -427,9 +466,18 @@ export class Repo {
       prefix,
     );
     let n = row?.next_value ?? 1;
-    const table = { G: 'habits', R: 'rewards', T: 'bonus_tasks', X: 'purchases', L: 'legacy_schedule' }[
-      prefix
-    ]!;
+    const table = {
+      G: 'habits',
+      R: 'rewards',
+      T: 'bonus_tasks',
+      X: 'purchases',
+      L: 'legacy_schedule',
+      J: 'goals',
+      P: 'projects',
+      E: 'project_events',
+      C: 'core_tasks',
+      A: 'adjustments',
+    }[prefix]!;
     const col = prefix === 'L' ? 'entry_id' : 'id';
     const used = this.db.all(`SELECT ${col} AS id FROM ${table} WHERE workspace=?`, this.ws).map((r) => r.id);
     if (prefix === 'L')
@@ -458,6 +506,156 @@ export class Repo {
     );
   }
 
+  goals(): FamilyGoal[] {
+    return this.rows('goals', 'id').map((r) => ({
+      id: r.id,
+      name: r.name,
+      detail: r.detail,
+      status: r.status,
+      createdBy: r.created_by,
+      picture: r.picture ?? null,
+    }));
+  }
+  putGoal(g: FamilyGoal) {
+    this.db.insert(
+      'goals',
+      {
+        workspace: this.ws,
+        id: g.id,
+        name: g.name,
+        detail: g.detail,
+        status: g.status,
+        created_by: g.createdBy,
+        picture: g.picture ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
+  }
+  projects(): Project[] {
+    return this.rows('projects', 'id').map((r) => ({
+      id: r.id,
+      name: r.name,
+      goal: r.goal,
+      status: r.status,
+      createdBy: r.created_by,
+      points: Number(r.points ?? 0),
+      approvedBy: r.approved_by ?? null,
+      approvedDate: r.approved_date ?? null,
+      picture: r.picture ?? null,
+    }));
+  }
+  putProject(p: Project) {
+    this.db.insert(
+      'projects',
+      {
+        workspace: this.ws,
+        id: p.id,
+        name: p.name,
+        goal: p.goal,
+        status: p.status,
+        created_by: p.createdBy,
+        points: p.points ?? 0,
+        approved_by: p.approvedBy ?? null,
+        approved_date: p.approvedDate ?? null,
+        picture: p.picture ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
+  }
+  projectEvents(): ProjectEvent[] {
+    return this.rows('project_events', 'created_at, id').map((r) => ({
+      id: r.id,
+      projectId: r.project_id,
+      date: r.date,
+      body: r.body,
+      author: r.author,
+      createdAt: r.created_at,
+      proofId: r.proof_id ?? null,
+      proofKind: r.proof_kind ?? null,
+    }));
+  }
+  putProjectEvent(e: ProjectEvent) {
+    this.db.insert(
+      'project_events',
+      {
+        workspace: this.ws,
+        id: e.id,
+        project_id: e.projectId,
+        date: e.date,
+        body: e.body,
+        author: e.author,
+        created_at: e.createdAt,
+        proof_id: e.proofId ?? null,
+        proof_kind: e.proofKind ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
+  }
+  coreTasks(): CoreTask[] {
+    return this.rows('core_tasks', 'id').map((r) => ({
+      id: r.id,
+      name: r.name,
+      definition: r.definition,
+      startDate: r.start_date,
+      endDate: r.end_date,
+      picture: r.picture ?? null,
+    }));
+  }
+  putCoreTask(t: CoreTask) {
+    this.db.insert(
+      'core_tasks',
+      {
+        workspace: this.ws,
+        id: t.id,
+        name: t.name,
+        definition: t.definition,
+        start_date: t.startDate,
+        end_date: t.endDate,
+        picture: t.picture ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
+  }
+  coreMarks(): CoreMark[] {
+    return this.rows('core_marks', 'date, core_id').map((r) => ({
+      date: r.date,
+      coreId: r.core_id,
+      status: r.status,
+      updatedAt: r.updated_at,
+    }));
+  }
+  putCoreMark(m: CoreMark) {
+    this.db.insert(
+      'core_marks',
+      { workspace: this.ws, date: m.date, core_id: m.coreId, status: m.status, updated_at: m.updatedAt },
+      'INSERT OR REPLACE',
+    );
+  }
+  clearCoreMark(date: string, coreId: string) {
+    this.db.run('DELETE FROM core_marks WHERE workspace=? AND date=? AND core_id=?', this.ws, date, coreId);
+  }
+  adjustments(): PointAdjustment[] {
+    return this.rows('adjustments', 'date, id').map((r) => ({
+      id: r.id,
+      date: r.date,
+      points: r.points,
+      reason: r.reason,
+      actor: r.actor,
+      createdAt: r.created_at,
+    }));
+  }
+  putAdjustment(a: PointAdjustment) {
+    this.db.insert('adjustments', {
+      workspace: this.ws,
+      id: a.id,
+      date: a.date,
+      points: a.points,
+      reason: a.reason,
+      actor: a.actor,
+      created_at: a.createdAt,
+    });
+  }
+
   load(): WorkspaceData {
     const habits = this.habits();
     const base = new Map(habits.map((h) => [h.id, h.rates.find((r) => r.origin === 'import')?.points]));
@@ -480,6 +678,12 @@ export class Repo {
       rewards: this.rewards(),
       bonusTasks: this.tasks(),
       purchases: this.purchases(),
+      goals: this.goals(),
+      projects: this.projects(),
+      projectEvents: this.projectEvents(),
+      coreTasks: this.coreTasks(),
+      coreMarks: this.coreMarks(),
+      adjustments: this.adjustments(),
       legacyOverrides,
       legacyNotes,
     };

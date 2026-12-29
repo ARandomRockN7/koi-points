@@ -5,6 +5,7 @@ import { fmt, Ledger } from '../domain/scoring';
 import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
+import { withMotion } from './motion';
 import { Family, TaskForm } from './Family';
 import {
   LearnerQuick,
@@ -22,8 +23,10 @@ import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
+import { CoreForm, GoalForm, Plans, ProjectForm } from './Plans';
 import { Today, Wallet } from './Today';
-import { AppCtx, Avatar, Modal, profileName, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Avatar, Modal, useTopDialog, type Ctx, type View } from './ui';
+import { playSuccess, unlockSound } from './sound';
 
 interface SessionInfo {
   user: User | null;
@@ -90,19 +93,23 @@ interface WsInfo {
 }
 
 function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const learner = user.role === 'learner';
   const [list, setList] = useState<WsInfo[] | null>(null);
   const [integrations, setIntegrations] = useState<string[]>([]);
-  const [profile, setProfile] = useState<Profile | null>(() => {
+  const [profile, setProfile] = useState<Profile>(() => {
     if (new URLSearchParams(location.search).has('ticktick')) {
       sessionStorage.setItem('khoi:profile', 'personal');
       sessionStorage.setItem('khoi:personal:family-tab', JSON.stringify('settings'));
       return 'personal';
     }
+    if (user.role === 'learner') {
+      sessionStorage.setItem('khoi:profile', 'personal');
+      return 'personal';
+    }
     const p = sessionStorage.getItem('khoi:profile');
-    return isProfile(p) ? p : null;
+    return isProfile(p) ? p : 'personal';
   });
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       setError(null);
@@ -116,100 +123,32 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   useEffect(() => {
     load();
   }, [load]);
-  const choose = (p: Profile | null) => {
-    if (p) sessionStorage.setItem('khoi:profile', p);
-    else sessionStorage.removeItem('khoi:profile');
+  const choose = (p: Profile) => {
+    sessionStorage.setItem('khoi:profile', p);
     setProfile(p);
-    if (!p) load();
   };
   const signOut = async () => {
-    await api('auth/logout', {}).catch(() => {});
     sessionStorage.clear();
+    await api('auth/logout', {}).catch(() => {});
     onSignOut();
   };
 
-  if (profile)
-    return (
-      <Workspace
-        key={profile}
-        user={user}
-        profile={profile}
-        ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-        onSwitch={() => choose(null)}
-        onSignOut={signOut}
-      />
-    );
   if (error && !list) return <FullMessage title="Couldn’t load workspaces" text={error} retry={load} />;
   if (!list) return <FullMessage title="Loading…" />;
 
-  const setup = async (p: Profile) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`workspaces/${p}/setup`, {});
-      choose(p);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <main className="center-screen">
-      <div className="chooser">
-        <h1>Hi, {user.name}</h1>
-        <p>Choose a workspace.</p>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="chooser-grid">
-          {list.map((w) => (
-            <section key={w.profile} className={`panel choice ${w.profile}`}>
-              <div className="panel-body">
-                <h2>{w.profile === 'personal' ? 'Family' : 'Practice'}</h2>
-                <p>
-                  {w.profile === 'personal'
-                    ? 'Khoi’s real habits, points and rewards.'
-                    : 'Sample activity from fall 2026 to explore safely. It never touches family data.'}
-                </p>
-                {w.initialized ? (
-                  <button className="btn primary" onClick={() => choose(w.profile)}>
-                    Open {profileName(w.profile)}
-                  </button>
-                ) : user.role === 'reviewer' ? (
-                  w.handoff ? (
-                    <div className="row">
-                      <button className="btn primary" disabled={busy} onClick={() => setup(w.profile)}>
-                        Set up {profileName(w.profile)}
-                      </button>
-                      <button className="link small" onClick={() => choose(w.profile)}>
-                        Restore or import a file
-                      </button>
-                    </div>
-                  ) : (
-                    <button className="btn primary" onClick={() => choose(w.profile)}>
-                      Import data for {profileName(w.profile)}
-                    </button>
-                  )
-                ) : (
-                  <p className="muted">A family reviewer needs to set this up first.</p>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-        <div className="row">
-          <button className="btn ghost" onClick={signOut}>
-            Sign out
-          </button>
-          <ThemeToggle />
-          <VersionBadge />
-        </div>
-      </div>
-    </main>
+    <Workspace
+      key={profile}
+      user={user}
+      profile={profile}
+      ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
+      onSwitch={(next) => {
+        if (learner) return;
+        sessionStorage.setItem('khoi:focus-mode', '1');
+        choose(next);
+      }}
+      onSignOut={signOut}
+    />
   );
 }
 
@@ -226,12 +165,18 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'progress', label: 'Progress', icon: 'progress' },
   { view: 'log', label: 'Log', icon: 'log' },
   { view: 'rewards', label: 'Rewards', icon: 'rewards' },
-  { view: 'family', label: 'Family', icon: 'family' },
+];
+
+const MORE: { view: View; label: string; icon: IconName; blurb: string }[] = [
+  { view: 'plans', label: 'Goals', icon: 'target', blurb: 'Goals, projects, and core tasks' },
+  { view: 'habits', label: 'Habits', icon: 'habits', blurb: 'What each habit is worth' },
+  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and account' },
 ];
 
 function readView(): View {
-  const v = location.hash.slice(1) as View;
-  return [...NAV.map((n) => n.view), 'habits'].includes(v) ? v : 'today';
+  const raw = location.hash.slice(1);
+  const v = (raw === 'goals' ? 'plans' : raw) as View;
+  return [...NAV.map((n) => n.view), ...MORE.map((n) => n.view)].includes(v) ? v : 'today';
 }
 
 function Workspace({
@@ -244,7 +189,7 @@ function Workspace({
   user: User;
   profile: Profile;
   ticktick: boolean;
-  onSwitch: () => void;
+  onSwitch: (next: Profile) => void;
   onSignOut: () => void;
 }) {
   const [state, setStateRaw] = useState<AppState | null>(null);
@@ -264,7 +209,7 @@ function Workspace({
   const [online, setOnline] = useState(navigator.onLine);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [adding, setAdding] = useState<QuickKind | null>(null);
-  const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
+  const [sheet, setSheet] = useState<'wallet' | 'account' | 'more' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
@@ -296,7 +241,12 @@ function Workspace({
       setLoadError(null);
       setOnline(true);
       setDateRaw((d) => {
-        if (!d) return s.data.settings.openingDate || s.today;
+        const opening = s.data.settings.openingDate;
+        const stored = sessionStorage.getItem(`khoi:${profile}:date`);
+        if (!stored) return opening && opening <= s.today ? opening : s.today;
+        if (!d) {
+          return opening && opening <= s.today ? opening : s.today;
+        }
         if (before && before !== s.today && d === before) {
           sessionStorage.removeItem(`khoi:${profile}:date`);
           return s.today;
@@ -309,6 +259,18 @@ function Workspace({
     }
   }, [profile, setState]);
 
+  useEffect(() => {
+    if (!state) return;
+    if (sessionStorage.getItem(`khoi:${profile}:date`)) return;
+    const opening = state.data.settings.openingDate;
+    setDateRaw(opening && opening <= state.today ? opening : state.today);
+  }, [state, profile]);
+  useEffect(() => {
+    if (!state) return;
+    if (sessionStorage.getItem('khoi:focus-mode') !== '1') return;
+    sessionStorage.removeItem('khoi:focus-mode');
+    document.querySelector<HTMLButtonElement>('.ws-mode button[aria-pressed="true"]')?.focus();
+  }, [profile, state]);
   useEffect(() => {
     load();
     const onHash = () => setView(readView());
@@ -330,7 +292,7 @@ function Workspace({
       } catch (e) {
         if ((e as ApiError).code === 'offline') setOnline(false);
       }
-    }, 20000);
+    }, 5000);
     return () => {
       window.removeEventListener('hashchange', onHash);
       window.removeEventListener('offline', off);
@@ -374,12 +336,22 @@ function Workspace({
       const formRetry = cmd.type === 'checkin.set' ? null : submitting.current;
       const { requestId, ...body } = cmd;
       const key = JSON.stringify(body);
+      const completing =
+        (cmd.type === 'checkin.set' && cmd.status === 'Done') ||
+        (cmd.type === 'task.progress' && cmd.status === 'Done') ||
+        (cmd.type === 'core.mark' && cmd.status === 'Done');
+      if (completing) unlockSound();
       try {
         const r = await api<{ result: CommandResult; state: AppState }>(`workspaces/${profile}/command`, cmd);
         inDoubt.current.delete(key);
         setState(r.state);
         setOnline(true);
         if (!quiet) setToast({ id: Date.now(), text: r.result.message, kind: 'ok', undo: r.result.undo });
+        const success =
+          completing &&
+          !r.result.unchanged &&
+          !(cmd.type === 'checkin.set' && String(r.result.message).startsWith('Note saved'));
+        if (success) playSuccess();
         return r.result;
       } catch (e) {
         const err = e as ApiError;
@@ -412,6 +384,38 @@ function Workspace({
   const run = useCallback<Ctx['run']>(
     (type, args = {}, opts) => {
       const body = { type, ...args };
+      if (type === 'checkin.set' && stateRef.current) {
+        const cur = stateRef.current;
+        const date = String(args.date ?? '');
+        const habitId = String(args.habitId ?? '');
+        const status = (args.status ?? null) as 'Done' | 'Missed' | null;
+        const ledger = new Ledger(cur.data, cur.today);
+        const habit = ledger.habits.get(habitId);
+        const prev = cur.data.checkins.find((c) => c.date === date && c.habitId === habitId);
+        const points = status === 'Done' && habit ? ledger.pointsFor(habit, date) : null;
+        const next = {
+          ...cur,
+          data: {
+            ...cur.data,
+            checkins: [
+              ...cur.data.checkins.filter((c) => !(c.date === date && c.habitId === habitId)),
+              {
+                date,
+                habitId,
+                dayId: prev?.dayId ?? date,
+                entryId: prev?.entryId ?? null,
+                status,
+                capturedPoints: points,
+                notes: prev?.notes ?? null,
+                sourceCell: prev?.sourceCell ?? null,
+                updatedAt: prev?.updatedAt ?? null,
+              },
+            ],
+          },
+        };
+        stateRef.current = next;
+        setStateRaw(next);
+      }
       const go = () => {
         // Resubmitting after a lost response reuses the same ID, so it applies once.
         const requestId = inDoubt.current.get(JSON.stringify(body)) ?? newId();
@@ -430,9 +434,11 @@ function Workspace({
   );
 
   const go = useCallback((v: View) => {
-    setSheet(null);
-    location.hash = v;
-    setView(v);
+    withMotion(() => {
+      setSheet(null);
+      location.hash = v;
+      setView(v);
+    });
     window.scrollTo({ top: 0 });
   }, []);
   const setDate = useCallback(
@@ -484,7 +490,7 @@ function Workspace({
         window.dispatchEvent(new Event('khoi:ticktick'));
       }
       const s = await refresh();
-      const problem = s?.needsReconnect ? 'TickTick access has expired. Reconnect it in Family.' : failure;
+      const problem = s?.needsReconnect ? 'TickTick access has expired. Reconnect it in Review.' : failure;
       // Mention each problem once per visit; Family keeps showing it.
       if (live && problem && !told.current.has(problem)) {
         told.current.add(problem);
@@ -559,7 +565,22 @@ function Workspace({
   const pending =
     state.data.purchases.filter((p) => p.status === 'Requested').length +
     state.data.bonusTasks.filter((t) => t.status === 'Done').length +
+    state.data.projects.filter((p) => p.status === 'Waiting').length +
     tickTickIssues(tickTickStatus).length;
+  const plans = ledger.planCounts(state.today);
+  const moreBlurb = (view: View, fallback: string) => {
+    if (view === 'plans')
+      return `${plans.goalsOpen} open ${plans.goalsOpen === 1 ? 'goal' : 'goals'} · ${plans.projectsOpen + plans.projectsWaiting} ${plans.projectsOpen + plans.projectsWaiting === 1 ? 'project' : 'projects'}`;
+    if (view === 'habits') {
+      const active = state.data.habits.filter(
+        (h) => !h.draft && h.startDate && (!h.endDate || h.endDate >= state.today),
+      ).length;
+      return `${active} active ${active === 1 ? 'habit' : 'habits'}`;
+    }
+    if (view === 'family' && isReviewer)
+      return pending ? `${pending} waiting` : 'Requests, bonus tasks, and settings';
+    return fallback;
+  };
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -576,17 +597,40 @@ function Workspace({
       <header className={`topbar ${profile}`}>
         <div className="topbar-inner">
           <span className="brand">Khoi’s points</span>
-          <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
-            {profile === 'practice' ? (
-              <>
-                PRACTICE<span className="ws-extra"> · sample data</span>
-              </>
-            ) : (
-              'Family'
-            )}
-            <span aria-hidden> ▾</span>
-            <span className="sr-only">, switch workspace</span>
-          </button>
+          {user.role === 'learner' ? (
+            <span className="ws-switch personal">Live</span>
+          ) : (
+            <div
+              className={`ws-mode ${profile}`}
+              role="group"
+              aria-label="Live or Testing"
+              onKeyDown={(e) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                const next = e.key === 'ArrowLeft' || e.key === 'Home' ? 'personal' : 'practice';
+                if (next !== profile) onSwitch(next);
+              }}
+            >
+              <button
+                type="button"
+                className={profile === 'personal' ? 'on' : ''}
+                aria-pressed={profile === 'personal'}
+                onClick={() => onSwitch('personal')}
+              >
+                {profile === 'personal' && <span aria-hidden="true">✓ </span>}
+                Live
+              </button>
+              <button
+                type="button"
+                className={profile === 'practice' ? 'on' : ''}
+                aria-pressed={profile === 'practice'}
+                onClick={() => onSwitch('practice')}
+              >
+                {profile === 'practice' && <span aria-hidden="true">✓ </span>}
+                Testing
+              </button>
+            </div>
+          )}
           {initialized && (
             <button
               className="top-balance"
@@ -603,12 +647,16 @@ function Workspace({
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
             <ThemeToggle />
             <button
-              className="top-btn account-btn"
-              aria-label="Your account"
+              className="account-chip account-chip-phone"
+              aria-label={`Your account, ${user.name}`}
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
             >
-              {user.name.trim()[0]?.toUpperCase()}
+              <Avatar name={user.name} />
+              <span className="account-chip-text">
+                <strong>{user.name}</strong>
+                <small>{ROLE_LABEL[user.role]}</small>
+              </span>
             </button>
           </span>
         </div>
@@ -619,7 +667,42 @@ function Workspace({
           <a
             key={n.view}
             href={`#${n.view}`}
-            className={view === 'habits' && n.view === 'today' ? 'parent' : undefined}
+            aria-current={view === n.view ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              go(n.view);
+            }}
+          >
+            <span className="nav-icon" aria-hidden>
+              <Icon name={n.icon} />
+            </span>
+            <span>{n.label}</span>
+          </a>
+        ))}
+        <button
+          type="button"
+          className={`nav-more${MORE.some((n) => n.view === view) ? ' parent' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={sheet === 'more'}
+          aria-current={MORE.some((n) => n.view === view) ? 'page' : undefined}
+          onClick={() => setSheet('more')}
+        >
+          <span className="nav-icon" aria-hidden>
+            <Icon name="more" />
+          </span>
+          <span>More</span>
+          {isReviewer && pending > 0 && (
+            <span className="badge">
+              <span aria-hidden>{pending}</span>
+              <span className="sr-only">, {pending} waiting</span>
+            </span>
+          )}
+        </button>
+        {MORE.filter((n) => n.view !== 'habits' || initialized).map((n) => (
+          <a
+            key={n.view}
+            className="nav-more-link"
+            href={`#${n.view}`}
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
@@ -638,32 +721,25 @@ function Workspace({
             )}
           </a>
         ))}
-        {initialized && (
-          <a
-            className="nav-extra"
-            href="#habits"
-            aria-current={view === 'habits' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              go('habits');
-            }}
-          >
-            <span className="nav-icon" aria-hidden>
-              <Icon name="habits" />
-            </span>
-            <span>Habits</span>
-          </a>
-        )}
         <div className="nav-user">
-          <strong>{user.name}</strong>
-          <small>{ROLE_LABEL[user.role]}</small>
+          <button
+            className="account-chip"
+            aria-label={`Your account, ${user.name}`}
+            aria-haspopup="dialog"
+            onClick={() => setSheet('account')}
+          >
+            <Avatar name={user.name} />
+            <span className="account-chip-text">
+              <strong>{user.name}</strong>
+              <small>{ROLE_LABEL[user.role]}</small>
+            </span>
+          </button>
           <button className="link" onClick={onSignOut}>
             Sign out
           </button>
-          <VersionBadge />
         </div>
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
+      <main id="main" className="main" tabIndex={-1} key={view}>
         {!online && (
           <div className="alert error" role="alert">
             You’re offline. Changes can’t be saved until the connection returns.{' '}
@@ -683,6 +759,8 @@ function Workspace({
           <Progress />
         ) : view === 'log' ? (
           <DailyLog />
+        ) : view === 'plans' ? (
+          <Plans />
         ) : view === 'rewards' ? (
           <Rewards />
         ) : view === 'habits' ? (
@@ -700,13 +778,19 @@ function Workspace({
         </Modal>
       )}
       {adding && (
-        <Modal title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
+        <Modal wide title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
           {adding === 'habit' ? (
-            <HabitForm onDone={() => setAdding(null)} />
+            <HabitForm short onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
             <TaskForm onDone={() => setAdding(null)} />
           ) : adding === 'reward' ? (
             <RewardForm onDone={() => setAdding(null)} />
+          ) : adding === 'family-goal' ? (
+            <GoalForm onDone={() => setAdding(null)} />
+          ) : adding === 'project' ? (
+            <ProjectForm onDone={() => setAdding(null)} />
+          ) : adding === 'core' ? (
+            <CoreForm today={state!.today} onDone={() => setAdding(null)} />
           ) : (
             <LearnerQuick kind={adding} onDone={() => setAdding(null)} />
           )}
@@ -715,6 +799,30 @@ function Workspace({
       {sheet === 'wallet' && (
         <Modal title="Wallet" onClose={() => setSheet(null)}>
           <Wallet sheet />
+        </Modal>
+      )}
+      {sheet === 'more' && (
+        <Modal title="More" onClose={() => setSheet(null)}>
+          <div className="menu-list">
+            {MORE.filter((n) => n.view !== 'habits' || initialized).map((n) => (
+              <button
+                key={n.view}
+                onClick={() => {
+                  setSheet(null);
+                  go(n.view);
+                }}
+              >
+                <Icon name={n.icon} />
+                <span>
+                  <strong>{n.label}</strong>
+                  <small>{moreBlurb(n.view, n.blurb)}</small>
+                </span>
+                {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
+                <Icon name="right" size={16} />
+              </button>
+            ))}
+          </div>
+          <ThemeChoice />
         </Modal>
       )}
       {sheet === 'account' && (
@@ -739,14 +847,16 @@ function Workspace({
                 Habit library
               </button>
             )}
-            <button
-              onClick={() => {
-                setSheet(null);
-                onSwitch();
-              }}
-            >
-              Switch workspace
-            </button>
+            {user.role !== 'learner' && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  onSwitch(profile === 'practice' ? 'personal' : 'practice');
+                }}
+              >
+                {profile === 'practice' ? 'Open Live' : 'Open Testing'}
+              </button>
+            )}
             <button onClick={onSignOut}>Sign out</button>
           </div>
         </Modal>

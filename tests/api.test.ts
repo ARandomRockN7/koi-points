@@ -4,6 +4,7 @@ import { createApi } from '../src/server/api';
 import { uploadSeeds } from '../src/server/handoff';
 import { localBackend, type LocalBackend } from '../src/server/local-backend';
 import { Ledger } from '../src/domain/scoring';
+import { provision } from './accounts';
 import { HANDOFF_DIR, rawSnapshot, TEST_CLOCK } from './helpers';
 
 let backend: LocalBackend;
@@ -50,35 +51,18 @@ beforeAll(async () => {
   backend = await localBackend();
   await uploadSeeds(backend, HANDOFF_DIR);
   api = createApi({ backend, clock: TEST_CLOCK, setupCode: 'setup-code-for-tests' });
+  await provision(backend, { email: 'r@example.com', password: PW, name: 'Rae', role: 'reviewer' });
+  await provision(backend, { email: 'khoi@example.com', password: PW, name: 'Khoi', role: 'learner' });
+  await provision(backend, { email: 'dad@example.com', password: PW, name: 'Dad', role: 'viewer' });
   expect(
-    (await reviewer.call('auth/setup', { code: 'wrong', email: 'r@example.com', name: 'Rae', password: PW }))
-      .status,
-  ).toBe(403);
-  expect(
-    (
-      await reviewer.call('auth/setup', {
-        code: 'setup-code-for-tests',
-        email: 'r@example.com',
-        name: 'Rae',
-        password: PW,
-      })
-    ).status,
+    (await reviewer.call('auth/login', { email: 'r@example.com', password: PW, entry: 'observer' })).status,
   ).toBe(200);
-  for (const [c, name, role] of [
-    [khoi, 'Khoi', 'learner'],
-    [viewer, 'Dad', 'viewer'],
-  ] as const) {
-    const inv = await reviewer.call('members/invite', {
-      email: `${name.toLowerCase()}@example.com`,
-      name,
-      role,
-    });
-    expect((await c.call('auth/invite', { token: inv.data.token })).data.role).toBe(role);
-    expect((await c.call('auth/accept', { token: inv.data.token, password: PW })).status).toBe(200);
-    expect((await new Client().call('auth/accept', { token: inv.data.token, password: PW })).status).toBe(
-      404,
-    );
-  }
+  expect(
+    (await khoi.call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'khoi' })).status,
+  ).toBe(200);
+  expect(
+    (await viewer.call('auth/login', { email: 'dad@example.com', password: PW, entry: 'observer' })).status,
+  ).toBe(200);
   for (const [k, c] of Object.entries({ reviewer, khoi, viewer }))
     ids[k] = (await c.call('auth/session')).data.user.id;
   for (const p of ['personal', 'practice'])
@@ -100,7 +84,33 @@ describe('accounts and roles', () => {
           password: PW,
         })
       ).status,
-    ).toBe(409);
+    ).toBe(403);
+  });
+
+  it('blocks public account creation and checks the sign-in choice', async () => {
+    const before = await backend.admin<number>('member.count');
+    for (const path of ['auth/join', 'auth/setup', 'auth/accept']) {
+      expect(
+        (
+          await new Client().call(path, {
+            entry: 'observer',
+            code: 'setup-code-for-tests',
+            token: 'nope',
+            name: 'Visitor',
+            email: 'visitor@example.com',
+            password: PW,
+          })
+        ).status,
+      ).toBe(403);
+    }
+    expect(await backend.admin<number>('member.count')).toBe(before);
+    expect(
+      (await new Client().call('auth/login', { email: 'khoi@example.com', password: PW, entry: 'observer' }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await new Client().call('auth/login', { email: 'r@example.com', password: PW, entry: 'khoi' })).status,
+    ).toBe(403);
   });
 
   it('lets Khoi check in and request, but not approve', async () => {
@@ -146,7 +156,7 @@ describe('accounts and roles', () => {
     expect(await count(ids.viewer, 'khoi_checkins')).toBeGreaterThan(700);
     expect(await count(ids.viewer, 'khoi_imports')).toBe(0);
     expect(await count(ids.khoi, 'khoi_legacy_schedule')).toBe(0);
-    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBe(26520);
+    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBe(31360);
     expect(await count(ids.viewer, 'khoi_members')).toBe(1);
     const stranger = await backend.createUser('stranger@example.com', PW);
     expect(await count(stranger, 'khoi_checkins')).toBe(0);
@@ -198,13 +208,13 @@ describe('accounts and roles', () => {
       reviewer.cmd('practice', 'purchase.approve', { key: 'X004' }),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5224);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7715);
     const requestId = randomUUID();
     const body = { type: 'purchase.refund', requestId, confirmed: true, key: 'X004', reason: 'Test' };
     await reviewer.call('workspaces/practice/command', body);
     const again = await reviewer.call('workspaces/practice/command', body);
     expect(again.data.result.replayed).toBe(true);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7915);
   });
 
   it('backs up, restores, imports and resets with isolation', async () => {
@@ -216,7 +226,7 @@ describe('accounts and roles', () => {
     });
     const backup = (await reviewer.call('workspaces/practice/backup')).data;
     await reviewer.call('workspaces/practice/reset', { confirmed: true });
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7915);
     expect((await reviewer.ledger('personal')).wallet.available).toBe(10);
     const prev = await reviewer.call('workspaces/practice/restore/preview', backup);
     expect(prev.data.preview.counts.purchases).toBe(5);
@@ -240,6 +250,29 @@ describe('accounts and roles', () => {
     expect(cross.data.code).toBe('cross_profile');
     const csv = (await reviewer.call('workspaces/personal/export/checkins.csv')).data as string;
     expect(csv).toContain('"\'=SUM(1), ""quoted"" <b>"');
+  });
+
+  it('exports workspace records and keeps testing writes off the live record', async () => {
+    expect((await khoi.call('workspaces/personal/export')).status).toBe(403);
+    const liveBefore = (await reviewer.call('workspaces/personal/export')).data;
+    expect(liveBefore.format).toBe('khoi-points-export');
+    expect(liveBefore.workspace).toBe('live');
+    expect(Array.isArray(liveBefore.habits)).toBe(true);
+    expect(liveBefore.points).toHaveProperty('available');
+    const testingBefore = (await reviewer.ledger('practice')).data.habits.length;
+    const created = await reviewer.cmd('practice', 'habit.create', {
+      name: 'Testing only habit',
+      points: 5,
+      startDate: '2026-12-05',
+    });
+    expect(created.status).toBe(200);
+    expect((await reviewer.ledger('practice')).data.habits.length).toBe(testingBefore + 1);
+    const liveAfter = (await reviewer.call('workspaces/personal/export')).data;
+    expect(liveAfter.habits.some((h: { name: string }) => h.name === 'Testing only habit')).toBe(false);
+    expect(liveAfter.habits.length).toBe(liveBefore.habits.length);
+    const testingExport = (await reviewer.call('workspaces/practice/export')).data;
+    expect(testingExport.workspace).toBe('testing');
+    expect(testingExport.habits.some((h: { name: string }) => h.name === 'Testing only habit')).toBe(true);
   });
 
   it('hardens sessions, input and direct reads', async () => {
@@ -372,12 +405,8 @@ describe('practice without handoff data', () => {
     api = createApi({ backend, clock: TEST_CLOCK, setupCode: 'setup-code-for-tests' });
     try {
       const c = new Client();
-      await c.call('auth/setup', {
-        code: 'setup-code-for-tests',
-        email: 'r@example.com',
-        name: 'Rae',
-        password: PW,
-      });
+      await provision(backend, { email: 'r@example.com', password: PW, name: 'Rae', role: 'reviewer' });
+      await c.call('auth/login', { email: 'r@example.com', password: PW, entry: 'observer' });
       const prev = await c.call('workspaces/practice/import/preview', {
         kind: 'json',
         name: 'p.json',
@@ -393,7 +422,7 @@ describe('practice without handoff data', () => {
       expect(list.find((w: any) => w.profile === 'practice').handoff).toBe(true);
       await c.cmd('practice', 'checkin.set', { date: '2026-11-18', habitId: 'G001', status: 'Missed' });
       expect((await c.call('workspaces/practice/reset', { confirmed: true })).status).toBe(200);
-      expect((await c.ledger('practice')).wallet.available).toBe(5424);
+      expect((await c.ledger('practice')).wallet.available).toBe(7915);
     } finally {
       await backend.close!();
       ({ api, backend } = saved);

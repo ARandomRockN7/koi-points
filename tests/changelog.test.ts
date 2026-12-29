@@ -4,6 +4,7 @@ import { CHANGELOG } from '../src/client/changelog';
 
 it('describes the current package version first', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  expect(CHANGELOG).toHaveLength(1);
   expect(CHANGELOG[0].version).toBe(version);
-  expect(new Set(CHANGELOG.map((r) => r.version)).size).toBe(CHANGELOG.length);
+  expect(CHANGELOG.map((r) => r.version)).toEqual(['1.0']);
 });

@@ -1,9 +1,22 @@
 import { useState } from 'react';
-import { addDays, formatDate } from '../domain/dates';
-import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
+import { addDays, formatDate, monthDays, monthOf } from '../domain/dates';
+import { fmt, habitLifecycle, percent, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
 import { CategoryIcon } from './icons';
-import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
+import { PictureField } from './PicturePicker';
+import {
+  CommandForm,
+  Empty,
+  Field,
+  Modal,
+  MoreOptions,
+  num,
+  Panel,
+  Presets,
+  TITLE_FIELD,
+  useApp,
+  useForm,
+} from './ui';
 
 const SUGGESTIONS = [
   { name: 'Reading', category: 'Reading', definition: 'Read for 20 focused minutes' },
@@ -44,7 +57,7 @@ export function LaterRate({
   );
 }
 
-export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit }) {
+export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?: Habit; short?: boolean }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
   const { v, setV, bind } = useForm({
@@ -56,6 +69,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
     habitType: habit?.type ?? 'Habit',
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
+    picture: habit?.picture ?? '',
   });
   const [draft, setDraft] = useState(false);
   const [loseBonus, setLoseBonus] = useState(false);
@@ -71,6 +85,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
     habitType: v.habitType,
     definition: v.definition,
     notes: v.notes,
+    picture: v.picture || null,
   });
   return (
     <CommandForm
@@ -83,7 +98,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
       }
     >
       <Categories />
-      {!habit && (
+      {!habit && !short && (
         <div className="chips wrap" role="group" aria-label="Suggestions">
           {SUGGESTIONS.filter((s) => !state.data.habits.some((h) => h.name === s.name)).map((s) => (
             <button
@@ -97,9 +112,15 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
           ))}
         </div>
       )}
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((x) => ({ ...x, picture }))}
+        name={v.name}
+        category={v.category}
+      />
       <Field label="What counts">
         <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
       </Field>
@@ -111,15 +132,27 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
         current={v.points}
         onPick={(points) => setV((x) => ({ ...x, points }))}
       />
-      <div className="grid2">
-        <Field label="Start date">
-          <input type="date" min={today} required={!draft} {...bind('startDate')} />
-        </Field>
-        <Field label="Category" hint="Pick one or type a new one.">
-          <input list="habit-categories" maxLength={60} {...bind('category')} />
-        </Field>
-      </div>
+      {!short && (
+        <div className="grid2">
+          <Field label="Start date">
+            <input type="date" min={today} required={!draft} {...bind('startDate')} />
+          </Field>
+          <Field label="Category" hint="Pick one or type a new one.">
+            <input list="habit-categories" maxLength={60} {...bind('category')} />
+          </Field>
+        </div>
+      )}
       <MoreOptions>
+        {short && (
+          <>
+            <Field label="Start date">
+              <input type="date" min={today} required={!draft} {...bind('startDate')} />
+            </Field>
+            <Field label="Category" hint="Pick one or type a new one.">
+              <input list="habit-categories" maxLength={60} {...bind('category')} />
+            </Field>
+          </>
+        )}
         <Field label="Type" hint="Both repeat every day.">
           <select {...bind('habitType')}>
             {HABIT_TYPES.map((t) => (
@@ -159,7 +192,8 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
 }
 
 export function Habits() {
-  const { state, today, isReviewer, addHabit, go } = useApp();
+  const { state, today, isReviewer, go } = useApp();
+  const month = monthDays(monthOf(today));
   const [editing, setEditing] = useState<string | null>(null);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
@@ -176,40 +210,51 @@ export function Habits() {
           </button>
           <h1>Habit library</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={addHabit}>
-            + Add habit
-          </button>
-        )}
       </div>
-      {groups.map(({ g, items }) =>
-        g === 'draft' && !items.length ? null : (
-          <Panel key={g} title={`${labels[g]} (${items.length})`}>
-            {items.length === 0 ? (
-              <Empty title={`No ${labels[g].toLowerCase()} habits`} />
-            ) : (
-              <ul className="plain divided">
-                {items.map((h) => (
-                  <li key={h.id} className="lib-row">
-                    <div className="person">
-                      <CategoryIcon category={h.category} />
-                      <div>
-                        <strong>{h.name}</strong>
-                        <p className="small">{h.definition}</p>
-                        <p className="meta">
-                          <span className="chip">{h.category || 'General'}</span>
-                          <span>{h.type}</span>
-                          {h.rates.length > 0 && (
-                            <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
-                          )}
-                          <span>
-                            {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
-                            {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
-                          </span>
-                        </p>
-                      </div>
+      {groups.map(({ g, items }) => {
+        if ((g === 'draft' || g === 'archived' || g === 'upcoming') && !items.length) return null;
+        const list =
+          items.length === 0 ? (
+            <Empty title={`No ${labels[g].toLowerCase()} habits`} />
+          ) : (
+            <ul className="plain divided">
+              {items.map((h) => (
+                <li key={h.id} className="lib-row">
+                  <div className="person">
+                    <CategoryIcon category={h.category} name={h.name} picture={h.picture} />
+                    <div>
+                      <strong>{h.name}</strong>
+                      <p className="small">{h.definition}</p>
+                      <p className="meta">
+                        <span className="chip">{h.category || 'General'}</span>
+                        <span>{h.type}</span>
+                        {h.rates.length > 0 && (
+                          <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
+                        )}
+                        {g === 'active' && <HabitMonthBits habitId={h.id} days={month} />}
+                        <span>
+                          {h.startDate
+                            ? `From ${formatDate(
+                                state.data.settings.openingDate &&
+                                  h.startDate < state.data.settings.openingDate
+                                  ? state.data.settings.openingDate
+                                  : h.startDate,
+                              )}`
+                            : 'No start date'}
+                          {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
+                        </span>
+                      </p>
                     </div>
-                    {isReviewer && (
+                  </div>
+                  {isReviewer && (
+                    <span className="row">
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Change points for ${h.name}`}
+                      >
+                        Change points
+                      </button>
                       <button
                         className="btn small"
                         onClick={() => setEditing(h.id)}
@@ -217,16 +262,30 @@ export function Habits() {
                       >
                         Edit
                       </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        ),
-      )}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          );
+        if (g === 'active')
+          return (
+            <Panel key={g} title={`${labels[g]} (${items.length})`}>
+              {list}
+            </Panel>
+          );
+        return (
+          <details key={g} className="panel quiet-list">
+            <summary>
+              {labels[g]} ({items.length})
+            </summary>
+            <div className="panel-body">{list}</div>
+          </details>
+        );
+      })}
       {current && (
         <Modal
+          wide
           title={current.draft ? 'Finish draft' : `Edit ${current.name}`}
           onClose={() => setEditing(null)}
         >
@@ -250,6 +309,7 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
     habitType: habit.type,
     definition: habit.definition,
     notes: habit.notes ?? '',
+    picture: habit.picture ?? '',
   });
   const earliest = habit.startDate! > today ? habit.startDate! : today;
   const r = useForm({
@@ -271,12 +331,18 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
         <CommandForm
           submit="Save details"
           onDone={onDone}
-          onSubmit={() => run('habit.update', { id: habit.id, ...d.v })}
+          onSubmit={() => run('habit.update', { id: habit.id, ...d.v, picture: d.v.picture || null })}
         >
           <Categories />
-          <Field label="Name">
-            <input required maxLength={120} {...d.bind('name')} />
+          <Field label="Title">
+            <input required maxLength={120} {...TITLE_FIELD} {...d.bind('name')} />
           </Field>
+          <PictureField
+            value={d.v.picture}
+            onChange={(picture) => d.setV((x) => ({ ...x, picture }))}
+            name={d.v.name}
+            category={d.v.category}
+          />
           <Field label="What counts">
             <input maxLength={300} {...d.bind('definition')} />
           </Field>
@@ -355,5 +421,18 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
           </CommandForm>
         ))}
     </div>
+  );
+}
+
+function HabitMonthBits({ habitId, days }: { habitId: string; days: string[] }) {
+  const { ledger } = useApp();
+  const h = ledger.habits.get(habitId);
+  if (!h) return null;
+  const t = ledger.habitPeriod(h, days);
+  return (
+    <span data-testid={`habit-month-${habitId}`}>
+      {fmt(t.streak.current)}-day streak · {t.done} done this month
+      {t.completion === null ? '' : ` · ${percent(t.completion)}`} · {fmt(t.points)} pts
+    </span>
   );
 }

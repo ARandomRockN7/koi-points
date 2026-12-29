@@ -24,9 +24,13 @@ export const PURCHASE_STATUSES: PurchaseStatus[] = [
 export const LIMITS = {
   habitPoints: [1, 100000],
   taskPoints: [1, 100000],
+  projectPoints: [1, 100000],
   perfectRate: [0, 100000],
   rewardCost: [1, 1000000],
 } as const;
+
+export type ProjectStatus = 'Open' | 'Waiting' | 'Done';
+export type ProofKind = 'photo' | 'video';
 
 export const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
@@ -50,6 +54,7 @@ export interface Habit {
   draft: boolean;
   sortOrder: number;
   rates: HabitRate[];
+  picture: string | null;
 }
 
 export interface Checkin {
@@ -91,6 +96,7 @@ export interface Reward {
   cost: number;
   availability: Availability;
   notes: string | null;
+  picture: string | null;
 }
 
 export interface BonusTask {
@@ -103,6 +109,7 @@ export interface BonusTask {
   status: TaskStatus;
   approvedBy: string | null;
   notes: string | null;
+  picture: string | null;
 }
 
 export interface Purchase {
@@ -160,6 +167,64 @@ export interface Settings {
   revision: number;
 }
 
+export interface FamilyGoal {
+  id: string;
+  name: string;
+  detail: string;
+  status: 'Open' | 'Done';
+  createdBy: string;
+  picture: string | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  goal: string;
+  status: ProjectStatus;
+  createdBy: string;
+  points: number;
+  approvedBy: string | null;
+  approvedDate: IsoDate | null;
+  picture: string | null;
+}
+
+export interface ProjectEvent {
+  id: string;
+  projectId: string;
+  date: IsoDate;
+  body: string;
+  author: string;
+  createdAt: string;
+  proofId: string | null;
+  proofKind: ProofKind | null;
+}
+
+export interface CoreTask {
+  id: string;
+  name: string;
+  definition: string;
+  startDate: IsoDate;
+  endDate: IsoDate | null;
+  picture: string | null;
+}
+
+export interface CoreMark {
+  date: IsoDate;
+  coreId: string;
+  status: 'Done';
+  updatedAt: string;
+}
+
+export interface PointAdjustment {
+  id: string;
+  date: IsoDate;
+  /** Signed points. Positive adds, negative subtracts. */
+  points: number;
+  reason: string;
+  actor: string;
+  createdAt: string;
+}
+
 export interface WorkspaceData {
   settings: Settings;
   habits: Habit[];
@@ -169,6 +234,12 @@ export interface WorkspaceData {
   rewards: Reward[];
   bonusTasks: BonusTask[];
   purchases: Purchase[];
+  goals: FamilyGoal[];
+  projects: Project[];
+  projectEvents: ProjectEvent[];
+  coreTasks: CoreTask[];
+  coreMarks: CoreMark[];
+  adjustments: PointAdjustment[];
   /** Legacy per-day rates that differ from the habit's imported base rate. */
   legacyOverrides: { date: IsoDate; habitId: string; points: number }[];
   legacyNotes: { date: IsoDate; habitId: string; notes: string }[];

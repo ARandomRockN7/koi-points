@@ -1,18 +1,30 @@
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
 import { DomainError, isProfile, PROFILES, type Profile } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
+import { familyStart } from '../domain/opening';
 import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
+import { emptyWorkspace } from './snapshot';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
 import { sha256 } from './repo';
+import {
+  MAX_PICTURE_BYTES,
+  MAX_PROOF_BYTES,
+  memoryProofs,
+  PICTURE_ID,
+  pictureType,
+  proofKind,
+  type ProofStore,
+} from './proofs';
 import { Store } from './store';
 import type { Workspace } from './workspace';
 
 export interface ApiOptions {
   backend: Backend;
+  proofs?: ProofStore;
   clock?: Clock;
   setupCode?: string;
   secureCookies?: boolean;
@@ -79,12 +91,13 @@ async function readJson(req: Request): Promise<any> {
 
 export function createApi(opts: ApiOptions) {
   const { backend } = opts;
+  const proofs = opts.proofs ?? memoryProofs();
   const clock = opts.clock ?? systemClock;
   const store = new Store(backend, clock);
   const seeds = new Seeds(backend);
   const ticktick = opts.ticktick ? tickTickIntegration(opts.ticktick, store, clock) : null;
   const secure = opts.secureCookies ?? true;
-  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : null);
+  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : familyStart());
 
   const cookie = (name: string, value: string, maxAge: number) =>
     `${name}=${encodeURIComponent(value)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -99,23 +112,22 @@ export function createApi(opts: ApiOptions) {
       err('Too many attempts. Wait 15 minutes and try again.', 'rate_limited', 429);
   }
 
-  async function createAccount(mail: string, pw: string, link: (id: string) => Promise<boolean>) {
-    const id = await backend.createUser(mail, pw);
-    let ok = false;
-    try {
-      ok = await link(id);
-    } finally {
-      if (!ok) await backend.deleteUser(id);
-    }
-    if (!ok) err('This link is no longer valid.', 'conflict', 409);
-    return id;
-  }
-
   function view(w: Workspace, m: Member) {
     const s = w.state();
     if (m.role === 'reviewer') return s;
     const actions = s.actions.filter((a) =>
-      ['checkin', 'purchase', 'bonusTask', 'habit', 'reward'].includes(a.entity),
+      [
+        'checkin',
+        'purchase',
+        'bonusTask',
+        'habit',
+        'reward',
+        'goal',
+        'project',
+        'projectEvent',
+        'coreTask',
+        'coreMark',
+      ].includes(a.entity),
     );
     return {
       ...s,
@@ -151,8 +163,9 @@ export function createApi(opts: ApiOptions) {
       const path = url.searchParams.get('__path') ?? url.pathname.replace(/^\/api\/?/, '');
       const parts = path.split('/').filter(Boolean);
       const method = req.method;
-      if (method !== 'GET' && method !== 'POST') err('Method not allowed.', 'method', 405);
-      if (method === 'POST') {
+      if (method !== 'GET' && method !== 'POST' && method !== 'PUT')
+        err('Method not allowed.', 'method', 405);
+      if (method === 'POST' || method === 'PUT') {
         if (req.headers.get('x-khoi') !== '1') err('Missing app header.', 'forbidden', 403);
         const origin = req.headers.get('origin');
         const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
@@ -180,7 +193,8 @@ export function createApi(opts: ApiOptions) {
       const me = member && !member.disabled ? member : null;
 
       if (route === 'auth/session' && method === 'GET') {
-        const needsSetup = (await backend.admin<number>('member.count')) === 0;
+        const members = await backend.admin<Member[]>('member.list');
+        const needsSetup = members.length === 0;
         return respond(200, {
           user: me && { id: me.user_id, email: me.email, name: me.display_name, role: me.role },
           needsSetup,
@@ -202,35 +216,27 @@ export function createApi(opts: ApiOptions) {
           await backend.admin('attempt.fail', { key: `ip:${sha256(ip)}` });
           err('That email and password did not match a family account.', 'bad_login', 401);
         }
+        const entry = b.entry === 'khoi' || b.entry === 'observer' ? b.entry : null;
+        if (entry === 'khoi' && m!.role !== 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is an Observer account. Choose I am Observer.', 'wrong_entry', 403);
+        }
+        if (entry === 'observer' && m!.role === 'learner') {
+          await backend.signOut(s!.accessToken);
+          err('That account is Khoi’s account. Choose I am Khoi.', 'wrong_entry', 403);
+        }
         await backend.admin('attempt.clear', { key });
         setCookies.push(...sessionCookies(s!));
         return respond(200, {
           user: { id: m!.user_id, email: m!.email, name: m!.display_name, role: m!.role },
         });
       }
+      if ((route === 'auth/join' || route === 'auth/setup' || route === 'auth/accept') && method === 'POST') {
+        err('Accounts are created by the family owner.', 'forbidden', 403);
+      }
       if (route === 'auth/logout' && method === 'POST') {
         if (token && userId) await backend.signOut(token);
         setCookies.splice(0, setCookies.length, ...clearCookies());
-        return respond(200, { ok: true });
-      }
-      if (route === 'auth/setup' && method === 'POST') {
-        const b = await readJson(req);
-        await throttle('setup');
-        if (!opts.setupCode) err('Setup is not enabled on this server.', 'forbidden', 403);
-        const given = Buffer.from(sha256(String(b.code ?? '')));
-        if (!timingSafeEqual(given, Buffer.from(sha256(opts.setupCode!)))) {
-          await backend.admin('attempt.fail', { key: 'setup' });
-          err('That setup code is not correct.', 'forbidden', 403);
-        }
-        if ((await backend.admin<number>('member.count')) > 0)
-          err('Setup is already complete.', 'conflict', 409);
-        const mail = email(b.email),
-          pw = password(b.password),
-          name = displayName(b.name);
-        await createAccount(mail, pw, (id) =>
-          backend.admin('member.bootstrap', { user_id: id, email: mail, display_name: name }),
-        );
-        setCookies.push(...sessionCookies((await backend.signIn(mail, pw))!));
         return respond(200, { ok: true });
       }
       if (route === 'auth/invite' && method === 'POST') {
@@ -242,22 +248,6 @@ export function createApi(opts: ApiOptions) {
           err('This invitation is invalid or has expired.', 'not_found', 404);
         }
         return respond(200, { email: inv.email, name: inv.display_name, role: inv.role });
-      }
-      if (route === 'auth/accept' && method === 'POST') {
-        const b = await readJson(req);
-        await throttle(`invite:${sha256(ip)}`);
-        const token_hash = sha256(String(b.token ?? ''));
-        const inv = await backend.admin('invite.get', { token_hash });
-        if (!inv) {
-          await backend.admin('attempt.fail', { key: `invite:${sha256(ip)}` });
-          err('This invitation is invalid or has expired.', 'not_found', 404);
-        }
-        const pw = password(b.password);
-        await createAccount(inv.email, pw, (id) =>
-          backend.admin('invite.accept', { token_hash, user_id: id }),
-        );
-        setCookies.push(...sessionCookies((await backend.signIn(inv.email, pw))!));
-        return respond(200, { ok: true });
       }
 
       if (ticktick && `/api/${route}` === CALLBACK_PATH && method === 'GET') {
@@ -378,6 +368,54 @@ export function createApi(opts: ApiOptions) {
         );
       }
 
+      if (method === 'GET' && parts[2] === 'proofs' && parts[3]) {
+        const proof = await proofs.get(p, parts[3]);
+        if (!proof) err('That photo or video is not here.', 'not_found', 404);
+        return new Response(Buffer.from(proof!.bytes), {
+          status: 200,
+          headers: {
+            'content-type': proof!.contentType,
+            'cache-control': 'private, max-age=60',
+          },
+        });
+      }
+
+      if (method === 'GET' && parts[2] === 'pictures' && parts[3]) {
+        if (!PICTURE_ID.test(parts[3])) err('That picture is not here.', 'not_found', 404);
+        const picture = await proofs.get(p, parts[3]);
+        if (!picture) err('That picture is not here.', 'not_found', 404);
+        return new Response(Buffer.from(picture!.bytes), {
+          status: 200,
+          headers: {
+            'content-type': picture!.contentType,
+            'cache-control': 'private, max-age=60',
+          },
+        });
+      }
+
+      if (method === 'PUT' && parts[2] === 'proofs' && parts[3]) {
+        if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+        const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim();
+        proofKind(contentType);
+        const bytes = new Uint8Array(await req.arrayBuffer());
+        if (!bytes.length) err('Choose a photo or video.');
+        if (bytes.length > MAX_PROOF_BYTES) err('That file is too large.', 'too_large', 413);
+        await proofs.put(p, parts[3], contentType, bytes);
+        return respond(200, { ok: true });
+      }
+
+      if (method === 'PUT' && parts[2] === 'pictures' && parts[3]) {
+        if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+        if (!PICTURE_ID.test(parts[3])) err('That picture is not here.', 'not_found', 404);
+        const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim();
+        pictureType(contentType);
+        const bytes = new Uint8Array(await req.arrayBuffer());
+        if (!bytes.length) err('Choose a picture.');
+        if (bytes.length > MAX_PICTURE_BYTES) err('That picture is too large.', 'too_large', 413);
+        await proofs.put(p, parts[3], contentType, bytes);
+        return respond(200, { ok: true });
+      }
+
       if (method === 'GET') {
         if (sub === 'state') return respond(200, await state());
         if (sub === 'revision') {
@@ -387,6 +425,10 @@ export function createApi(opts: ApiOptions) {
         if (sub === 'backup') {
           reviewer();
           return respond(200, await store.read(at, p, (w) => w.backup()));
+        }
+        if (sub === 'export') {
+          reviewer();
+          return respond(200, await store.read(at, p, (w) => w.exportRecords()));
         }
         if (sub === 'export/checkins.csv' || sub === 'export/purchases.csv') {
           reviewer();
@@ -400,7 +442,37 @@ export function createApi(opts: ApiOptions) {
 
       const b = await readJson(req);
       switch (sub) {
+        case 'proofs': {
+          if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+          const contentType = String(b.contentType ?? '');
+          const kind = proofKind(contentType);
+          const size = Number(b.size);
+          if (!Number.isFinite(size) || size < 1) err('Choose a photo or video.');
+          if (size > MAX_PROOF_BYTES) err('That file is too large.', 'too_large', 413);
+          const id = randomBytes(12).toString('hex');
+          const signed = await proofs.signUpload(p, id);
+          return respond(200, { id, kind, uploadUrl: signed });
+        }
+        case 'pictures': {
+          if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+          const contentType = String(b.contentType ?? '');
+          pictureType(contentType);
+          const size = Number(b.size);
+          if (!Number.isFinite(size) || size < 1) err('Choose a picture.');
+          if (size > MAX_PICTURE_BYTES) err('That picture is too large.', 'too_large', 413);
+          const id = `pic-${randomBytes(10).toString('hex')}`;
+          const signed = await proofs.signUpload(p, id);
+          return respond(200, { id, uploadUrl: signed });
+        }
         case 'command': {
+          if (b.type === 'project.log' && b.proofId) {
+            const proof = await proofs.get(p, String(b.proofId));
+            if (!proof) err('Add the photo or video again.');
+          }
+          if (typeof b.picture === 'string' && b.picture.startsWith('upload:')) {
+            const picture = await proofs.get(p, b.picture.slice(7));
+            if (!picture) err('Add the picture again.');
+          }
           const result = await store.write(at, p, (w) =>
             w.execute(b, { name: user.display_name, role: user.role }),
           );
@@ -412,6 +484,20 @@ export function createApi(opts: ApiOptions) {
           await store.write(at, p, (w) => {
             if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
             w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: opening(p) });
+          });
+          return respond(200, await state());
+        }
+        case 'start': {
+          reviewer();
+          const day = await today();
+          const n = emptyWorkspace(p, day);
+          await store.write(at, p, (w) => {
+            if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
+            w.applyImport(n, {
+              actor: user.display_name,
+              kind: 'start',
+              openingDate: p === 'practice' ? day : opening(p),
+            });
           });
           return respond(200, await state());
         }
@@ -471,9 +557,18 @@ export function createApi(opts: ApiOptions) {
         case 'reset': {
           reviewer();
           confirmed(b);
-          if (p !== 'practice') err('Only the practice workspace can be reset.', 'forbidden', 403);
-          const n = await seeds.snapshot(at, 'practice', await today());
-          await store.write(at, p, (w) => w.resetPractice(n, user.display_name, PRACTICE_OPENING_DATE));
+          if (p !== 'practice') err('Only the testing workspace can be reset.', 'forbidden', 403);
+          const day = await today();
+          let n;
+          let openingDate = PRACTICE_OPENING_DATE;
+          try {
+            n = await seeds.snapshot(at, 'practice', day);
+          } catch (e) {
+            if (!(e instanceof DomainError) || e.code !== 'handoff_missing') throw e;
+            n = emptyWorkspace('practice', day);
+            openingDate = day;
+          }
+          await store.write(at, p, (w) => w.resetPractice(n, user.display_name, openingDate));
           return respond(200, await state());
         }
       }

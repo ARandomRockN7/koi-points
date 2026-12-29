@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "profile": "personal",
+  "selectedRewardId": null,
+  "perfectDayRates": [
+    {
+      "startDate": "2026-08-20",
+      "points": 10
+    }
+  ],
+  "habits": [
+    {
+      "id": "G001",
+      "name": "Reading",
+      "category": "Reading",
+      "type": "Habit",
+      "definition": "Reading",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G002",
+      "name": "Math practice",
+      "category": "Math",
+      "type": "Habit",
+      "definition": "Math practice",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G003",
+      "name": "Coding practice",
+      "category": "Coding",
+      "type": "Habit",
+      "definition": "Coding practice",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G004",
+      "name": "Design / create",
+      "category": "Design",
+      "type": "Habit",
+      "definition": "Design / create",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G005",
+      "name": "Homework / study block",
+      "category": "School",
+      "type": "Habit",
+      "definition": "Homework / study block",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G006",
+      "name": "Active movement",
+      "category": "Health",
+      "type": "Habit",
+      "definition": "Active movement",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 8,
+      "notes": null
+    },
+    {
+      "id": "G007",
+      "name": "Help at home",
+      "category": "Life Skills",
+      "type": "Habit",
+      "definition": "Help at home",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    },
+    {
+      "id": "G008",
+      "name": "Tidy and prepare",
+      "category": "Life Skills",
+      "type": "Habit",
+      "definition": "Tidy and prepare",
+      "startDate": "2026-08-20",
+      "endDate": null,
+      "points": 10,
+      "notes": null
+    }
+  ],
+  "rewards": [
+    {
+      "id": "R001",
+      "name": "Choose a shared activity",
+      "category": "Experience",
+      "cost": 75,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R002",
+      "name": "Movie night",
+      "category": "Privilege",
+      "cost": 40,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R003",
+      "name": "Choose dessert",
+      "category": "Choice",
+      "cost": 75,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R004",
+      "name": "Small agreed treat or item",
+      "category": "Item",
+      "cost": 30,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R005",
+      "name": "Bigger agreed reward",
+      "category": "Milestone",
+      "cost": 200,
+      "availability": "Available",
+      "notes": null
+    },
+    {
+      "id": "R006",
+      "name": "Extra 30 minutes of agreed gamescreen time",
+      "category": "Privilege",
+      "cost": 25,
+      "availability": "Available",
+      "notes": null
+    }
+  ],
+  "checkins": [],
+  "bonusTasks": [],
+  "purchases": []
+}

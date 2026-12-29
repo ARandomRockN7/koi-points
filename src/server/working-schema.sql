@@ -27,6 +27,7 @@ CREATE TABLE habits (
   notes TEXT,
   draft INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
+  picture TEXT,
   PRIMARY KEY (workspace, id),
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
@@ -91,6 +92,7 @@ CREATE TABLE rewards (
   cost INTEGER NOT NULL CHECK (cost BETWEEN 1 AND 1000000),
   availability TEXT NOT NULL CHECK (availability IN ('Available', 'Paused', 'Retired')),
   notes TEXT,
+  picture TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -105,6 +107,7 @@ CREATE TABLE bonus_tasks (
   status TEXT NOT NULL CHECK (status IN ('Not started', 'In progress', 'Done', 'Approved', 'Cancelled')),
   approved_by TEXT,
   notes TEXT,
+  picture TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -203,6 +206,76 @@ CREATE TABLE integration_settings (
   lists TEXT NOT NULL DEFAULT '[]',
   start_date TEXT NOT NULL,
   PRIMARY KEY (workspace, provider)
+);
+
+CREATE TABLE goals (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Done')),
+  created_by TEXT NOT NULL,
+  picture TEXT,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE projects (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  goal TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Waiting', 'Done')),
+  created_by TEXT NOT NULL,
+  points INTEGER NOT NULL DEFAULT 0,
+  approved_by TEXT,
+  approved_date TEXT,
+  picture TEXT,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE project_events (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  body TEXT NOT NULL,
+  author TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  proof_id TEXT,
+  proof_kind TEXT,
+  PRIMARY KEY (workspace, id)
+);
+CREATE INDEX project_events_project ON project_events (workspace, project_id, created_at);
+
+CREATE TABLE core_tasks (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  definition TEXT NOT NULL DEFAULT '',
+  start_date TEXT NOT NULL,
+  end_date TEXT,
+  picture TEXT,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE core_marks (
+  workspace TEXT NOT NULL,
+  date TEXT NOT NULL,
+  core_id TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('Done')),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, date, core_id)
+);
+
+CREATE TABLE adjustments (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  points INTEGER NOT NULL CHECK (points <> 0),
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
 );
 
 CREATE TABLE integration_links (

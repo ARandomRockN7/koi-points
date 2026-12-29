@@ -1,6 +1,7 @@
-import { supabaseBackend, type Backend } from './backend';
+import { supabaseBackend, type Backend, type SupabaseConfig } from './backend';
+import { supabaseProofs, type ProofStore } from './proofs';
 
-export function supabaseFromEnv(env = process.env): Backend | null {
+function supabaseConfig(env = process.env): SupabaseConfig | null {
   const url = env.SUPABASE_URL;
   if (!url) return null;
   const anonKey = env.SUPABASE_ANON_KEY ?? env.SUPABASE_PUBLISHABLE_KEY;
@@ -12,5 +13,15 @@ export function supabaseFromEnv(env = process.env): Backend | null {
     (!serverKey || serverKey.length < 32) && 'KHOI_SERVER_KEY (32+ characters)',
   ].filter(Boolean);
   if (missing.length) throw new Error(`Missing configuration: ${missing.join(', ')}`);
-  return supabaseBackend({ url, anonKey: anonKey!, serviceKey: serviceKey!, serverKey: serverKey! });
+  return { url, anonKey: anonKey!, serviceKey: serviceKey!, serverKey: serverKey! };
+}
+
+export function supabaseFromEnv(env = process.env): Backend | null {
+  const cfg = supabaseConfig(env);
+  return cfg ? supabaseBackend(cfg) : null;
+}
+
+export function supabaseProofsFromEnv(env = process.env): ProofStore | null {
+  const cfg = supabaseConfig(env);
+  return cfg ? supabaseProofs(cfg) : null;
 }

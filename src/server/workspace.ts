@@ -30,10 +30,11 @@ import { legacyChanges, planImport, writeImport } from './importer';
 import type { IntegrationHost } from './integrations/records';
 import { DATA_TABLES, OPTIONAL_TABLES, Repo, sha256, stableJson } from './repo';
 import { validId, type NormalizedImport } from './snapshot';
+import { isPictureValue } from '../shared/pictures';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Actor {
   name: string;
@@ -65,6 +66,8 @@ const REVIEW_COMMANDS = new Set([
   'reward.save',
   'reward.availability',
   'task.create',
+  'goal.save',
+  'core.save',
   'task.approve',
   'task.reverse',
   'task.cancel',
@@ -74,6 +77,7 @@ const REVIEW_COMMANDS = new Set([
   'purchase.repair',
   'settings.update',
   'quarantine.resolve',
+  'points.adjust',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -81,6 +85,7 @@ const CONFIRM_COMMANDS = new Set([
   'habit.end',
   'perfect.rate',
   'task.approve',
+  'project.approve',
   'task.reverse',
   'task.cancel',
   'purchase.approve',
@@ -110,6 +115,11 @@ function opt(v: unknown, label: string, max = 1000): string | null {
   clean(v, label);
   if ((v as string).length > max) fail(`${label} is too long.`);
   return (v as string).trim() ? (v as string) : null;
+}
+function pictureOf(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (!isPictureValue(v)) fail('Choose a picture from the list or upload one.');
+  return v as string;
 }
 function int(v: unknown, label: string, range: readonly [number, number]) {
   if (!inRange(v, range)) fail(`${label} must be a whole number from ${fmt(range[0])} to ${fmt(range[1])}.`);
@@ -295,6 +305,12 @@ export class Workspace {
       case 'checkin.set': {
         const d = date(cmd.date, 'Date');
         this.notFuture(d, 'A check-in');
+        const opening = this.repo.settings().openingDate;
+        if (this.profile === 'personal' && opening && d < opening)
+          fail(
+            `Family tracking starts on ${opening}. Earlier days are not part of the record.`,
+            'before_start',
+          );
         const h = this.habit(cmd.habitId);
         if (!isEligible(h, d)) fail(`${h.name} is not active on ${d}.`, 'ineligible');
         const status = cmd.status === null ? null : oneOf(cmd.status, ['Done', 'Missed'] as const, 'Outcome');
@@ -390,6 +406,7 @@ export class Workspace {
           draft,
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
+          picture: pictureOf(cmd.picture),
         };
         const lost = draft ? 0 : this.bonusAtRisk(cmd, startDate!);
         this.repo.putHabit(h);
@@ -415,6 +432,7 @@ export class Workspace {
               ? h.definition
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
+          picture: cmd.picture === undefined ? h.picture : pictureOf(cmd.picture),
         };
         let lost = 0;
         if (h.draft && cmd.activate) {
@@ -517,6 +535,7 @@ export class Workspace {
           availability:
             existing?.availability ?? oneOf(cmd.availability ?? 'Available', AVAILABILITIES, 'Availability'),
           notes: opt(cmd.notes, 'Notes'),
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
         };
         this.repo.putReward(r);
         const message = existing
@@ -557,6 +576,7 @@ export class Workspace {
           status: 'Not started',
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
+          picture: pictureOf(cmd.picture),
         };
         this.repo.putTask(t);
         const message = `Added bonus task ${t.name}.`;
@@ -612,6 +632,180 @@ export class Workspace {
         return { message, id: t.id };
       }
 
+      case 'goal.save': {
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('J');
+        const existing = this.repo.goals().find((g) => g.id === id);
+        if (cmd.id && !existing) fail('That goal does not exist.', 'not_found', 404);
+        const goal = {
+          id,
+          name: str(cmd.name, 'Name', 120),
+          detail: opt(cmd.detail, 'Detail', 300)?.trim() ?? '',
+          status: cmd.status
+            ? oneOf(cmd.status, ['Open', 'Done'] as const, 'Status')
+            : (existing?.status ?? 'Open'),
+          createdBy: existing?.createdBy ?? actor.name,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
+        };
+        this.repo.putGoal(goal);
+        const message = existing ? `Updated goal ${goal.name}.` : `Added goal ${goal.name}.`;
+        this.log(cmd, actor, 'goal', goal.id, message);
+        return { message, id: goal.id };
+      }
+
+      case 'project.save': {
+        if (actor.role === 'viewer') fail('Viewer accounts can only look at progress.', 'read_only', 403);
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('P');
+        const existing = this.repo.projects().find((p) => p.id === id);
+        if (cmd.id && !existing) fail('That project does not exist.', 'not_found', 404);
+        if (existing && actor.role !== 'reviewer' && existing.createdBy !== actor.name)
+          fail('Only a family reviewer can change this project.', 'review_required', 403);
+        if (existing?.status === 'Done') fail('This project is already finished.');
+        const points =
+          cmd.points === undefined || cmd.points === null || cmd.points === ''
+            ? (existing?.points ?? 0)
+            : int(cmd.points, 'Points', LIMITS.projectPoints);
+        const project = {
+          id,
+          name: str(cmd.name ?? existing?.name, 'Name', 120),
+          goal: opt(cmd.goal ?? existing?.goal, 'Goal', 300)?.trim() ?? '',
+          status: existing?.status ?? 'Open',
+          createdBy: existing?.createdBy ?? actor.name,
+          points,
+          approvedBy: existing?.approvedBy ?? null,
+          approvedDate: existing?.approvedDate ?? null,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
+        };
+        this.repo.putProject(project);
+        const message = existing ? `Updated project ${project.name}.` : `Added project ${project.name}.`;
+        this.log(cmd, actor, 'project', project.id, message);
+        return { message, id: project.id };
+      }
+
+      case 'project.log': {
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status === 'Done') fail('This project is already finished.');
+        const proofKind = cmd.proofKind ? oneOf(cmd.proofKind, ['photo', 'video'] as const, 'Proof') : null;
+        const proofId = cmd.proofId ? str(cmd.proofId, 'Proof', 80) : null;
+        if ((proofId && !proofKind) || (!proofId && proofKind)) fail('Add the photo or video again.');
+        const body = proofId
+          ? (opt(cmd.body, 'What is happening', 500)?.trim() ?? '')
+          : str(cmd.body, 'What is happening', 500);
+        if (!body && !proofId) fail('Add a note or a photo or video.');
+        const event = {
+          id: this.repo.nextId('E'),
+          projectId: saved.id,
+          date: this.notFuture(date(cmd.date ?? today, 'Date'), 'The project check'),
+          body: body || (proofKind === 'video' ? 'Video check' : 'Photo check'),
+          author: actor.name,
+          createdAt: this.now(),
+          proofId,
+          proofKind,
+        };
+        this.repo.putProjectEvent(event);
+        const message = `${actor.name} added a check to ${saved.name}.`;
+        this.log(cmd, actor, 'projectEvent', event.id, message, { date: event.date });
+        return { message, id: event.id };
+      }
+
+      case 'project.request': {
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Open') fail('This project is not open for a points request.');
+        if (!inRange(saved.points, LIMITS.projectPoints)) fail('Set the points for this project first.');
+        const proofs = this.repo.projectEvents().filter((e) => e.projectId === saved.id && e.proofId);
+        if (!proofs.length) fail('Add a photo or video check before asking for points.');
+        this.repo.putProject({ ...saved, status: 'Waiting' });
+        const message = `Asked for ${saved.points} points for ${saved.name}.`;
+        this.log(cmd, actor, 'project', saved.id, message);
+        return { message, id: saved.id };
+      }
+
+      case 'project.approve': {
+        if (actor.role !== 'reviewer') fail('Only a family reviewer can do this.', 'review_required', 403);
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Waiting') fail('This project is not waiting for approval.');
+        const approvedDate = this.today();
+        this.repo.putProject({
+          ...saved,
+          status: 'Done',
+          approvedBy: actor.name,
+          approvedDate,
+        });
+        const message = `Approved ${saved.points} points for ${saved.name}.`;
+        this.log(cmd, actor, 'project', saved.id, message, { delta: saved.points, date: approvedDate });
+        return { message, id: saved.id, delta: saved.points };
+      }
+
+      case 'project.return': {
+        if (actor.role !== 'reviewer') fail('Only a family reviewer can do this.', 'review_required', 403);
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Waiting') fail('This project is not waiting for approval.');
+        this.repo.putProject({ ...saved, status: 'Open', approvedBy: null, approvedDate: null });
+        const message = `Sent ${saved.name} back so another check can be added.`;
+        this.log(cmd, actor, 'project', saved.id, message);
+        return { message, id: saved.id };
+      }
+
+      case 'core.save': {
+        const id = cmd.id ? String(cmd.id) : this.repo.nextId('C');
+        const existing = this.repo.coreTasks().find((t) => t.id === id);
+        if (cmd.id && !existing) fail('That core task does not exist.', 'not_found', 404);
+        const start = date(cmd.startDate ?? existing?.startDate ?? today, 'Start date');
+        const end = cmd.endDate ? date(cmd.endDate, 'End date') : (existing?.endDate ?? null);
+        if (end && end < start) fail('The end date is before the start date.');
+        const task = {
+          id,
+          name: str(cmd.name, 'Name', 120),
+          definition: opt(cmd.definition, 'What counts', 300)?.trim() ?? '',
+          startDate: start,
+          endDate: end,
+          picture: cmd.picture === undefined ? (existing?.picture ?? null) : pictureOf(cmd.picture),
+        };
+        this.repo.putCoreTask(task);
+        const message = existing ? `Updated core task ${task.name}.` : `Added core task ${task.name}.`;
+        this.log(cmd, actor, 'coreTask', task.id, message, { date: task.startDate });
+        return { message, id: task.id };
+      }
+
+      case 'core.mark': {
+        const task = this.repo.coreTasks().find((t) => t.id === cmd.id);
+        if (!task) fail('That core task does not exist.', 'not_found', 404);
+        const core = task!;
+        const d = date(cmd.date ?? today, 'Date');
+        this.notFuture(d, 'A core task');
+        const opening = this.repo.settings().openingDate;
+        if (this.profile === 'personal' && opening && d < opening)
+          fail(
+            `Family tracking starts on ${opening}. Earlier days are not part of the record.`,
+            'before_start',
+          );
+        if (d < core.startDate || (core.endDate && d > core.endDate))
+          fail(`${core.name} is not required on ${d}.`, 'ineligible');
+        const done = cmd.status === 'Done';
+        if (!done && cmd.status !== null) fail('A core task is either done or not marked.');
+        const prev = this.repo.coreMarks().find((m) => m.date === d && m.coreId === core.id);
+        if (done && prev) return { message: `${core.name} is already done.`, unchanged: true };
+        if (!done && !prev) return { message: `${core.name} is not marked.`, unchanged: true };
+        if (done) this.repo.putCoreMark({ date: d, coreId: core.id, status: 'Done', updatedAt: this.now() });
+        else this.repo.clearCoreMark(d, core.id);
+        const held = this.ledger().day(d);
+        const message = done
+          ? `${core.name} is done. Points for ${d} can count.`
+          : `${core.name} is not marked. Points for ${d} stay on hold until it is done.`;
+        this.log(cmd, actor, 'coreMark', `${d}|${core.id}`, message, {
+          date: d,
+          delta: done ? held.earned : -held.heldPoints,
+        });
+        return { message, id: core.id, delta: done ? held.earned : -held.heldPoints };
+      }
+
       case 'purchase.request': {
         const r = this.reward(cmd.rewardId);
         if (r.availability !== 'Available')
@@ -645,7 +839,7 @@ export class Workspace {
           cancelledDate: null,
         };
         this.repo.putPurchase(p);
-        const message = `Requested ${r.name} for ${fmt(r.cost)} points. Nothing is spent until it is approved.`;
+        const message = `Requested ${r.name} for ${fmt(r.cost)} points.`;
         this.log(cmd, actor, 'purchase', id, message, { delta: 0, detail: { quotedPoints: r.cost } });
         return { message, id, delta: 0 };
       }
@@ -819,6 +1013,30 @@ export class Workspace {
         return { message };
       }
 
+      case 'points.adjust': {
+        const direction = oneOf(cmd.direction, ['add', 'subtract'] as const, 'Change');
+        const amount = int(cmd.amount, 'Points', LIMITS.taskPoints);
+        const reason = str(cmd.reason, 'Reason', 200);
+        if (direction === 'subtract' && cmd.confirmed !== true)
+          fail('Confirm the subtraction before points are removed.', 'confirm_required', 409);
+        const points = direction === 'subtract' ? -amount : amount;
+        const id = this.repo.nextId('A');
+        this.repo.putAdjustment({
+          id,
+          date: today,
+          points,
+          reason,
+          actor: actor.name,
+          createdAt: this.now(),
+        });
+        const message =
+          direction === 'add'
+            ? `Added ${fmt(amount)} points. ${reason}`
+            : `Subtracted ${fmt(amount)} points. ${reason}`;
+        this.log(cmd, actor, 'adjustment', id, message, { date: today, delta: points, detail: { reason } });
+        return { message, id, delta: points };
+      }
+
       case 'quarantine.resolve': {
         this.repo.resolveQuarantine(Number(cmd.id));
         const message = 'Marked the flagged record as reviewed.';
@@ -989,6 +1207,41 @@ export class Workspace {
       exportedAt: this.now(),
       checksum: sha256(stableJson(body)),
       body,
+    };
+  }
+
+  /** Reviewer download of the workspace records, separate from the restore backup format. */
+  exportRecords() {
+    const data = this.repo.load();
+    const ledger = this.ledger();
+    const wallet = ledger.wallet;
+    return {
+      format: 'khoi-points-export',
+      workspace: this.profile === 'practice' ? 'testing' : 'live',
+      exportedAt: this.now(),
+      today: this.today(),
+      settings: data.settings,
+      points: {
+        available: wallet.available,
+        earned: wallet.earned,
+        spent: wallet.spent,
+        usable: wallet.usable,
+        heldPoints: wallet.heldPoints,
+      },
+      habits: data.habits,
+      checkins: data.checkins,
+      days: data.days,
+      perfectRates: data.perfectRates,
+      rewards: data.rewards,
+      bonusTasks: data.bonusTasks,
+      purchases: data.purchases,
+      adjustments: data.adjustments,
+      goals: data.goals,
+      projects: data.projects,
+      projectEvents: data.projectEvents,
+      coreTasks: data.coreTasks,
+      coreMarks: data.coreMarks,
+      logs: this.repo.actions(5000),
     };
   }
 

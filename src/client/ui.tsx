@@ -14,7 +14,7 @@ import type { Profile } from '../domain/types';
 import type { ReviewState } from '../domain/review';
 import type { AppState, CommandResult, User } from './api';
 
-export type View = 'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits';
+export type View = 'today' | 'progress' | 'log' | 'plans' | 'rewards' | 'family' | 'habits';
 
 export interface Ctx {
   user: User;
@@ -56,16 +56,25 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null!);
 export const useApp = () => useContext(AppCtx);
 
-export const profileName = (p: Profile) => (p === 'practice' ? 'Practice' : 'Family');
+export const profileName = (p: Profile) => (p === 'practice' ? 'Testing' : 'Live');
 
 export function WorkspaceTag() {
   const { profile } = useApp();
   return (
     <span className={`ws-tag ${profile}`}>
-      {profile === 'practice' ? 'Practice workspace' : 'Family workspace'}
+      {profile === 'practice' ? 'Testing workspace' : 'Live workspace'}
     </span>
   );
 }
+
+/** Stops the browser password manager from treating a title as a saved login. */
+export const TITLE_FIELD = {
+  name: 'title',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  spellCheck: false,
+  'aria-label': 'Title',
+} as const;
 
 export function Panel({
   title,
@@ -181,6 +190,25 @@ export function Bar({ value, label }: { value: number; label: string }) {
   );
 }
 
+export function StatTiles({
+  items,
+  testid,
+}: {
+  items: { label: string; value: string; testid?: string }[];
+  testid?: string;
+}) {
+  return (
+    <dl className="tiles glance-stats info-tiles" data-testid={testid}>
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd data-testid={item.testid}>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Empty({
   title,
   children,
@@ -224,6 +252,7 @@ export function CommandForm({
     <form
       ref={form}
       className={`form ${error ? 'has-error' : ''}`}
+      autoComplete="off"
       aria-describedby={error ? errorId : undefined}
       onInvalidCapture={(e) => {
         // Reveal fields tucked inside a collapsed section so their message can be seen.
@@ -268,7 +297,11 @@ export function CommandForm({
         </p>
       )}
       <div className="form-actions">
-        <button className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy || (!!confirm && !checked)}>
+        <button
+          className={`btn ${danger ? 'danger' : 'primary'}`}
+          disabled={busy || (!!confirm && !checked)}
+          aria-busy={busy || undefined}
+        >
           {busy ? 'Saving…' : submit}
         </button>
       </div>
@@ -357,15 +390,21 @@ export function CategoryFilter({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const narrow = useNarrow();
   if (cats.length < 2) return null;
-  if (cats.length > 8)
+  if (narrow || cats.length > 8)
     return (
-      <select aria-label="Filter by category" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All categories</option>
-        {cats.map((c) => (
-          <option key={c}>{c}</option>
-        ))}
-      </select>
+      <label className="field category-filter">
+        <span>Category</span>
+        <select aria-label="Filter by category" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">All categories</option>
+          {cats.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </label>
     );
   return (
     <Chips
@@ -390,14 +429,41 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
   small?: boolean;
 }) {
+  const move = (next: number, root: HTMLElement) => {
+    const i = (next + options.length) % options.length;
+    onChange(options[i].value);
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs[i]?.focus();
+  };
   return (
-    <div className={`tabs ${small ? 'small' : ''}`} role="tablist" aria-label={label}>
+    <div
+      className={`tabs ${small ? 'small' : ''}`}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={(e) => {
+        const i = options.findIndex((o) => o.value === value);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          move(i + 1, e.currentTarget);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          move(i - 1, e.currentTarget);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          move(0, e.currentTarget);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          move(options.length - 1, e.currentTarget);
+        }
+      }}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="tab"
           aria-selected={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
         >
           {o.label}
@@ -456,7 +522,7 @@ export function MoreOptions({ children, open }: { children: ReactNode; open?: bo
   return (
     <details className="more-options" open={open || undefined}>
       <summary>More options</summary>
-      <div className="form">{children}</div>
+      <div className="form more-options-fields">{children}</div>
     </details>
   );
 }

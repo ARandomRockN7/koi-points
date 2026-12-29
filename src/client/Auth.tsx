@@ -1,35 +1,50 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { api, ROLE_LABEL, type Role } from './api';
+import { useState, type FormEvent } from 'react';
+import { api } from './api';
 import { ThemeToggle, VersionBadge } from './Extras';
+import { withMotion } from './motion';
 import { Field } from './ui';
 
+type Entry = 'khoi' | 'observer';
+
+const ENTRY_COPY: Record<Entry, { title: string; blurb: string; signIn: string }> = {
+  khoi: {
+    title: 'I am Khoi',
+    blurb: 'Log today’s habits and see your points.',
+    signIn: 'Sign in as Khoi',
+  },
+  observer: {
+    title: 'I am Observer',
+    blurb: 'See Khoi’s progress. The family reviewer can approve points and rewards.',
+    signIn: 'Sign in as Observer',
+  },
+};
+
 export function AuthScreen({
-  info,
   onDone,
 }: {
-  info: { needsSetup: boolean; setupEnabled: boolean; storage: string };
+  info?: {
+    needsSetup: boolean;
+    setupEnabled: boolean;
+    storage: string;
+  };
   onDone: () => void;
 }) {
-  const invite = location.hash.startsWith('#invite=') ? decodeURIComponent(location.hash.slice(8)) : null;
-  const [inviteInfo, setInviteInfo] = useState<{ email: string; name: string; role: Role } | null>(null);
+  const invite = location.hash.startsWith('#invite=');
+  const [entry, setEntry] = useState<Entry | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ email: '', password: '', name: '', code: '' });
+  const [f, setF] = useState({ email: '', password: '' });
   const bind = (k: keyof typeof f) => ({
     value: f[k],
     onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
   });
 
-  useEffect(() => {
-    if (invite) api('auth/invite', { token: invite }).then(setInviteInfo, (e) => setError(e.message));
-  }, [invite]);
-
-  const submit = (path: string, body: object) => async (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      await api(path, body);
+      await api('auth/login', { entry, email: f.email, password: f.password });
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -43,7 +58,6 @@ export function AuthScreen({
       <section className="panel auth-card">
         <header className="auth-head">
           <h1>Khoi’s points</h1>
-          <p>Habits, progress and family rewards</p>
         </header>
         <div className="panel-body">
           {error && (
@@ -51,91 +65,58 @@ export function AuthScreen({
               {error}
             </p>
           )}
-          {invite ? (
-            inviteInfo ? (
-              <form
-                className="form"
-                onSubmit={submit('auth/accept', { token: invite, password: f.password })}
-              >
-                <h2>Welcome, {inviteInfo.name}</h2>
-                <p>
-                  You’ve been invited as <strong>{ROLE_LABEL[inviteInfo.role]}</strong> with{' '}
-                  {inviteInfo.email}.
-                </p>
-                <Field label="Choose a password" hint="At least 10 characters.">
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={10}
-                    required
-                    {...bind('password')}
-                  />
-                </Field>
-                <button className="btn primary" disabled={busy}>
-                  Create account
-                </button>
-              </form>
-            ) : (
-              error && (
-                <a
-                  className="btn"
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onDone();
-                  }}
-                >
-                  Go to sign in
-                </a>
-              )
-            )
-          ) : info.needsSetup ? (
-            info.setupEnabled ? (
-              <form className="form" onSubmit={submit('auth/setup', f)}>
-                <h2>Create the first family reviewer</h2>
-                <Field label="Setup code">
-                  <input type="password" autoComplete="off" required {...bind('code')} />
-                </Field>
-                <Field label="Your name">
-                  <input required maxLength={60} {...bind('name')} />
-                </Field>
-                <Field label="Email">
-                  <input type="email" autoComplete="username" required {...bind('email')} />
-                </Field>
-                <Field label="Password" hint="At least 10 characters.">
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={10}
-                    required
-                    {...bind('password')}
-                  />
-                </Field>
-                <button className="btn primary" disabled={busy}>
-                  Create reviewer account
-                </button>
-              </form>
-            ) : (
-              <p>
-                Setup isn’t enabled yet. Set KHOI_SETUP_CODE on the server to create the first reviewer
-                account.
-              </p>
-            )
+          {invite && (
+            <p className="muted">
+              Accounts are created by the family. Sign in with the email and password you were given.
+            </p>
+          )}
+          {!entry ? (
+            <div className="entry-pick auth-step" key="pick">
+              <h2>Who’s signing in?</h2>
+              <div className="entry-grid">
+                {(['khoi', 'observer'] as Entry[]).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`entry-card ${id}`}
+                    onClick={() =>
+                      withMotion(() => {
+                        setEntry(id);
+                        setError('');
+                      })
+                    }
+                  >
+                    <strong>{ENTRY_COPY[id].title}</strong>
+                    <span>{ENTRY_COPY[id].blurb}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
-            <form className="form" onSubmit={submit('auth/login', { email: f.email, password: f.password })}>
-              <h2>Sign in</h2>
+            <form className="form auth-step" key={entry} onSubmit={submit}>
+              <button
+                type="button"
+                className="btn small entry-back"
+                onClick={() =>
+                  withMotion(() => {
+                    setEntry(null);
+                    setError('');
+                  })
+                }
+              >
+                Back
+              </button>
+              <h2>{ENTRY_COPY[entry].signIn}</h2>
+              <p className="muted small">{ENTRY_COPY[entry].blurb}</p>
               <Field label="Email">
                 <input type="email" autoComplete="username" required {...bind('email')} />
               </Field>
               <Field label="Password">
                 <input type="password" autoComplete="current-password" required {...bind('password')} />
               </Field>
-              <button className="btn primary" disabled={busy}>
+              <button className="btn primary" disabled={busy} aria-busy={busy || undefined}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
-              <p className="muted small">
-                Accounts are by invitation. Ask a family reviewer for an invite link.
-              </p>
             </form>
           )}
         </div>
