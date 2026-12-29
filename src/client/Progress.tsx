@@ -115,44 +115,53 @@ export function Progress() {
           {picking && !r.meeting && (
             <div className="period-picker row" id="period-picker">
               {r.view === 'week' ? (
-                <input
-                  type="date"
-                  aria-label="Week of"
-                  value={r.week}
-                  onChange={(e) =>
-                    isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
-                  }
-                />
+                <label className="field">
+                  <span>Week of</span>
+                  <input
+                    type="date"
+                    aria-label="Week of"
+                    value={r.week}
+                    onChange={(e) =>
+                      isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
+                    }
+                  />
+                </label>
               ) : (
                 <>
                   {r.view === 'month' && (
-                    <select
-                      aria-label="Month"
-                      value={Number(r.month.slice(5))}
-                      onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
-                    >
-                      {MONTHS.map((m, i) => (
-                        <option key={m} value={i + 1}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                    <label className="field">
+                      <span>Month</span>
+                      <select
+                        aria-label="Month"
+                        value={Number(r.month.slice(5))}
+                        onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+                      >
+                        {MONTHS.map((m, i) => (
+                          <option key={m} value={i + 1}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   )}
-                  <input
-                    type="number"
-                    aria-label="Year"
-                    className="year-input"
-                    min={2000}
-                    max={2200}
-                    key={r.year}
-                    defaultValue={r.year}
-                    onBlur={(e) => {
-                      const y = Number(e.target.value);
-                      if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
-                        pick(`${y}${r.month.slice(4)}`);
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                  />
+                  <label className="field">
+                    <span>Year</span>
+                    <input
+                      type="number"
+                      aria-label="Year"
+                      className="year-input"
+                      min={2000}
+                      max={2200}
+                      key={r.year}
+                      defaultValue={r.year}
+                      onBlur={(e) => {
+                        const y = Number(e.target.value);
+                        if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
+                          pick(`${y}${r.month.slice(4)}`);
+                      }}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                    />
+                  </label>
                 </>
               )}
             </div>
