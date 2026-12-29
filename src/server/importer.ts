@@ -26,6 +26,10 @@ const hashOf = (entity: Entity, v: any) => {
     const { sourceCell: _s, updatedAt: _u, ...rest } = v;
     return sha256(stableJson(rest));
   }
+  if (v && typeof v === 'object' && (v.picture == null || v.picture === '')) {
+    const { picture: _p, ...rest } = v;
+    return sha256(stableJson(rest));
+  }
   return sha256(stableJson(v));
 };
 

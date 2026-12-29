@@ -14,6 +14,15 @@ export const PROOF_TYPES: Record<string, 'photo' | 'video'> = {
 
 export const MAX_PROOF_BYTES = 40 * 1024 * 1024;
 
+export const PICTURE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+export const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
+export const PICTURE_ID = /^pic-[a-f0-9]{20}$/;
+
+export function pictureType(contentType: string) {
+  if (!PICTURE_TYPES.has(contentType)) fail('Use a JPEG, PNG, or WebP picture.');
+  return contentType;
+}
+
 export interface StoredProof {
   contentType: string;
   bytes: Uint8Array;

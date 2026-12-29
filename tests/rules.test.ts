@@ -44,8 +44,14 @@ describe('habits', () => {
     );
 
     now = new Date('2026-12-06T20:00:00Z');
-    const id = run(w, 'habit.create', { name: 'Piano', points: 12, category: 'Music' }).id!;
+    const id = run(w, 'habit.create', {
+      name: 'Piano',
+      points: 12,
+      category: 'Music',
+      picture: 'art:piano',
+    }).id!;
     expect(id).toBe('G009');
+    expect(w.repo.habits().find((h) => h.id === id)?.picture).toBe('art:piano');
     for (const g of starters) mark(w, '2026-12-06', g, 'Done');
     expect(w.ledger().day('2026-12-06').earned).toBe(78);
     mark(w, '2026-12-06', id, 'Done');

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { pictureFor } from '../src/client/icons';
+import { ART_IDS, DEFAULT_PICTURE_COUNT, PICTURE_GROUPS } from '../src/shared/pictures';
 
 it('picks a local picture for each family habit and reward', () => {
   const cases: [string, string, string][] = [
@@ -24,4 +25,25 @@ it('picks a local picture for each family habit and reward', () => {
     expect(existsSync(`public/art/${file}.svg`)).toBe(true);
   }
   expect(existsSync('public/art/general.svg')).toBe(true);
+});
+
+it('ships a grouped local picture for every catalog choice', () => {
+  expect(DEFAULT_PICTURE_COUNT).toBeGreaterThanOrEqual(80);
+  expect(PICTURE_GROUPS.map((g) => g.id)).toEqual([
+    'food',
+    'treats',
+    'games',
+    'screen',
+    'outings',
+    'sports',
+    'school',
+    'chores',
+    'reading',
+    'music',
+    'rest',
+    'family',
+    'privileges',
+    'more',
+  ]);
+  for (const id of ART_IDS) expect(existsSync(`public/art/${id}.svg`)).toBe(true);
 });

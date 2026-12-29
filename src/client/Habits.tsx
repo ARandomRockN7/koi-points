@@ -3,6 +3,7 @@ import { addDays, formatDate } from '../domain/dates';
 import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
 import { CategoryIcon } from './icons';
+import { PictureField } from './PicturePicker';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
 
 const SUGGESTIONS = [
@@ -56,6 +57,7 @@ export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?
     habitType: habit?.type ?? 'Habit',
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
+    picture: habit?.picture ?? '',
   });
   const [draft, setDraft] = useState(false);
   const [loseBonus, setLoseBonus] = useState(false);
@@ -71,6 +73,7 @@ export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?
     habitType: v.habitType,
     definition: v.definition,
     notes: v.notes,
+    picture: v.picture || null,
   });
   return (
     <CommandForm
@@ -100,6 +103,12 @@ export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((x) => ({ ...x, picture }))}
+        name={v.name}
+        category={v.category}
+      />
       <Field label="What counts">
         <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
       </Field>
@@ -199,7 +208,7 @@ export function Habits() {
               {items.map((h) => (
                 <li key={h.id} className="lib-row">
                   <div className="person">
-                    <CategoryIcon category={h.category} name={h.name} />
+                    <CategoryIcon category={h.category} name={h.name} picture={h.picture} />
                     <div>
                       <strong>{h.name}</strong>
                       <p className="small">{h.definition}</p>
@@ -285,6 +294,7 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
     habitType: habit.type,
     definition: habit.definition,
     notes: habit.notes ?? '',
+    picture: habit.picture ?? '',
   });
   const earliest = habit.startDate! > today ? habit.startDate! : today;
   const r = useForm({
@@ -306,12 +316,18 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
         <CommandForm
           submit="Save details"
           onDone={onDone}
-          onSubmit={() => run('habit.update', { id: habit.id, ...d.v })}
+          onSubmit={() => run('habit.update', { id: habit.id, ...d.v, picture: d.v.picture || null })}
         >
           <Categories />
           <Field label="Name">
             <input required maxLength={120} {...d.bind('name')} />
           </Field>
+          <PictureField
+            value={d.v.picture}
+            onChange={(picture) => d.setV((x) => ({ ...x, picture }))}
+            name={d.v.name}
+            category={d.v.category}
+          />
           <Field label="What counts">
             <input maxLength={300} {...d.bind('definition')} />
           </Field>

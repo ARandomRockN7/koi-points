@@ -54,6 +54,7 @@ export interface Habit {
   draft: boolean;
   sortOrder: number;
   rates: HabitRate[];
+  picture: string | null;
 }
 
 export interface Checkin {
@@ -95,6 +96,7 @@ export interface Reward {
   cost: number;
   availability: Availability;
   notes: string | null;
+  picture: string | null;
 }
 
 export interface BonusTask {
@@ -107,6 +109,7 @@ export interface BonusTask {
   status: TaskStatus;
   approvedBy: string | null;
   notes: string | null;
+  picture: string | null;
 }
 
 export interface Purchase {
@@ -170,6 +173,7 @@ export interface FamilyGoal {
   detail: string;
   status: 'Open' | 'Done';
   createdBy: string;
+  picture: string | null;
 }
 
 export interface Project {
@@ -181,6 +185,7 @@ export interface Project {
   points: number;
   approvedBy: string | null;
   approvedDate: IsoDate | null;
+  picture: string | null;
 }
 
 export interface ProjectEvent {
@@ -200,6 +205,7 @@ export interface CoreTask {
   definition: string;
   startDate: IsoDate;
   endDate: IsoDate | null;
+  picture: string | null;
 }
 
 export interface CoreMark {

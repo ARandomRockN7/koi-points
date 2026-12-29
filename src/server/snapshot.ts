@@ -143,6 +143,7 @@ export function normalizeSnapshot(
       rates: pointsOk
         ? [{ effectiveDate: startDate ?? '1900-01-01', points: r.points, origin: 'import' }]
         : [],
+      picture: text(r.picture),
     };
   });
 
@@ -158,6 +159,7 @@ export function normalizeSnapshot(
       cost: r.cost,
       availability: r.availability,
       notes: text(r.notes),
+      picture: text(r.picture),
     };
   });
 
@@ -183,6 +185,7 @@ export function normalizeSnapshot(
       status: r.status,
       approvedBy: strayApprover ? null : approvedBy,
       notes: text(r.notes),
+      picture: text(r.picture),
     };
   });
 
