@@ -22,7 +22,7 @@ async function sha256(buf: ArrayBuffer) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function DataTools() {
+export function DataTools({ setup }: { setup?: boolean }) {
   const { profile, state, setState, notify, run, today, lastError, ledger, openDay } = useApp();
   const [qLimit, setQLimit] = useState(50);
   const base = `workspaces/${profile}`;
@@ -101,17 +101,51 @@ export function DataTools() {
   return (
     <Panel title="Data and backups">
       <div className="stack-sm">
-        {!initialized && handoff && (
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={() => attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))}
-          >
-            Load the starting data
-          </button>
+        {!initialized && (
+          <div className="row">
+            {handoff && (
+              <button
+                className="btn primary"
+                disabled={busy}
+                onClick={() =>
+                  attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))
+                }
+              >
+                Load the starting data
+              </button>
+            )}
+            <button
+              className={`btn ${handoff ? '' : 'primary'}`}
+              disabled={busy}
+              onClick={() =>
+                attempt(async () =>
+                  finish(
+                    await api(`${base}/start`, {}),
+                    profile === 'practice' ? 'Testing is ready.' : 'Live is ready.',
+                  ),
+                )
+              }
+            >
+              {profile === 'practice' ? 'Start Testing' : 'Start Live'}
+            </button>
+          </div>
+        )}
+        {setup && !initialized && (
+          <p className="small muted">
+            {profile === 'practice'
+              ? 'Testing stays separate from the live family record.'
+              : 'Live holds Khoi’s family record.'}
+          </p>
         )}
         {initialized && (
           <div className="row">
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => get('export', `export-${today}.json`, 'application/json')}
+            >
+              Export workspace
+            </button>
             <button
               className="btn"
               disabled={busy}
@@ -241,10 +275,10 @@ export function DataTools() {
           </details>
         )}
 
-        {profile === 'practice' && initialized && handoff && (
+        {profile === 'practice' && initialized && (
           <div>
             <button className="btn danger" onClick={() => setConfirm({ kind: 'reset' })}>
-              Reset practice workspace
+              Reset Testing workspace
             </button>
           </div>
         )}
@@ -268,15 +302,15 @@ export function DataTools() {
       )}
       {confirm && (
         <Modal
-          title={confirm.kind === 'reset' ? 'Reset practice workspace' : `Roll back ${confirm.name}`}
+          title={confirm.kind === 'reset' ? 'Reset Testing workspace' : `Roll back ${confirm.name}`}
           onClose={() => setConfirm(null)}
         >
           <CommandForm
             danger
-            submit={confirm.kind === 'reset' ? 'Reset practice' : 'Roll back'}
+            submit={confirm.kind === 'reset' ? 'Reset Testing' : 'Roll back'}
             confirm={
               confirm.kind === 'reset'
-                ? 'Replace all practice changes with the original sample data.'
+                ? 'Replace all Testing changes. Live data stays as it is.'
                 : 'Undo this import and every change made after it.'
             }
             onDone={() => setConfirm(null)}
@@ -286,7 +320,7 @@ export function DataTools() {
                   confirm.kind === 'reset'
                     ? await api(`${base}/reset`, { confirmed: true })
                     : await api(`${base}/import/rollback`, { id: confirm.id, confirmed: true });
-                finish(s, confirm.kind === 'reset' ? 'Practice workspace reset.' : 'Import rolled back.');
+                finish(s, confirm.kind === 'reset' ? 'Testing workspace reset.' : 'Import rolled back.');
                 return { message: 'ok' };
               } catch (e) {
                 lastError.current = (e as Error).message;

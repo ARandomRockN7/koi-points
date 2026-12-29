@@ -20,6 +20,7 @@ import {
   Panel,
   Presets,
   Tabs,
+  TITLE_FIELD,
   useApp,
   useForm,
   useSession,
@@ -35,17 +36,17 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
   if (setupOnly)
     return (
       <div className="stack">
-        <h1>Set up this workspace</h1>
+        <h1>Settings</h1>
         {isReviewer ? (
-          <DataTools />
+          <DataTools setup />
         ) : (
           <Empty title="Not set up yet">Ask a family reviewer to set up this workspace.</Empty>
         )}
-        <div>
-          <button className="btn ghost" onClick={onSignOut}>
+        <Panel title="Account">
+          <button className="btn" onClick={onSignOut}>
             Sign out
           </button>
-        </div>
+        </Panel>
       </div>
     );
   const flagged = state.data.purchases.filter((p) => {
@@ -57,11 +58,6 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
       <div className="page-head">
         <div>
           <h1>Review</h1>
-          <p className="muted">
-            {isReviewer
-              ? 'Approve requests and bonus tasks, and look after Khoi’s record.'
-              : 'See what’s waiting and manage your account.'}
-          </p>
         </div>
       </div>
       {isReviewer ? (
@@ -92,10 +88,16 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
           )}
           {section === 'settings' && (
             <div className="settings-stack">
+              <h1 className="settings-title">Settings</h1>
               <Settings />
               {ticktick && <TickTickPanel />}
               <DataTools />
               <Activity />
+              <Panel title="Account">
+                <button className="btn" onClick={onSignOut}>
+                  Sign out
+                </button>
+              </Panel>
             </div>
           )}
         </>
@@ -799,8 +801,8 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
       onDone={onDone}
       onSubmit={() => run('task.create', { ...v, points: num(v.points), picture: v.picture || null })}
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <PictureField
         value={v.picture}
@@ -843,7 +845,7 @@ function Settings() {
   const b = useForm({ points: String(perfectRateOn(state.data, today)), effectiveDate: start });
   const zones = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
   return (
-    <Panel title="Settings">
+    <Panel title="Household">
       <details>
         <summary>
           <span>Household time zone</span>

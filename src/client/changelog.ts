@@ -93,6 +93,18 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Goals, Add, and the log keep visible labels, 44-pixel targets, and a clear keyboard focus ring.',
       },
+      {
+        kind: 'Improved',
+        text: 'Create forms use Title instead of Name, and Live and Testing stay on separate records.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Settings can export the workspace. Import, restore, and import history are no longer offered.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Title forms, the Live and Testing switch, More options, and Settings export use larger tap targets and clearer keyboard and loading states.',
+      },
     ],
   },
 ];

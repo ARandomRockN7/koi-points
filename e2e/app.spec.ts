@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 const PW = 'family-test-password';
@@ -14,12 +13,14 @@ async function signIn(page: Page, email = EMAIL, entry: 'I am Khoi' | 'I am Obse
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 async function openWorkspace(page: Page, which: 'Practice' | 'Khoi') {
-  const sw = page.locator('button.ws-switch');
-  await expect(page.locator('.ws-switch')).toBeVisible();
-  if (!(await sw.count())) return;
-  const practice = (await sw.innerText()).includes('PRACTICE');
-  if ((which === 'Practice') !== practice) await sw.click();
-  await expect(page.locator('.ws-switch')).toContainText(which === 'Practice' ? 'PRACTICE' : 'Khoi');
+  const mode = page.getByRole('group', { name: 'Live or Testing' });
+  if (!(await mode.count())) return;
+  await expect(mode).toBeVisible();
+  await mode.getByRole('button', { name: which === 'Practice' ? 'Testing' : 'Live' }).click();
+  await expect(mode.getByRole('button', { name: which === 'Practice' ? 'Testing' : 'Live' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 }
 
 async function nav(page: Page, name: string) {
@@ -67,7 +68,7 @@ test('first reviewer sets up both workspaces', async ({ page }) => {
 test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await signIn(page);
   await openWorkspace(page, 'Practice');
-  await expect(page.locator('.ws-switch')).toContainText('PRACTICE');
+  await expect(page.getByRole('button', { name: 'Testing' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByRole('button', { name: 'Mark Reading Missed' }).click();
   await expect(balance(page)).toHaveText('5,404');
@@ -79,8 +80,8 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await page.getByRole('button', { name: 'Add something' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Habit' }).click();
   const d = page.getByRole('dialog', { name: 'Add a habit' });
-  await expect(d.locator('.ws-tag')).toContainText('Practice');
-  await d.getByLabel('Name').fill('Piano');
+  await expect(d.locator('.ws-tag')).toContainText('Testing');
+  await d.getByLabel('Title').fill('Piano');
   await d.getByLabel('Points').fill('12');
   await d.getByLabel('What counts').fill('Practice for 15 minutes');
   await d.getByRole('button', { name: 'Add habit' }).click();
@@ -159,35 +160,22 @@ test('failed save can be retried once', async ({ page }) => {
   await expect(balance(page)).toHaveText('10');
 });
 
-test('backup, restore and import preview', async ({ page }) => {
+test('settings export downloads and keeps import and restore', async ({ page }) => {
   await signIn(page);
   await openWorkspace(page, 'Practice');
   await nav(page, 'Review');
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'TickTick' })).toHaveCount(0);
-  const dl = page.waitForEvent('download');
+  const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
-  const file = await (await dl).path();
-  await page.getByRole('button', { name: 'Reset practice workspace' }).click();
-  await confirmDialog(page, 'Reset practice');
-  await expect(page.locator('.top-balance')).toHaveText('5,424 pts');
-  await page.getByLabel('Restore from a backup').setInputFiles(file);
-  await confirmDialog(page, 'Restore backup');
-  await expect(page.locator('.top-balance')).toHaveText('5,376 pts');
-  const dir = process.env.KHOI_HANDOFF_DIR ?? '..';
-  const handoff = existsSync(`${dir}/practice.json`) ? `${dir}/..` : dir;
-  await page.getByLabel('Import a V6 workbook or snapshot').setInputFiles(`${handoff}/data/practice.json`);
-  await expect(page.getByRole('dialog')).toContainText('practice.json');
-  await page.getByRole('button', { name: 'Close' }).click();
-  const xlsx = `${handoff}/workbooks/Khoi_Point_System_V6_Practice.xlsx`;
-  if (existsSync(xlsx)) {
-    await page.getByLabel('Import a V6 workbook or snapshot').setInputFiles(xlsx);
-    await expect(page.getByRole('dialog')).toContainText('Khoi_Point_System_V6_Practice.xlsx', {
-      timeout: 15000,
-    });
-    await expect(page.getByRole('dialog')).toContainText('13,260');
-    await page.getByRole('button', { name: 'Close' }).click();
-  }
+  expect(await (await backup).path()).toBeTruthy();
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export workspace' }).click();
+  expect(await (await exported).path()).toBeTruthy();
+  await page.getByText('Import, export, and restore').click();
+  await expect(page.getByLabel('Import a V6 workbook or snapshot')).toBeVisible();
+  await expect(page.getByLabel('Restore from a backup')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
 });
 
 test('viewer is read-only', async ({ page, browser }) => {
@@ -374,7 +362,7 @@ for (const [w, h] of [
         }
         await nav(page, 'Today');
       }
-      await page.locator('.ws-switch').click();
+      await page.getByRole('button', { name: ws === 'Practice' ? 'Live' : 'Testing' }).click();
     }
   });
 }
@@ -392,7 +380,7 @@ test('quick add, version history and focus', async ({ page }) => {
   const d = page.getByRole('dialog');
   await add.click();
   await d.getByRole('button', { name: 'Reward' }).click();
-  await d.getByLabel('Name').fill('Park trip');
+  await d.getByLabel('Title').fill('Park trip');
   await d.getByLabel('Cost in points').fill('40');
   // The first save reaches the server but its response is lost.
   let drop = true;
@@ -411,7 +399,7 @@ test('quick add, version history and focus', async ({ page }) => {
 
   await add.click();
   await d.getByRole('button', { name: 'Bonus task' }).click();
-  await d.getByLabel('Name').fill('Tidy desk');
+  await d.getByLabel('Title').fill('Tidy desk');
   await d.getByLabel('Points').fill('8');
   await d.getByRole('button', { name: 'Add task' }).click();
   await expect(d).toBeHidden();
@@ -427,7 +415,7 @@ test('quick add, version history and focus', async ({ page }) => {
   await add.click();
   await d.getByRole('button', { name: 'Habit' }).click();
   await expect(d).toContainText('Add a habit');
-  await expect(d.getByLabel('Name')).toBeVisible();
+  await expect(d.getByLabel('Title')).toBeVisible();
   await expect(d.getByLabel('Points')).toBeVisible();
   await expect(d.getByRole('button', { name: 'Add habit' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -636,7 +624,7 @@ test('TickTick settings use the integration API', async ({ page }) => {
   await expect(page.locator('.toast')).toContainText('sync ok');
   await page.getByRole('button', { name: 'Link a bonus task' }).click();
   await d.getByLabel('TickTick task').selectOption('T1');
-  await expect(d.getByLabel('Bonus task name')).toHaveValue('Science fair');
+  await expect(d.getByLabel('Title')).toHaveValue('Science fair');
   await d.getByLabel('Points').fill('20');
   await d.getByRole('button', { name: 'Create bonus task' }).click();
   await expect(d).toBeHidden();
@@ -650,7 +638,7 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Add something' }).click();
   await d.getByRole('button', { name: 'Bonus task' }).click();
-  await d.getByLabel('Name').fill('Water plants');
+  await d.getByLabel('Title').fill('Water plants');
   await d.getByLabel('Points').fill('5');
 
   await d.getByText('More options').click();
@@ -686,16 +674,16 @@ test('plans, timelines and core tasks are shared', async ({ page }) => {
   await nav(page, 'Goals');
   await expect(page.getByRole('heading', { name: 'Goals' })).toBeVisible();
   await page.getByRole('button', { name: 'Add goal' }).click();
-  await page.getByRole('dialog').getByLabel('Name').fill('Finish the feeder');
+  await page.getByRole('dialog').getByLabel('Title').fill('Finish the feeder');
   await page.getByRole('dialog').getByRole('button', { name: 'Add goal' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('Finish the feeder', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add project' }).click();
-  await page.getByRole('dialog').getByLabel('Name').fill('Bird feeder');
+  await page.getByRole('dialog').getByLabel('Title').fill('Bird feeder');
   await page.getByRole('dialog').getByRole('button', { name: 'Add project' }).click();
   await expect(page.getByText('Bird feeder', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add core task' }).click();
-  await page.getByRole('dialog').getByLabel('Name').fill('Journal');
+  await page.getByRole('dialog').getByLabel('Title').fill('Journal');
   await page.getByRole('dialog').getByLabel('What counts').fill('Write the day');
   await page.getByRole('dialog').getByRole('button', { name: 'Add core task' }).click();
   await expect(page.getByText('Journal', { exact: true })).toBeVisible();

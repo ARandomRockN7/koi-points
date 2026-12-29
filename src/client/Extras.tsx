@@ -58,13 +58,12 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
         createPortal(
           <Modal title="What would you like to do?" onClose={() => setOpen(false)}>
             <div className="choice-list">
-              {(isReviewer ? REVIEWER : LEARNER).map(([k, icon, name, hint]) => (
+              {(isReviewer ? REVIEWER : LEARNER).map(([k, icon, name]) => (
                 <button
                   key={k}
                   type="button"
                   className="choice-tile"
                   aria-label={name}
-                  aria-describedby={`quick-${k}`}
                   onClick={() => {
                     setOpen(false);
                     onPick(k);
@@ -75,7 +74,6 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
                   </span>
                   <span>
                     <strong>{name}</strong>
-                    <small id={`quick-${k}`}>{hint}</small>
                   </span>
                 </button>
               ))}

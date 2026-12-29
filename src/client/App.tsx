@@ -142,9 +142,10 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       user={user}
       profile={profile}
       ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-      onSwitch={() => {
+      onSwitch={(next) => {
         if (learner) return;
-        choose(profile === 'personal' ? 'practice' : 'personal');
+        sessionStorage.setItem('khoi:focus-mode', '1');
+        choose(next);
       }}
       onSignOut={signOut}
     />
@@ -188,7 +189,7 @@ function Workspace({
   user: User;
   profile: Profile;
   ticktick: boolean;
-  onSwitch: () => void;
+  onSwitch: (next: Profile) => void;
   onSignOut: () => void;
 }) {
   const [state, setStateRaw] = useState<AppState | null>(null);
@@ -264,6 +265,12 @@ function Workspace({
     const opening = state.data.settings.openingDate;
     setDateRaw(opening && opening <= state.today ? opening : state.today);
   }, [state, profile]);
+  useEffect(() => {
+    if (!state) return;
+    if (sessionStorage.getItem('khoi:focus-mode') !== '1') return;
+    sessionStorage.removeItem('khoi:focus-mode');
+    document.querySelector<HTMLButtonElement>('.ws-mode button[aria-pressed="true"]')?.focus();
+  }, [profile, state]);
   useEffect(() => {
     load();
     const onHash = () => setView(readView());
@@ -577,18 +584,38 @@ function Workspace({
         <div className="topbar-inner">
           <span className="brand">Khoi’s points</span>
           {user.role === 'learner' ? (
-            <span className="ws-switch personal">Khoi</span>
+            <span className="ws-switch personal">Live</span>
           ) : (
-            <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
-              {profile === 'practice' ? (
-                <>
-                  PRACTICE<span className="ws-extra"> · sample data</span>
-                </>
-              ) : (
-                'Khoi'
-              )}
-              <span className="sr-only">, switch to {profile === 'practice' ? 'Khoi' : 'practice'}</span>
-            </button>
+            <div
+              className={`ws-mode ${profile}`}
+              role="group"
+              aria-label="Live or Testing"
+              onKeyDown={(e) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                const next = e.key === 'ArrowLeft' || e.key === 'Home' ? 'personal' : 'practice';
+                if (next !== profile) onSwitch(next);
+              }}
+            >
+              <button
+                type="button"
+                className={profile === 'personal' ? 'on' : ''}
+                aria-pressed={profile === 'personal'}
+                onClick={() => onSwitch('personal')}
+              >
+                {profile === 'personal' && <span aria-hidden="true">✓ </span>}
+                Live
+              </button>
+              <button
+                type="button"
+                className={profile === 'practice' ? 'on' : ''}
+                aria-pressed={profile === 'practice'}
+                onClick={() => onSwitch('practice')}
+              >
+                {profile === 'practice' && <span aria-hidden="true">✓ </span>}
+                Testing
+              </button>
+            </div>
           )}
           {initialized && (
             <button
@@ -737,7 +764,7 @@ function Workspace({
         </Modal>
       )}
       {adding && (
-        <Modal title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
+        <Modal wide title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
           {adding === 'habit' ? (
             <HabitForm short onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
@@ -774,9 +801,6 @@ function Workspace({
                 <Icon name={n.icon} />
                 <span>
                   <strong>{n.label}</strong>
-                  <small>
-                    {n.view === 'family' && isReviewer ? 'Requests, bonus tasks, and settings' : n.blurb}
-                  </small>
                 </span>
                 {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
                 <Icon name="right" size={16} />
@@ -812,10 +836,10 @@ function Workspace({
               <button
                 onClick={() => {
                   setSheet(null);
-                  onSwitch();
+                  onSwitch(profile === 'practice' ? 'personal' : 'practice');
                 }}
               >
-                {profile === 'practice' ? 'Open Khoi’s record' : 'Open practice sample'}
+                {profile === 'practice' ? 'Open Live' : 'Open Testing'}
               </button>
             )}
             <button onClick={onSignOut}>Sign out</button>

@@ -4,7 +4,19 @@ import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
 import { CategoryIcon } from './icons';
 import { PictureField } from './PicturePicker';
-import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
+import {
+  CommandForm,
+  Empty,
+  Field,
+  Modal,
+  MoreOptions,
+  num,
+  Panel,
+  Presets,
+  TITLE_FIELD,
+  useApp,
+  useForm,
+} from './ui';
 
 const SUGGESTIONS = [
   { name: 'Reading', category: 'Reading', definition: 'Read for 20 focused minutes' },
@@ -100,8 +112,8 @@ export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?
           ))}
         </div>
       )}
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <PictureField
         value={v.picture}
@@ -271,6 +283,7 @@ export function Habits() {
       })}
       {current && (
         <Modal
+          wide
           title={current.draft ? 'Finish draft' : `Edit ${current.name}`}
           onClose={() => setEditing(null)}
         >
@@ -319,8 +332,8 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
           onSubmit={() => run('habit.update', { id: habit.id, ...d.v, picture: d.v.picture || null })}
         >
           <Categories />
-          <Field label="Name">
-            <input required maxLength={120} {...d.bind('name')} />
+          <Field label="Title">
+            <input required maxLength={120} {...TITLE_FIELD} {...d.bind('name')} />
           </Field>
           <PictureField
             value={d.v.picture}

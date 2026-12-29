@@ -839,7 +839,7 @@ export class Workspace {
           cancelledDate: null,
         };
         this.repo.putPurchase(p);
-        const message = `Requested ${r.name} for ${fmt(r.cost)} points. Nothing is spent until it is approved.`;
+        const message = `Requested ${r.name} for ${fmt(r.cost)} points.`;
         this.log(cmd, actor, 'purchase', id, message, { delta: 0, detail: { quotedPoints: r.cost } });
         return { message, id, delta: 0 };
       }
@@ -1207,6 +1207,41 @@ export class Workspace {
       exportedAt: this.now(),
       checksum: sha256(stableJson(body)),
       body,
+    };
+  }
+
+  /** Reviewer download of the workspace records, separate from the restore backup format. */
+  exportRecords() {
+    const data = this.repo.load();
+    const ledger = this.ledger();
+    const wallet = ledger.wallet;
+    return {
+      format: 'khoi-points-export',
+      workspace: this.profile === 'practice' ? 'testing' : 'live',
+      exportedAt: this.now(),
+      today: this.today(),
+      settings: data.settings,
+      points: {
+        available: wallet.available,
+        earned: wallet.earned,
+        spent: wallet.spent,
+        usable: wallet.usable,
+        heldPoints: wallet.heldPoints,
+      },
+      habits: data.habits,
+      checkins: data.checkins,
+      days: data.days,
+      perfectRates: data.perfectRates,
+      rewards: data.rewards,
+      bonusTasks: data.bonusTasks,
+      purchases: data.purchases,
+      adjustments: data.adjustments,
+      goals: data.goals,
+      projects: data.projects,
+      projectEvents: data.projectEvents,
+      coreTasks: data.coreTasks,
+      coreMarks: data.coreMarks,
+      logs: this.repo.actions(5000),
     };
   }
 

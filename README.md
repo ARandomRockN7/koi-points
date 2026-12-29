@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4310. Choose **I am Observer** or **I am Khoi**, then sign in with email and password. Accounts are created by the owner. Then choose **Set up Family** or **Set up Practice**.
+Open http://127.0.0.1:4310. Choose **I am Observer** or **I am Khoi**, then sign in with email and password. Accounts are created by the owner. Then start Live or Testing.
 
 Local data is stored in `local-data/pg`. Set `KHOI_DATA_DIR` to keep it somewhere else.
 
@@ -30,7 +30,7 @@ By default the app looks in its parent folder, so placing this project at `Khoi/
 KHOI_HANDOFF_DIR=/path/to/Khoi npm start
 ```
 
-The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into private storage. You can also import a snapshot or a V6 `.xlsx` workbook from **Family → Settings → Data and backups**.
+The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into private storage. Reviewers can export the workspace from **Review → Settings → Data**.
 
 ## Accounts and roles
 
@@ -46,14 +46,14 @@ The server checks every action, and Postgres row-level security enforces the sam
 
 ## Everyday use
 
-- Switch between the Family and Practice workspaces with the label in the top bar. Practice is marked in gold.
+- Switch between Live and Testing with the control in the top bar. Testing data stays separate from the live family record.
 - On **Today**, tap the round check to mark a habit done. Tap the habit’s name to clear a mark, add a note or see its progress.
 - **Progress** has week, month and year views, with compact charts for points and habit completion. It also shows current streak, best streak, completion rate, and a simple habit history. Weeks run Monday through Sunday.
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.
 - The version number opens the notes for version 1.00.
-- Download a backup from **Family → Settings → Data and backups**. Restore it in the same place; a preview appears before anything changes.
+- Export the workspace from **Review → Settings → Data**.
 - CSV exports put an apostrophe before text that a spreadsheet could run as a formula, such as a note starting with `=`. Text that already starts with apostrophes before such a character gets one more, so removing a single leading apostrophe from those cells restores the original text. Numbers are exported unchanged.
 
 ## Connect hosted Supabase

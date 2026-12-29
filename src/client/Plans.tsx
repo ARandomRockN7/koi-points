@@ -5,7 +5,7 @@ import type { Project, ProjectEvent } from '../domain/types';
 import { api } from './api';
 import { CategoryIcon } from './icons';
 import { PictureField } from './PicturePicker';
-import { CommandForm, Empty, Field, Modal, Panel, useApp, useForm } from './ui';
+import { CommandForm, Empty, Field, Modal, Panel, TITLE_FIELD, useApp, useForm } from './ui';
 
 export function Plans() {
   const { canMark, isReviewer, state, today } = useApp();
@@ -335,8 +335,8 @@ export function GoalForm({ onDone }: { onDone: () => void }) {
       onDone={onDone}
       onSubmit={() => run('goal.save', { ...v, picture: v.picture || null })}
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <PictureField
         value={v.picture}
@@ -366,8 +366,8 @@ export function ProjectForm({ onDone }: { onDone: () => void }) {
         })
       }
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <PictureField
         value={v.picture}
@@ -403,8 +403,8 @@ export function CoreForm({ today, onDone }: { today: string; onDone: () => void 
         })
       }
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <PictureField
         value={v.picture}

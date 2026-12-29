@@ -252,6 +252,29 @@ describe('accounts and roles', () => {
     expect(csv).toContain('"\'=SUM(1), ""quoted"" <b>"');
   });
 
+  it('exports workspace records and keeps testing writes off the live record', async () => {
+    expect((await khoi.call('workspaces/personal/export')).status).toBe(403);
+    const liveBefore = (await reviewer.call('workspaces/personal/export')).data;
+    expect(liveBefore.format).toBe('khoi-points-export');
+    expect(liveBefore.workspace).toBe('live');
+    expect(Array.isArray(liveBefore.habits)).toBe(true);
+    expect(liveBefore.points).toHaveProperty('available');
+    const testingBefore = (await reviewer.ledger('practice')).data.habits.length;
+    const created = await reviewer.cmd('practice', 'habit.create', {
+      name: 'Testing only habit',
+      points: 5,
+      startDate: '2026-12-05',
+    });
+    expect(created.status).toBe(200);
+    expect((await reviewer.ledger('practice')).data.habits.length).toBe(testingBefore + 1);
+    const liveAfter = (await reviewer.call('workspaces/personal/export')).data;
+    expect(liveAfter.habits.some((h: { name: string }) => h.name === 'Testing only habit')).toBe(false);
+    expect(liveAfter.habits.length).toBe(liveBefore.habits.length);
+    const testingExport = (await reviewer.call('workspaces/practice/export')).data;
+    expect(testingExport.workspace).toBe('testing');
+    expect(testingExport.habits.some((h: { name: string }) => h.name === 'Testing only habit')).toBe(true);
+  });
+
   it('hardens sessions, input and direct reads', async () => {
     const odd = await api(
       new Request('http://localhost/api/auth/session', { headers: { cookie: 'x=%E0%A4%A' } }),
