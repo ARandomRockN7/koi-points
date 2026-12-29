@@ -73,6 +73,10 @@ export const CHANGELOG: Release[] = [
         kind: 'New',
         text: 'Progress shows a simple habit history. Weeks run Monday through Sunday.',
       },
+      {
+        kind: 'Improved',
+        text: 'Progress charts and stats have visible labels, larger tap targets, keyboard controls, and clearer contrast.',
+      },
     ],
   },
 ];

@@ -40,8 +40,8 @@
   --track: #dfe7ec;
   --done-bg: #f6fcfa;
   --missed-bg: #fdf9f6;
-  --cell-line: #8a9aad;
-  --cell-ink: #6b7a8f;
+  --cell-line: #65788c;
+  --cell-ink: #52617a;
   --stripe-a: #eef1f4;
   --stripe-b: #f8f9fa;
   --future-bg: #eef3fb;
@@ -344,7 +344,8 @@ details > summary {
   font-size: 0.875rem;
 }
 .btn.icon {
-  width: 40px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   font-size: 1.3rem;
   line-height: 1;
@@ -445,7 +446,7 @@ input[type='checkbox'] {
   font-weight: 600;
   color: var(--heading-2);
   cursor: pointer;
-  min-height: 38px;
+  min-height: 44px;
   white-space: nowrap;
 }
 .tabs button:focus-visible {
@@ -453,7 +454,7 @@ input[type='checkbox'] {
 }
 .tabs.small button {
   padding: 4px 10px;
-  min-height: 34px;
+  min-height: 44px;
 }
 .tabs button[aria-selected='true'] {
   background: var(--tab-on);
@@ -2038,7 +2039,7 @@ button,
 }
 .filter-chip {
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -2802,6 +2803,26 @@ button,
 .trend-col.sel .trend-bar {
   background: var(--teal-hover);
 }
+.trend-col:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.trend-col.sel .trend-bar {
+  box-shadow: 0 0 0 2px var(--heading);
+}
+.trend-col.empty .trend-bar {
+  height: 3px !important;
+  background: var(--line);
+  border-radius: 0;
+}
+.trend-pick {
+  margin-top: 8px;
+}
+.trend-pick select {
+  min-height: 44px;
+  width: 100%;
+}
 .trend-col.neg:hover .trend-bar,
 .trend-col.neg.sel .trend-bar {
   background: var(--miss);
@@ -2877,7 +2898,7 @@ button,
 }
 .habit-history-days {
   display: grid;
-  grid-template-columns: repeat(7, 18px);
+  grid-template-columns: repeat(7, 24px);
   gap: 3px;
   margin-top: 8px;
   justify-content: start;
@@ -2885,7 +2906,7 @@ button,
 .habit-history-heads {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(7, 18px);
+  grid-template-columns: repeat(7, 24px);
   gap: 3px;
   color: var(--muted);
   font-size: 0.65rem;
@@ -2893,17 +2914,22 @@ button,
   text-align: center;
 }
 .habit-history-days .cell {
-  width: 18px;
-  height: 18px;
-  font-size: 0.65rem;
+  width: 24px;
+  height: 24px;
+  font-size: 0.7rem;
 }
 .habit-history-days.week .cell {
-  width: 22px;
-  height: 22px;
+  width: 44px;
+  height: 44px;
+  font-size: 0.9rem;
 }
 .habit-history-days.week,
 .habit-history-days.week .habit-history-heads {
-  grid-template-columns: repeat(7, 22px);
+  grid-template-columns: repeat(7, minmax(0, 44px));
+}
+.habit-history-days .cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 .habit-history-months {
   display: grid;
@@ -2916,13 +2942,14 @@ button,
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 22px;
+  min-height: 24px;
   border-radius: 6px;
   background: var(--card);
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.7rem;
   font-weight: 700;
+  padding: 2px;
 }
 .habit-month.full {
   background: var(--teal);
@@ -2938,6 +2965,8 @@ button,
   .habit-history {
     grid-template-columns: 1fr 1fr;
   }
+}
+@media (min-width: 981px) {
   .habit-history-months {
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -3037,6 +3066,7 @@ button,
   text-underline-offset: 3px;
   cursor: pointer;
   overflow-wrap: anywhere;
+  min-height: 44px;
 }
 .habit-link:hover {
   text-decoration-color: var(--teal);

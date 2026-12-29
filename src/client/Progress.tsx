@@ -123,44 +123,53 @@ export function Progress() {
           {picking && !r.meeting && (
             <div className="period-picker row" id="period-picker">
               {r.view === 'week' ? (
-                <input
-                  type="date"
-                  aria-label="Week of"
-                  value={r.week}
-                  onChange={(e) =>
-                    isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
-                  }
-                />
+                <label className="field">
+                  <span>Week of</span>
+                  <input
+                    type="date"
+                    aria-label="Week of"
+                    value={r.week}
+                    onChange={(e) =>
+                      isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
+                    }
+                  />
+                </label>
               ) : (
                 <>
                   {r.view === 'month' && (
-                    <select
-                      aria-label="Month"
-                      value={Number(r.month.slice(5))}
-                      onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
-                    >
-                      {MONTHS.map((m, i) => (
-                        <option key={m} value={i + 1}>
-                          {m}
-                        </option>
-                      ))}
-                    </select>
+                    <label className="field">
+                      <span>Month</span>
+                      <select
+                        aria-label="Month"
+                        value={Number(r.month.slice(5))}
+                        onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+                      >
+                        {MONTHS.map((m, i) => (
+                          <option key={m} value={i + 1}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   )}
-                  <input
-                    type="number"
-                    aria-label="Year"
-                    className="year-input"
-                    min={2000}
-                    max={2200}
-                    key={r.year}
-                    defaultValue={r.year}
-                    onBlur={(e) => {
-                      const y = Number(e.target.value);
-                      if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
-                        pick(`${y}${r.month.slice(4)}`);
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-                  />
+                  <label className="field">
+                    <span>Year</span>
+                    <input
+                      type="number"
+                      aria-label="Year"
+                      className="year-input"
+                      min={2000}
+                      max={2200}
+                      key={r.year}
+                      defaultValue={r.year}
+                      onBlur={(e) => {
+                        const y = Number(e.target.value);
+                        if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
+                          pick(`${y}${r.month.slice(4)}`);
+                      }}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                    />
+                  </label>
                 </>
               )}
             </div>
@@ -279,6 +288,15 @@ function TrendChart({
     points.find((p) => p.kind !== 'future') ??
     points[0];
   const sel = points.find((p) => p.key === picked) ?? fallback;
+  const selectedIndex = Math.max(
+    0,
+    points.findIndex((p) => p.key === sel?.key),
+  );
+  const pickIndex = (next: number, root: HTMLElement) => {
+    const i = Math.min(points.length - 1, Math.max(0, next));
+    setPicked(points[i].key);
+    root.querySelectorAll<HTMLButtonElement>('.trend-col')[i]?.focus();
+  };
   const showTick = (i: number) => {
     if (points.length <= 12) return true;
     if (!narrow) return i === 0 || i === points.length - 1 || ((i + 1) % 5 === 0 && i < points.length - 2);
@@ -306,7 +324,26 @@ function TrendChart({
           <span>{series === 'completion' ? '50%' : fmt(tick / 2)}</span>
           <span>0</span>
         </div>
-        <div className="trend-bars">
+        <div
+          className="trend-bars"
+          role="group"
+          aria-label={`${title} bars`}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              pickIndex(selectedIndex + 1, e.currentTarget);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              pickIndex(selectedIndex - 1, e.currentTarget);
+            } else if (e.key === 'Home') {
+              e.preventDefault();
+              pickIndex(0, e.currentTarget);
+            } else if (e.key === 'End') {
+              e.preventDefault();
+              pickIndex(points.length - 1, e.currentTarget);
+            }
+          }}
+        >
           {points.map((p, i) => {
             const raw = series === 'points' ? p.points : p.completion;
             const missing =
@@ -319,9 +356,10 @@ function TrendChart({
               <button
                 key={p.key}
                 type="button"
-                className={`trend-col ${p.kind} ${sel?.key === p.key ? 'sel' : ''} ${raw !== null && raw < 0 ? 'neg' : ''}`}
+                className={`trend-col ${p.kind} ${sel?.key === p.key ? 'sel' : ''} ${raw !== null && raw < 0 ? 'neg' : ''} ${missing ? 'empty' : ''}`}
                 aria-pressed={sel?.key === p.key}
                 aria-label={trendReadout(p, series, grain)}
+                tabIndex={i === selectedIndex ? 0 : -1}
                 onClick={() => setPicked(p.key)}
               >
                 <span className="trend-bar" style={{ height: `${height}%` }} />
@@ -337,6 +375,20 @@ function TrendChart({
           ))}
         </div>
       </figure>
+      <label className="field trend-pick">
+        <span>{grain === 'month' ? 'Month' : 'Day'}</span>
+        <select
+          aria-label={`${title} ${grain === 'month' ? 'month' : 'day'}`}
+          value={sel?.key ?? ''}
+          onChange={(e) => setPicked(e.target.value)}
+        >
+          {points.map((p) => (
+            <option key={p.key} value={p.key}>
+              {trendReadout(p, series, grain)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
@@ -415,7 +467,10 @@ function HabitHistory({ from, to, grain }: { from: string; to: string; grain: 'd
                           title={label}
                           aria-label={label}
                         >
-                          {MONTHS[Number(m.month.slice(5)) - 1].slice(0, 1)}
+                          <span aria-hidden>
+                            {MONTHS[Number(m.month.slice(5)) - 1].slice(0, 1)}
+                            {m.completion === null ? ' —' : m.completion === 1 ? ' ✓' : ' ~'}
+                          </span>
                         </span>
                       );
                     })}
@@ -423,7 +478,31 @@ function HabitHistory({ from, to, grain }: { from: string; to: string; grain: 'd
                 ) : (
                   <div
                     className={`habit-history-days ${days.length > 7 ? 'month' : 'week'}`}
+                    role="group"
                     aria-label={`${h.name} history`}
+                    onKeyDown={(e) => {
+                      const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+                      if (!keys.includes(e.key)) return;
+                      const cells = [
+                        ...e.currentTarget.querySelectorAll<HTMLElement>('button.cell, span.cell'),
+                      ];
+                      const i = cells.indexOf(document.activeElement as HTMLElement);
+                      if (i < 0) return;
+                      e.preventDefault();
+                      const next =
+                        e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? cells.length - 1
+                            : e.key === 'ArrowRight'
+                              ? i + 1
+                              : e.key === 'ArrowLeft'
+                                ? i - 1
+                                : e.key === 'ArrowDown'
+                                  ? i + 7
+                                  : i - 7;
+                      cells[Math.min(cells.length - 1, Math.max(0, next))]?.focus();
+                    }}
                   >
                     <div className="habit-history-heads" aria-hidden>
                       {WEEK_FROM_MONDAY.map((w) => (
@@ -439,6 +518,7 @@ function HabitHistory({ from, to, grain }: { from: string; to: string; grain: 'd
                           className={`cell ${d.state}`}
                           aria-label={`${h.name}, ${formatDate(d.date)}: ${CELL[d.state].label}`}
                           role="img"
+                          tabIndex={-1}
                         />
                       ) : (
                         <button
@@ -447,7 +527,7 @@ function HabitHistory({ from, to, grain }: { from: string; to: string; grain: 'd
                           aria-label={`${h.name}, ${formatDate(d.date)}: ${CELL[d.state].label}`}
                           onClick={() => setCell({ date: d.date, habitId: h.id })}
                         >
-                          {days.length <= 7 ? CELL[d.state].sym : ''}
+                          {CELL[d.state].sym}
                         </button>
                       ),
                     )}
