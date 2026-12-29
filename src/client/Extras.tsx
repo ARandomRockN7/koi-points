@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { fmt } from '../domain/scoring';
 import { CategoryIcon, Icon, type IconName } from './icons';
@@ -302,18 +302,43 @@ export function ThemeChoice() {
 
 export function PaletteChoice() {
   const current = useTheme().split(':')[2] as Palette;
+  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const choose = (index: number) => {
+    const next = (index + PALETTES.length) % PALETTES.length;
+    setPalette(PALETTES[next].id);
+    buttons.current[next]?.focus();
+  };
   return (
     <fieldset className="palette-choice">
       <legend>Color palette</legend>
       <div className="palette-grid" role="radiogroup" aria-label="Color palette">
-        {PALETTES.map((p) => (
+        {PALETTES.map((p, index) => (
           <button
             key={p.id}
+            ref={(el) => {
+              buttons.current[index] = el;
+            }}
             type="button"
             role="radio"
             aria-checked={current === p.id}
+            tabIndex={current === p.id ? 0 : -1}
             className="palette-swatch"
             onClick={() => setPalette(p.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                choose(index + 1);
+              } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                choose(index - 1);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                choose(0);
+              } else if (e.key === 'End') {
+                e.preventDefault();
+                choose(PALETTES.length - 1);
+              }
+            }}
           >
             <span className="palette-dots" aria-hidden>
               <span className="palette-dot" style={{ background: p.brand }} />

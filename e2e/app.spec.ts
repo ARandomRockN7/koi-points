@@ -474,6 +474,14 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Your account' }).click();
   await expect(page.getByRole('radio', { name: 'Classic' })).toHaveAttribute('aria-checked', 'true');
+  const classicSwatch = page.getByRole('radio', { name: 'Classic' });
+  const swatchBox = await classicSwatch.boundingBox();
+  expect(swatchBox?.width).toBeGreaterThanOrEqual(44);
+  expect(swatchBox?.height).toBeGreaterThanOrEqual(44);
+  await classicSwatch.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Pond' })).toHaveAttribute('aria-checked', 'true');
+  await expect(html).toHaveAttribute('data-palette', 'pond');
   await page.getByRole('radio', { name: 'Honey' }).click();
   await expect(html).toHaveAttribute('data-palette', 'honey');
   await page.reload();
