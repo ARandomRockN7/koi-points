@@ -3895,10 +3895,13 @@ button:active,
   body:has(.quick-add) .main * {
     scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 84px);
   }
-  body:has(.quick-add) .habit {
-    padding-right: 72px;
-  }
-  body:has(.quick-add) .reward {
+  body:has(.quick-add) .habit,
+  body:has(.quick-add) .reward,
+  body:has(.quick-add) .wallet,
+  body:has(.quick-add) .featured,
+  body:has(.quick-add) .day-summary,
+  body:has(.quick-add) .log-day,
+  body:has(.quick-add) .empty {
     padding-right: 72px;
   }
   body:has(.quick-add) .main {

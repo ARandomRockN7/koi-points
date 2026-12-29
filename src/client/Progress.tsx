@@ -34,6 +34,7 @@ export function Progress() {
   const { review, setReview, today, ledger, state } = useApp();
   const opening = state.data.settings.openingDate;
   const trackingStarted = !opening || today >= opening;
+  const hasAdjustments = (state.data.adjustments ?? []).some((a) => a.date <= today);
   const r = resolveReview(review, today);
   const [picking, setPicking] = useState(false);
   const step = (n: number) =>
@@ -56,7 +57,7 @@ export function Progress() {
         <h1>Progress</h1>
       </div>
 
-      {trackingStarted && (
+      {(trackingStarted || hasAdjustments) && (
         <>
           <div className="toolbar">
             <Tabs
@@ -169,7 +170,7 @@ export function Progress() {
           )}
         </>
       )}
-      {!trackingStarted && (
+      {!trackingStarted && !hasAdjustments && (
         <Empty title={`Tracking starts ${formatDate(opening!, 'long')}`}>
           Days before that are not part of the record. The calendar and each day’s marks will show up here
           once tracking begins.

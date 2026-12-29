@@ -155,7 +155,7 @@ export function DailyLog() {
   const log = useMemo(
     () =>
       dailyLog(ledger)
-        .filter((d) => !opening || d.date >= opening)
+        .filter((d) => !opening || d.date >= opening || d.entries.some((e) => e.kind === 'adjust'))
         .reverse(),
     [ledger, opening],
   );
