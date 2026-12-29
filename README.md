@@ -167,6 +167,7 @@ npm run test:e2e
 - `src/server`: the API, commands, imports and storage.
 - `src/server/integrations`: connections to outside services. Each feature is a `SyncModule` in `module.ts`, and `ticktick/` holds the TickTick API client. Two-way habit sync or proof of completion can be added as new modules. A new kind of link that Khoi’s account writes also needs a migration granting that access.
 - `src/client`: the React interface. Add a release note to `changelog.ts` when you change the version in `package.json`.
+- `design-skills`: a copy of the Bergside awesome-design-skills registry (MIT). Reference only; the app keeps its current look.
 - `supabase/migrations`: tables, row-level security and the server gateway functions.
 
 Each request loads a workspace from Postgres, applies changes in an in-memory working copy and commits them in one transaction. If two changes overlap, the later one is reapplied to the newer data. Points are always calculated from the stored records. After editing `src/server/working-schema.sql`, run `npm run schema`.

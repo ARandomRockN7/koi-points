@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import type { Ledger } from '../domain/scoring';
@@ -268,7 +269,11 @@ export function CommandForm({
         </p>
       )}
       <div className="form-actions">
-        <button className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy || (!!confirm && !checked)}>
+        <button
+          className={`btn ${danger ? 'danger' : 'primary'}`}
+          disabled={busy || (!!confirm && !checked)}
+          aria-busy={busy || undefined}
+        >
           {busy ? 'Saving…' : submit}
         </button>
       </div>
@@ -398,13 +403,27 @@ export function Tabs<T extends string>({
 }) {
   return (
     <div className={`tabs ${small ? 'small' : ''}`} role="tablist" aria-label={label}>
-      {options.map((o) => (
+      {options.map((o, i) => (
         <button
           key={o.value}
           type="button"
           role="tab"
           aria-selected={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
+          onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+            const last = options.length - 1;
+            let next = i;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = i === last ? 0 : i + 1;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = i === 0 ? last : i - 1;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = last;
+            else return;
+            e.preventDefault();
+            onChange(options[next].value);
+            const tabs = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+            tabs?.[next]?.focus();
+          }}
         >
           {o.label}
         </button>

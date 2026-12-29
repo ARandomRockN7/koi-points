@@ -138,7 +138,7 @@ function AdjustPoints() {
                   {error}
                 </p>
               )}
-              <button className="btn primary" disabled={busy} type="submit">
+              <button className="btn primary" disabled={busy} aria-busy={busy || undefined} type="submit">
                 {direction === 'add' ? 'Save points' : 'Review subtraction'}
               </button>
             </form>
@@ -190,22 +190,28 @@ export function DailyLog() {
       {log.length > 0 && (
         <>
           <div className="toolbar">
-            <input
-              type="search"
-              className="search"
-              aria-label="Search the log"
-              placeholder="Search the log"
-              value={search}
-              onChange={(e) => reset(setSearch)(e.target.value)}
-            />
-            <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
-              <option value="">All months</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
+            <label className="field search-field">
+              <span>Search</span>
+              <input
+                type="search"
+                className="search"
+                aria-label="Search the log"
+                placeholder="Search the log"
+                value={search}
+                onChange={(e) => reset(setSearch)(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Month</span>
+              <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
+                <option value="">All months</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {formatMonth(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
         </>
