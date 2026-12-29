@@ -33,7 +33,7 @@ import { validId, type NormalizedImport } from './snapshot';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 3;
 
 export interface Actor {
   name: string;
@@ -76,7 +76,6 @@ const REVIEW_COMMANDS = new Set([
   'purchase.repair',
   'settings.update',
   'quarantine.resolve',
-  'points.adjust',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -998,30 +997,6 @@ export class Workspace {
         const message = 'Settings saved.';
         this.log(cmd, actor, 'settings', 'workspace', message, { detail: patch });
         return { message };
-      }
-
-      case 'points.adjust': {
-        const direction = oneOf(cmd.direction, ['add', 'subtract'] as const, 'Change');
-        const amount = int(cmd.amount, 'Points', LIMITS.taskPoints);
-        const reason = str(cmd.reason, 'Reason', 200);
-        if (direction === 'subtract' && cmd.confirmed !== true)
-          fail('Confirm the subtraction before points are removed.', 'confirm_required', 409);
-        const points = direction === 'subtract' ? -amount : amount;
-        const id = this.repo.nextId('A');
-        this.repo.putAdjustment({
-          id,
-          date: today,
-          points,
-          reason,
-          actor: actor.name,
-          createdAt: this.now(),
-        });
-        const message =
-          direction === 'add'
-            ? `Added ${fmt(amount)} points. ${reason}`
-            : `Subtracted ${fmt(amount)} points. ${reason}`;
-        this.log(cmd, actor, 'adjustment', id, message, { date: today, delta: points, detail: { reason } });
-        return { message, id, delta: points };
       }
 
       case 'quarantine.resolve': {

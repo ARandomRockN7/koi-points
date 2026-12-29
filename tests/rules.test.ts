@@ -17,17 +17,7 @@ import {
 } from '../src/domain/review';
 import { dailyLog, funding, Ledger } from '../src/domain/scoring';
 import { Workspace } from '../src/server/workspace';
-import {
-  balance,
-  learner,
-  makeWorkspace,
-  mark,
-  normalize,
-  rawSnapshot,
-  reviewer,
-  run,
-  TEST_CLOCK,
-} from './helpers';
+import { balance, learner, makeWorkspace, mark, normalize, rawSnapshot, run, TEST_CLOCK } from './helpers';
 
 const starters = ['G001', 'G002', 'G003', 'G004', 'G005', 'G006', 'G007', 'G008'];
 const clockAt = (d: string) => fixedClock(`${d}T20:00:00Z`);
@@ -234,41 +224,6 @@ describe('dates and reviews', () => {
     expect(resolveReview(m, '2027-01-01')).toMatchObject({ month: '2026-10', meeting: false });
     expect(meetingAvailable('2027-12-10')).toBe(false);
     expect(resolveReview(initialReview, '2027-03-04').month).toBe('2027-03');
-  });
-
-  it('records reviewer point adjustments in the balance, log, and period totals', () => {
-    const w = makeWorkspace('personal');
-    const before = balance(w);
-    expect(() => run(w, 'points.adjust', { direction: 'add', amount: 15, reason: '' })).toThrow(/Reason/);
-    expect(() =>
-      run(w, 'points.adjust', { direction: 'add', amount: 15, reason: 'Helped' }, learner),
-    ).toThrow(/reviewer/);
-    run(w, 'points.adjust', { direction: 'add', amount: 15, reason: 'Helped with dinner' });
-    expect(balance(w)).toBe(before + 15);
-    expect(() =>
-      w.execute(
-        {
-          type: 'points.adjust',
-          requestId: 'sub-1',
-          direction: 'subtract',
-          amount: 5,
-          reason: 'Missed expectation',
-        },
-        reviewer,
-      ),
-    ).toThrow(/Confirm/);
-    run(w, 'points.adjust', { direction: 'subtract', amount: 5, reason: 'Missed expectation' });
-    expect(balance(w)).toBe(before + 10);
-    const log = dailyLog(w.ledger());
-    const day = log.find((d) => d.date === w.today())!;
-    expect(
-      day.entries.some((e) => e.kind === 'adjust' && e.points === 15 && e.detail?.includes('Helped')),
-    ).toBe(true);
-    expect(
-      day.entries.some((e) => e.kind === 'adjust' && e.points === -5 && e.detail?.includes('Reviewer')),
-    ).toBe(true);
-    expect(day.balance).toBe(balance(w));
-    expect(w.ledger().month(w.today().slice(0, 7)).adjustments).toBe(10);
   });
 
   it('builds a daily log that ends at the balance', () => {

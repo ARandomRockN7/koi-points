@@ -192,7 +192,7 @@ function DateHead() {
 }
 
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const { ledger, date, today, canMark, isReviewer, go, focusHabit, state } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
   const opening = state.data.settings.openingDate;
@@ -237,12 +237,6 @@ export function Today() {
   );
   const openHabits = habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done');
   const doneHabits = habits.filter((h) => ledger.mark(date, h.id)?.status === 'Done');
-  const addButton = isReviewer && (
-    <button className="btn primary" onClick={addHabit}>
-      + Add habit
-    </button>
-  );
-
   return (
     <div className="today-layout">
       <div className="today-main">
@@ -346,7 +340,7 @@ export function Today() {
         </div>
 
         {habits.length === 0 ? (
-          <Empty title="Nothing scheduled" action={addButton}>
+          <Empty title="Nothing scheduled">
             {beforeStart && opening
               ? 'Habits show up here when tracking starts.'
               : isReviewer
@@ -390,8 +384,6 @@ export function Today() {
             )}
           </>
         )}
-
-        {habits.length > 0 && addButton && <div className="row list-actions">{addButton}</div>}
 
         {tasks.length > 0 && (
           <details className="bonus-row">

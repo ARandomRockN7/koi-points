@@ -209,16 +209,6 @@ export interface CoreMark {
   updatedAt: string;
 }
 
-export interface PointAdjustment {
-  id: string;
-  date: IsoDate;
-  /** Signed points. Positive adds, negative subtracts. */
-  points: number;
-  reason: string;
-  actor: string;
-  createdAt: string;
-}
-
 export interface WorkspaceData {
   settings: Settings;
   habits: Habit[];
@@ -233,7 +223,6 @@ export interface WorkspaceData {
   projectEvents: ProjectEvent[];
   coreTasks: CoreTask[];
   coreMarks: CoreMark[];
-  adjustments: PointAdjustment[];
   /** Legacy per-day rates that differ from the habit's imported base rate. */
   legacyOverrides: { date: IsoDate; habitId: string; points: number }[];
   legacyNotes: { date: IsoDate; habitId: string; notes: string }[];

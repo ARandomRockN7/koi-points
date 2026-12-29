@@ -26,7 +26,6 @@ import { RequestForm, RewardForm, Rewards } from './Rewards';
 import { Plans } from './Plans';
 import { Today, Wallet } from './Today';
 import { AppCtx, Avatar, Modal, useTopDialog, type Ctx, type View } from './ui';
-import { playSuccess } from './sound';
 
 interface SessionInfo {
   user: User | null;
@@ -334,14 +333,6 @@ function Workspace({
         setState(r.state);
         setOnline(true);
         if (!quiet) setToast({ id: Date.now(), text: r.result.message, kind: 'ok', undo: r.result.undo });
-        const success =
-          !r.result.unchanged &&
-          ((cmd.type === 'checkin.set' &&
-            cmd.status === 'Done' &&
-            !String(r.result.message).startsWith('Note saved')) ||
-            (cmd.type === 'task.progress' && cmd.status === 'Done') ||
-            (cmd.type === 'core.mark' && cmd.status === 'Done'));
-        if (success) playSuccess();
         return r.result;
       } catch (e) {
         const err = e as ApiError;
@@ -774,7 +765,6 @@ function Workspace({
               </button>
             ))}
           </div>
-          <ThemeChoice />
         </Modal>
       )}
       {sheet === 'account' && (

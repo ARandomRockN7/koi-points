@@ -664,7 +664,6 @@ function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClos
 function Tasks() {
   const { state, ledger, isReviewer, canMark, run, busy } = useApp();
   const totals = ledger.taskTotals();
-  const [adding, setAdding] = useState(false);
   const [act, setAct] = useState<{ t: BonusTask; kind: TaskKind } | null>(null);
   const tasks = [...state.data.bonusTasks].reverse();
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
@@ -746,16 +745,7 @@ function Tasks() {
     </li>
   );
   return (
-    <Panel
-      title="Bonus tasks"
-      action={
-        isReviewer && (
-          <button className="btn small primary" onClick={() => setAdding(true)}>
-            + Add task
-          </button>
-        )
-      }
-    >
+    <Panel title="Bonus tasks">
       <dl className="kv">
         <div>
           <dt>Approved points</dt>
@@ -782,11 +772,6 @@ function Tasks() {
             </details>
           )}
         </>
-      )}
-      {adding && (
-        <Modal title="Add a bonus task" onClose={() => setAdding(false)}>
-          <TaskForm onDone={() => setAdding(false)} />
-        </Modal>
       )}
       {act && <TaskAction {...act} onClose={() => setAct(null)} />}
     </Panel>

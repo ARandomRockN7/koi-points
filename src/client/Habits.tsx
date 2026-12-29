@@ -159,7 +159,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
 }
 
 export function Habits() {
-  const { state, today, isReviewer, addHabit, go } = useApp();
+  const { state, today, isReviewer, go } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
@@ -176,11 +176,6 @@ export function Habits() {
           </button>
           <h1>Habit library</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={addHabit}>
-            + Add habit
-          </button>
-        )}
       </div>
       {groups.map(({ g, items }) => {
         if ((g === 'draft' || g === 'archived' || g === 'upcoming') && !items.length) return null;

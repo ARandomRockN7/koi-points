@@ -108,10 +108,6 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
     pk: ['date', 'core_id'],
     cols: ['date', 'core_id', 'status', 'updated_at'],
   },
-  adjustments: {
-    pk: ['id'],
-    cols: ['id', 'date', 'points', 'reason', 'actor', 'created_at'],
-  },
   integration_links: {
     pk: ['provider', 'kind', 'external_id'],
     cols: [

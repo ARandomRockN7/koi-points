@@ -1,5 +1,4 @@
 import { useState, useSyncExternalStore } from 'react';
-import { setSoundEnabled, soundEnabled, subscribeSound } from './sound';
 import { createPortal } from 'react-dom';
 import { fmt } from '../domain/scoring';
 import { CategoryIcon, Icon, type IconName } from './icons';
@@ -182,20 +181,7 @@ export function VersionBadge() {
 }
 
 export type Theme = 'system' | 'light' | 'dark';
-export const PALETTES = [
-  { id: 'classic', name: 'Classic', swatch: '#14284b' },
-  { id: 'pond', name: 'Pond', swatch: '#0f6e6a' },
-  { id: 'ember', name: 'Ember', swatch: '#9a3f2f' },
-  { id: 'grove', name: 'Grove', swatch: '#1f6b3a' },
-  { id: 'iris', name: 'Iris', swatch: '#5b4bb0' },
-  { id: 'slate', name: 'Slate', swatch: '#3d4c63' },
-  { id: 'honey', name: 'Honey', swatch: '#8a5a12' },
-  { id: 'bloom', name: 'Bloom', swatch: '#9a3d68' },
-] as const;
-export type Palette = (typeof PALETTES)[number]['id'];
 const KEY = 'khoi:theme';
-const PALETTE_KEY = 'khoi:palette';
-const PALETTE_IDS = new Set<string>(PALETTES.map((p) => p.id));
 const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = new Set<() => void>();
 
@@ -209,36 +195,10 @@ function readTheme(): Theme {
 }
 let theme: Theme = readTheme();
 
-function readPalette(): Palette {
-  try {
-    const p = localStorage.getItem(PALETTE_KEY);
-    return p && PALETTE_IDS.has(p) ? (p as Palette) : 'classic';
-  } catch {
-    return 'classic';
-  }
-}
-let palette: Palette = readPalette();
-
-const THEME_COLORS: Record<Palette, { light: string; dark: string }> = {
-  classic: { light: '#14284b', dark: '#1b2f52' },
-  pond: { light: '#0f6e6a', dark: '#134e4b' },
-  ember: { light: '#9a3f2f', dark: '#6e2e24' },
-  grove: { light: '#1f6b3a', dark: '#1a4d2c' },
-  iris: { light: '#5b4bb0', dark: '#3d3480' },
-  slate: { light: '#3d4c63', dark: '#2a3548' },
-  honey: { light: '#8a5a12', dark: '#5c3d0e' },
-  bloom: { light: '#9a3d68', dark: '#6d2c4a' },
-};
-
 export function applyTheme() {
   const dark = theme === 'dark' || (theme === 'system' && media().matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  if (palette === 'classic') delete document.documentElement.dataset.palette;
-  else document.documentElement.dataset.palette = palette;
-  const colors = THEME_COLORS[palette];
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? colors.dark : colors.light);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b2f52' : '#14284b');
   listeners.forEach((l) => l());
 }
 export function setTheme(t: Theme) {
@@ -246,14 +206,6 @@ export function setTheme(t: Theme) {
   try {
     if (t === 'system') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, t);
-  } catch {}
-  applyTheme();
-}
-export function setPalette(next: Palette) {
-  palette = next;
-  try {
-    if (next === 'classic') localStorage.removeItem(PALETTE_KEY);
-    else localStorage.setItem(PALETTE_KEY, next);
   } catch {}
   applyTheme();
 }
@@ -266,7 +218,7 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 const useTheme = () =>
-  useSyncExternalStore(subscribe, () => `${theme}:${document.documentElement.dataset.theme}:${palette}`);
+  useSyncExternalStore(subscribe, () => `${theme}:${document.documentElement.dataset.theme}`);
 
 export function ThemeToggle() {
   const [, shown] = useTheme().split(':');
@@ -287,58 +239,13 @@ export function ThemeToggle() {
 export function ThemeChoice() {
   const [choice] = useTheme().split(':');
   return (
-    <>
-      <label className="field theme-choice">
-        <span>Appearance</span>
-        <select value={choice} onChange={(e) => setTheme(e.target.value as Theme)}>
-          <option value="system">System (match this device)</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <PaletteChoice />
-      <SoundChoice />
-    </>
-  );
-}
-
-function SoundChoice() {
-  const on = useSyncExternalStore(subscribeSound, soundEnabled, () => true);
-  return (
-    <label className="field sound-choice">
-      <span>Success sound</span>
-      <select
-        aria-label="Success sound"
-        value={on ? 'on' : 'off'}
-        onChange={(e) => setSoundEnabled(e.target.value === 'on')}
-      >
-        <option value="on">On</option>
-        <option value="off">Off</option>
+    <label className="field theme-choice">
+      <span>Appearance</span>
+      <select value={choice} onChange={(e) => setTheme(e.target.value as Theme)}>
+        <option value="system">System (match this device)</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
       </select>
     </label>
-  );
-}
-
-export function PaletteChoice() {
-  const current = useTheme().split(':')[2] as Palette;
-  return (
-    <fieldset className="palette-choice">
-      <legend>Color palette</legend>
-      <div className="palette-grid" role="radiogroup" aria-label="Color palette">
-        {PALETTES.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="radio"
-            aria-checked={current === p.id}
-            className="palette-swatch"
-            onClick={() => setPalette(p.id)}
-          >
-            <span className="palette-dot" style={{ background: p.swatch }} aria-hidden />
-            <span>{p.name}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
   );
 }
