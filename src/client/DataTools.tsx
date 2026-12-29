@@ -10,6 +10,7 @@ export function DataTools({ setup }: { setup?: boolean }) {
   const base = `workspaces/${profile}`;
   const initialized = state.data.settings.initialized;
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
   const [error, setError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [handoff, setHandoff] = useState(false);
@@ -30,11 +31,14 @@ export function DataTools({ setup }: { setup?: boolean }) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setBusyAction('');
     }
   };
 
-  const get = (path: string, name: string, type: string) =>
-    attempt(async () => download(`khoi-${profile}-${name}`, await request(`${base}/${path}`), type));
+  const get = (path: string, name: string, type: string, action: string) => {
+    setBusyAction(action);
+    return attempt(async () => download(`khoi-${profile}-${name}`, await request(`${base}/${path}`), type));
+  };
 
   const finish = (s: AppState, msg: string) => {
     setState(s);
@@ -52,26 +56,30 @@ export function DataTools({ setup }: { setup?: boolean }) {
               <button
                 className="btn primary"
                 disabled={busy}
-                onClick={() =>
-                  attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))
-                }
+                aria-busy={busyAction === 'setup' || undefined}
+                onClick={() => {
+                  setBusyAction('setup');
+                  void attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'));
+                }}
               >
-                Load the starting data
+                {busyAction === 'setup' ? 'Loading…' : 'Load the starting data'}
               </button>
             )}
             <button
               className={`btn ${handoff ? '' : 'primary'}`}
               disabled={busy}
-              onClick={() =>
-                attempt(async () =>
+              aria-busy={busyAction === 'start' || undefined}
+              onClick={() => {
+                setBusyAction('start');
+                void attempt(async () =>
                   finish(
                     await api(`${base}/start`, {}),
                     profile === 'practice' ? 'Testing is ready.' : 'Live is ready.',
                   ),
-                )
-              }
+                );
+              }}
             >
-              {startLabel}
+              {busyAction === 'start' ? 'Starting…' : startLabel}
             </button>
           </div>
         )}
@@ -80,30 +88,34 @@ export function DataTools({ setup }: { setup?: boolean }) {
             <button
               className="btn primary"
               disabled={busy}
-              onClick={() => get('export', `export-${today}.json`, 'application/json')}
+              aria-busy={busyAction === 'export' || undefined}
+              onClick={() => get('export', `export-${today}.json`, 'application/json', 'export')}
             >
-              Export workspace
+              {busyAction === 'export' ? 'Exporting…' : 'Export workspace'}
             </button>
             <button
               className="btn"
               disabled={busy}
-              onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv')}
+              aria-busy={busyAction === 'checkins' || undefined}
+              onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv', 'checkins')}
             >
-              Export check-ins
+              {busyAction === 'checkins' ? 'Exporting…' : 'Export check-ins'}
             </button>
             <button
               className="btn"
               disabled={busy}
-              onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv')}
+              aria-busy={busyAction === 'rewards' || undefined}
+              onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv', 'rewards')}
             >
-              Export rewards
+              {busyAction === 'rewards' ? 'Exporting…' : 'Export rewards'}
             </button>
             <button
               className="btn"
               disabled={busy}
-              onClick={() => get('backup', `backup-${today}.json`, 'application/json')}
+              aria-busy={busyAction === 'backup' || undefined}
+              onClick={() => get('backup', `backup-${today}.json`, 'application/json', 'backup')}
             >
-              Download backup
+              {busyAction === 'backup' ? 'Downloading…' : 'Download backup'}
             </button>
           </div>
         )}

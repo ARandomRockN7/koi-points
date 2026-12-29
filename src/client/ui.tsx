@@ -73,6 +73,7 @@ export const TITLE_FIELD = {
   autoComplete: 'off',
   autoCorrect: 'off',
   spellCheck: false,
+  'aria-label': 'Title',
 } as const;
 
 export function Panel({
@@ -277,7 +278,11 @@ export function CommandForm({
         </p>
       )}
       <div className="form-actions">
-        <button className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy || (!!confirm && !checked)}>
+        <button
+          className={`btn ${danger ? 'danger' : 'primary'}`}
+          disabled={busy || (!!confirm && !checked)}
+          aria-busy={busy || undefined}
+        >
           {busy ? 'Saving…' : submit}
         </button>
       </div>

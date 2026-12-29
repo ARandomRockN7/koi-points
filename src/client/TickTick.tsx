@@ -458,6 +458,7 @@ function LinkForm({ call, onDone }: { call: Call; onDone: () => void }) {
           maxLength={120}
           name="title"
           autoComplete="off"
+          aria-label="Title"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />

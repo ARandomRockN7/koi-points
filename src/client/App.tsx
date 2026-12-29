@@ -143,6 +143,7 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
       onSwitch={(next) => {
         if (learner) return;
+        sessionStorage.setItem('khoi:focus-mode', '1');
         choose(next);
       }}
       onSignOut={signOut}
@@ -262,6 +263,12 @@ function Workspace({
     const opening = state.data.settings.openingDate;
     setDateRaw(opening && opening <= state.today ? opening : state.today);
   }, [state, profile]);
+  useEffect(() => {
+    if (!state) return;
+    if (sessionStorage.getItem('khoi:focus-mode') !== '1') return;
+    sessionStorage.removeItem('khoi:focus-mode');
+    document.querySelector<HTMLButtonElement>('.ws-mode button[aria-pressed="true"]')?.focus();
+  }, [profile, state]);
   useEffect(() => {
     load();
     const onHash = () => setView(readView());
@@ -567,13 +574,24 @@ function Workspace({
           {user.role === 'learner' ? (
             <span className="ws-switch personal">Live</span>
           ) : (
-            <div className={`ws-mode ${profile}`} role="group" aria-label="Live or Testing">
+            <div
+              className={`ws-mode ${profile}`}
+              role="group"
+              aria-label="Live or Testing"
+              onKeyDown={(e) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                e.preventDefault();
+                const next = e.key === 'ArrowLeft' || e.key === 'Home' ? 'personal' : 'practice';
+                if (next !== profile) onSwitch(next);
+              }}
+            >
               <button
                 type="button"
                 className={profile === 'personal' ? 'on' : ''}
                 aria-pressed={profile === 'personal'}
                 onClick={() => onSwitch('personal')}
               >
+                {profile === 'personal' && <span aria-hidden="true">✓ </span>}
                 Live
               </button>
               <button
@@ -582,6 +600,7 @@ function Workspace({
                 aria-pressed={profile === 'practice'}
                 onClick={() => onSwitch('practice')}
               >
+                {profile === 'practice' && <span aria-hidden="true">✓ </span>}
                 Testing
               </button>
             </div>
