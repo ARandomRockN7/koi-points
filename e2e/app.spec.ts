@@ -864,3 +864,46 @@ test('reviewer can adjust points and the learner cannot', async ({ page, browser
   await expect(page.getByTestId('daily-log')).toContainText('Reviewer');
   await observer.close();
 });
+
+test('success sound plays on completion and can be turned off', async ({ page }) => {
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.evaluate(() => localStorage.removeItem('khoi:sound'));
+  await page.getByRole('button', { name: 'Mark Reading Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('played');
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.sound = '';
+  });
+  await page.getByRole('button', { name: 'Mark Math practice Missed' }).click();
+  await expect(page.locator('.toast')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound || '')).toBe('');
+
+  await page.getByRole('button', { name: 'Your account' }).click();
+  const sound = page.getByLabel('Success sound');
+  await expect(page.getByText('Success sound', { exact: true })).toBeVisible();
+  await expect(sound).toHaveValue('on');
+  await sound.focus();
+  await expect(sound).toBeFocused();
+  const box = await sound.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await sound.selectOption('off');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    document.documentElement.dataset.sound = '';
+  });
+  await page.getByRole('button', { name: 'Mark Math practice Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('skipped');
+});
+
+test('reduced motion still shows Done and can play the success sound', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.evaluate(() => localStorage.removeItem('khoi:sound'));
+  await page.getByRole('button', { name: 'Mark Coding practice Done' }).click();
+  await expect(page.getByRole('button', { name: 'Mark Coding practice Done' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('.toast')).toContainText('Coding practice marked Done');
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('played');
+});
