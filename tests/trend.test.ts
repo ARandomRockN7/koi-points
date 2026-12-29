@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { weekIndex } from '../src/domain/dates';
+import { weekStart } from '../src/domain/review';
 import { Ledger } from '../src/domain/scoring';
 import type { WorkspaceData } from '../src/domain/types';
 
@@ -107,5 +109,31 @@ describe('progress trend', () => {
     expect(months[0].adjustments).toBe(5);
     expect(months[0].completion).toBe(1);
     expect(ledger.monthTrend(2026).every((m) => m.kind === 'before' && m.completion === null)).toBe(true);
+  });
+
+  it('starts weeks on Monday and ends them on Sunday', () => {
+    expect(weekIndex('2027-01-04')).toBe(0);
+    expect(weekStart('2027-01-01')).toBe('2026-12-28');
+    expect(weekStart('2027-01-03')).toBe('2026-12-28');
+    expect(weekStart('2027-01-04')).toBe('2027-01-04');
+  });
+
+  it('keeps habit history empty before tracking and ignores unmarked days in completion', () => {
+    const ledger = new Ledger(sample(), '2027-01-03');
+    const habit = ledger.habits.get('G001')!;
+    const history = ledger.habitHistory(habit, '2026-12-30', '2027-01-03');
+    expect(history.days.map((d) => d.state)).toEqual([
+      'inactive',
+      'inactive',
+      'unmarked',
+      'done',
+      'unmarked',
+    ]);
+    expect(history.completion).toBe(1);
+    expect(history.done).toBe(1);
+    expect(history.marked).toBe(1);
+    expect(ledger.streaks()).toEqual({ current: 1, best: 1 });
+    expect(ledger.habitMonthHistory(habit, 2026).every((m) => m.completion === null)).toBe(true);
+    expect(ledger.habitMonthHistory(habit, 2027)[0].completion).toBe(1);
   });
 });

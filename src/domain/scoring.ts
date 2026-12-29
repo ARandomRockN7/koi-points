@@ -581,6 +581,52 @@ export class Ledger {
     return { done, missed, eligible, points };
   }
 
+  /**
+   * Per-habit marks and completion for Progress history.
+   * Days before tracking stay inactive. Unmarked days stay empty and are not misses.
+   */
+  habitHistory(h: Habit, from: IsoDate, to: IsoDate) {
+    const days: { date: IsoDate; state: CellState }[] = [];
+    let done = 0,
+      missed = 0,
+      unmarked = 0,
+      points = 0;
+    for (let date = from; date <= to; date = addDays(date, 1)) {
+      const state = this.cell(h, date);
+      days.push({ date, state });
+      if (state === 'done') {
+        done++;
+        points += this.mark(date, h.id)!.capturedPoints!;
+      } else if (state === 'missed') missed++;
+      else if (state === 'unmarked') unmarked++;
+    }
+    const marked = done + missed;
+    return {
+      days,
+      done,
+      missed,
+      unmarked,
+      marked,
+      points,
+      completion: marked > 0 ? done / marked : null,
+      streak: this.habitStreak(h),
+    };
+  }
+
+  /** Monthly completion chips for a habit’s year history. */
+  habitMonthHistory(h: Habit, year: number) {
+    return yearMonths(year).map((month) => {
+      const days = monthDays(month);
+      const history = this.habitHistory(h, days[0], days[days.length - 1]);
+      return {
+        month,
+        done: history.done,
+        marked: history.marked,
+        completion: history.completion,
+      };
+    });
+  }
+
   /** Consecutive practiced days. An unfinished today does not break the streak. */
   streaks() {
     return this.walkStreak(

@@ -63,11 +63,15 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'Improved',
-        text: 'Progress shows the day streak, perfect days, and days marked. Extra numbers stay behind More numbers.',
+        text: 'Progress shows the current streak, best streak, and completion rate. Extra numbers stay behind More numbers.',
       },
       {
         kind: 'New',
         text: 'Progress charts show points and habit completion over time. Days before tracking stay empty.',
+      },
+      {
+        kind: 'New',
+        text: 'Progress shows a simple habit history. Weeks run Monday through Sunday.',
       },
     ],
   },

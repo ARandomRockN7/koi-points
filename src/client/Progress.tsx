@@ -369,6 +369,107 @@ function TrendCharts({ from, to, grain }: { from: string; to: string; grain: 'da
   );
 }
 
+function HabitHistory({ from, to, grain }: { from: string; to: string; grain: 'day' | 'month' }) {
+  const { ledger } = useApp();
+  const days: string[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) days.push(date);
+  const { habits, filter } = useHabitsIn(days);
+  const [habit, setHabit] = useState<string | null>(null);
+  const [cell, setCell] = useState<CellRef | null>(null);
+  const year = Number(from.slice(0, 4));
+  return (
+    <Panel title="Habit history" className="habit-history-panel">
+      <p className="small muted">
+        Current streak, completion on marked days, and a simple history for each habit. Days before tracking
+        stay empty, and unmarked days are not counted as misses.
+      </p>
+      {filter}
+      {habits.length === 0 ? (
+        <Empty title="No habits in this period">Habits appear here from their start date.</Empty>
+      ) : (
+        <ul className="habit-history" data-testid="habit-history">
+          {habits.map((h) => {
+            const hist = ledger.habitHistory(h, from, to);
+            const months = grain === 'month' ? ledger.habitMonthHistory(h, year) : [];
+            return (
+              <li key={h.id} className="habit-history-card">
+                <div className="habit-history-head">
+                  <HabitName h={h} onOpen={setHabit} />
+                  <span className="habit-history-streak">{fmt(hist.streak.current)} day streak</span>
+                </div>
+                <p className="small habit-history-meta">
+                  Completion {hist.completion === null ? '—' : percent(hist.completion)}
+                  {hist.marked > 0 ? ` · ${fmt(hist.done)} of ${fmt(hist.marked)} marked` : ' · no marks yet'}
+                  {` · best ${fmt(hist.streak.best)}`}
+                </p>
+                {grain === 'month' ? (
+                  <div className="habit-history-months" aria-label={`${h.name} by month`}>
+                    {months.map((m) => {
+                      const label = `${MONTHS[Number(m.month.slice(5)) - 1]}: ${
+                        m.completion === null ? 'no marks' : percent(m.completion)
+                      }`;
+                      return (
+                        <span
+                          key={m.month}
+                          className={`habit-month ${m.completion === null ? 'empty' : m.completion === 1 ? 'full' : 'partial'}`}
+                          title={label}
+                          aria-label={label}
+                        >
+                          {MONTHS[Number(m.month.slice(5)) - 1].slice(0, 1)}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div
+                    className={`habit-history-days ${days.length > 7 ? 'month' : 'week'}`}
+                    aria-label={`${h.name} history`}
+                  >
+                    <div className="habit-history-heads" aria-hidden>
+                      {WEEK_FROM_MONDAY.map((w) => (
+                        <span key={w}>{w.slice(0, 1)}</span>
+                      ))}
+                    </div>
+                    {days.length > 7 &&
+                      Array.from({ length: weekIndex(days[0]) }, (_, i) => <span key={`pad${i}`} />)}
+                    {hist.days.map((d) =>
+                      d.state === 'inactive' || d.state === 'future' ? (
+                        <span
+                          key={d.date}
+                          className={`cell ${d.state}`}
+                          aria-label={`${h.name}, ${formatDate(d.date)}: ${CELL[d.state].label}`}
+                          role="img"
+                        />
+                      ) : (
+                        <button
+                          key={d.date}
+                          className={`cell ${d.state}`}
+                          aria-label={`${h.name}, ${formatDate(d.date)}: ${CELL[d.state].label}`}
+                          onClick={() => setCell({ date: d.date, habitId: h.id })}
+                        >
+                          {days.length <= 7 ? CELL[d.state].sym : ''}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {habit && (
+        <HabitSheet
+          id={habit}
+          month={monthOf(days[Math.min(3, days.length - 1)])}
+          onClose={() => setHabit(null)}
+        />
+      )}
+      {cell && <CellModal cell={cell} onClose={() => setCell(null)} />}
+    </Panel>
+  );
+}
+
 function Summary({
   s,
   label,
@@ -402,16 +503,16 @@ function Summary({
         </div>
         <dl className="tiles glance-stats" data-testid="progress-glance">
           <div>
-            <dt>Day streak</dt>
+            <dt>Current streak</dt>
             <dd data-testid="day-streak">{fmt(streak.current)}</dd>
           </div>
           <div>
-            <dt>Perfect days</dt>
-            <dd data-testid="perfect-days">{fmt(s.perfectDays)}</dd>
+            <dt>Best streak</dt>
+            <dd data-testid="best-streak">{fmt(streak.best)}</dd>
           </div>
           <div>
-            <dt>Days marked</dt>
-            <dd data-testid="days-marked">{fmt(s.days)}</dd>
+            <dt>Completion rate</dt>
+            <dd data-testid="completion-rate">{s.completion === null ? '—' : percent(s.completion)}</dd>
           </div>
         </dl>
         {compare && <p className="small muted">{compare}</p>}
@@ -420,7 +521,8 @@ function Summary({
         <summary>More numbers</summary>
         <div className="stats">
           <Stat label="Habits completed" value={fmt(s.done)} />
-          <Stat label="Best streak" value={fmt(streak.best)} />
+          <Stat label="Perfect days" value={fmt(s.perfectDays)} testid="perfect-days" />
+          <Stat label="Days marked" value={fmt(s.days)} testid="days-marked" />
           <Stat label="Net spent" value={fmt(s.spent)} />
         </div>
         {(mix.perfect > 0 || mix.partial > 0 || mix.none > 0) && (
@@ -572,8 +674,12 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
             </dd>
           </div>
           <div>
-            <dt>Day streak</dt>
+            <dt>Current streak</dt>
             <dd>{ledger.habitStreak(h).current}</dd>
+          </div>
+          <div>
+            <dt>Best streak</dt>
+            <dd>{ledger.habitStreak(h).best}</dd>
           </div>
           <div>
             <dt>Points earned</dt>
@@ -606,6 +712,7 @@ function WeekView({ week }: { week: string }) {
     <>
       <Summary s={s} label={`Week of ${formatDate(week)}`} from={days[0]} to={days[6]} />
       <TrendCharts from={days[0]} to={days[6]} grain="day" />
+      <HabitHistory from={days[0]} to={days[6]} grain="day" />
       <Panel title="Habit by day">
         {filter}
         <details className="quiet-note">
@@ -708,6 +815,7 @@ function MonthView({ month }: { month: string }) {
     <>
       <Summary s={s} label={formatMonth(month)} compare={compare} from={days[0]} to={days[days.length - 1]} />
       <TrendCharts from={days[0]} to={days[days.length - 1]} grain="day" />
+      <HabitHistory from={days[0]} to={days[days.length - 1]} grain="day" />
       <Panel
         title="Habit by day"
         action={
@@ -1014,7 +1122,7 @@ function YearMonths({
 
 function YearView({ year, meeting }: { year: number; meeting: boolean }) {
   const { ledger, review, setReview } = useApp();
-  const narrow = useNarrow();
+  const narrow = useNarrow(1100);
   const y = ledger.year(year);
   const months = meeting ? y.months.filter((m) => m.month === '2026-12') : y.months;
   const total = meeting ? months[0] : y.total;
@@ -1036,6 +1144,11 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
         to={meeting ? '2026-12-31' : `${year}-12-31`}
       />
       <TrendCharts
+        from={meeting ? '2026-12-01' : `${year}-01-01`}
+        to={meeting ? '2026-12-31' : `${year}-12-31`}
+        grain={meeting ? 'day' : 'month'}
+      />
+      <HabitHistory
         from={meeting ? '2026-12-01' : `${year}-01-01`}
         to={meeting ? '2026-12-31' : `${year}-12-31`}
         grain={meeting ? 'day' : 'month'}

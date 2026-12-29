@@ -2578,7 +2578,7 @@ button,
 }
 .glance-stats {
   margin-top: 4px;
-  max-width: 28rem;
+  max-width: none;
 }
 .glance-stats > div {
   background: var(--bg);
@@ -2840,6 +2840,106 @@ button,
   }
   .trend-bar {
     max-width: 22px;
+  }
+}
+.habit-history-panel .panel-head {
+  margin-bottom: 4px;
+}
+.habit-history {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.habit-history-card {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.habit-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.habit-history-streak {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+.habit-history-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.habit-history-days {
+  display: grid;
+  grid-template-columns: repeat(7, 18px);
+  gap: 3px;
+  margin-top: 8px;
+  justify-content: start;
+}
+.habit-history-heads {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, 18px);
+  gap: 3px;
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+}
+.habit-history-days .cell {
+  width: 18px;
+  height: 18px;
+  font-size: 0.65rem;
+}
+.habit-history-days.week .cell {
+  width: 22px;
+  height: 22px;
+}
+.habit-history-days.week,
+.habit-history-days.week .habit-history-heads {
+  grid-template-columns: repeat(7, 22px);
+}
+.habit-history-months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+.habit-month {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.habit-month.full {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--on-accent);
+}
+.habit-month.partial {
+  background: var(--gold-soft);
+  border-color: var(--gold-line);
+  color: var(--gold-ink);
+}
+@media (min-width: 720px) {
+  .habit-history {
+    grid-template-columns: 1fr 1fr;
+  }
+  .habit-history-months {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 }
 .period-label {
