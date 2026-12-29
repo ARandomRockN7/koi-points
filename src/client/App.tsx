@@ -727,7 +727,7 @@ function Workspace({
       {adding && (
         <Modal title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
           {adding === 'habit' ? (
-            <HabitForm onDone={() => setAdding(null)} />
+            <HabitForm short onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
             <TaskForm onDone={() => setAdding(null)} />
           ) : adding === 'reward' ? (

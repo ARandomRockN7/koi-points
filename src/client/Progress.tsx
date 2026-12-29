@@ -10,6 +10,8 @@ import {
   monthOf,
   parts,
   weekday,
+  weekIndex,
+  WEEK_FROM_MONDAY,
   WEEKDAYS,
 } from '../domain/dates';
 import { enterMeeting, exitMeeting, meetingAvailable, resolveReview, weekStart } from '../domain/review';
@@ -397,12 +399,12 @@ function Calendar({ month, children }: { month: string; children: (d: string) =>
   const days = monthDays(month);
   return (
     <div className="calendar">
-      {WEEKDAYS.map((w) => (
+      {WEEK_FROM_MONDAY.map((w) => (
         <span key={w} className="cal-head" aria-hidden>
           {w.slice(0, 2)}
         </span>
       ))}
-      {Array.from({ length: weekday(days[0]) }, (_, i) => (
+      {Array.from({ length: weekIndex(days[0]) }, (_, i) => (
         <span key={`pad${i}`} />
       ))}
       {days.map((d) => (

@@ -89,12 +89,12 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
             </>
           )}
           {section === 'settings' && (
-            <>
+            <div className="settings-stack">
               <Settings />
               {ticktick && <TickTickPanel />}
               <DataTools />
               <Activity />
-            </>
+            </div>
           )}
         </>
       ) : (
@@ -834,7 +834,10 @@ function Settings() {
   return (
     <Panel title="Settings">
       <details>
-        <summary>Household time zone: {state.data.settings.timeZone}</summary>
+        <summary>
+          <span>Household time zone</span>
+          <span className="setting-value">{state.data.settings.timeZone}</span>
+        </summary>
         <CommandForm submit="Save time zone" onSubmit={() => run('settings.update', { timeZone: tz })}>
           <Field label="Time zone">
             <input list="zones" value={tz} onChange={(e) => setTz(e.target.value)} />
@@ -847,7 +850,10 @@ function Settings() {
         </CommandForm>
       </details>
       <details>
-        <summary>Perfect-day bonus: {fmt(perfectRateOn(state.data, today))} pts</summary>
+        <summary>
+          <span>Perfect-day bonus</span>
+          <span className="setting-value">{fmt(perfectRateOn(state.data, today))} pts</span>
+        </summary>
         <ul className="plain small">
           {state.data.perfectRates.map((r) => (
             <li key={r.startDate}>

@@ -211,6 +211,11 @@ test('Khoi signs in and can log a habit', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Open Khoi' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open Practice' })).toHaveCount(0);
   await expect(page.locator('.habit').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Add something' }).click();
+  const khoiAdd = page.getByRole('dialog');
+  await expect(khoiAdd.getByRole('button', { name: 'Habit' })).toHaveCount(0);
+  await expect(khoiAdd.getByRole('button', { name: 'Request a reward' })).toBeVisible();
+  await page.keyboard.press('Escape');
 });
 
 for (const [w, h] of [
@@ -226,6 +231,10 @@ for (const [w, h] of [
       for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Review']) {
         await nav(page, view);
         await expect(page.locator('main h1')).toBeVisible();
+        if (view === 'Today') {
+          const firstDay = page.locator('.week-strip .strip-day').first();
+          await expect(firstDay).toHaveAttribute('aria-label', /^Monday,/);
+        }
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${ws} ${view}`).toBeLessThanOrEqual(0);
         for (const zoom of ['1.25', '0.8']) {
@@ -407,6 +416,9 @@ test('quick add, version history and focus', async ({ page }) => {
   await add.click();
   await d.getByRole('button', { name: 'Habit' }).click();
   await expect(d).toContainText('Add a habit');
+  await expect(d.getByLabel('Name')).toBeVisible();
+  await expect(d.getByLabel('Points')).toBeVisible();
+  await expect(d.getByRole('button', { name: 'Add habit' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(add).toBeFocused();
 

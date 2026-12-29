@@ -18,7 +18,7 @@ export const QUICK_TITLE: Record<QuickKind, string> = {
 };
 
 const REVIEWER: [QuickKind, IconName, string, string][] = [
-  ['habit', 'habits', 'Habit', 'Repeats every day'],
+  ['habit', 'habits', 'Habit', 'Add a new habit'],
   ['task', 'task', 'Bonus task', 'A one-time job'],
   ['reward', 'rewards', 'Reward', 'Something to earn'],
 ];

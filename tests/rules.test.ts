@@ -14,6 +14,7 @@ import {
   initialReview,
   meetingAvailable,
   resolveReview,
+  weekStart,
 } from '../src/domain/review';
 import { dailyLog, funding, Ledger } from '../src/domain/scoring';
 import { Workspace } from '../src/server/workspace';
@@ -224,6 +225,13 @@ describe('dates and reviews', () => {
     expect(l.year(2031).months).toHaveLength(12);
     expect(l.year(2031).total.earned).toBe(10);
     expect(w.repo.checkin('2031-01-01', 'G001')!.entryId).toBe('L13261');
+  });
+
+  it('starts each week on Monday', () => {
+    expect(weekStart('2026-12-28')).toBe('2026-12-28');
+    expect(weekStart('2027-01-01')).toBe('2026-12-28');
+    expect(weekStart('2027-01-03')).toBe('2026-12-28');
+    expect(resolveReview(initialReview, '2027-01-01').week).toBe('2026-12-28');
   });
 
   it('keeps the December meeting one-time', () => {

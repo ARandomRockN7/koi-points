@@ -115,6 +115,18 @@ export const MONTHS = [
   'December',
 ];
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Monday-first labels for calendars, charts, and date strips. */
+export const WEEK_FROM_MONDAY = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+/** 0 for Monday through 6 for Sunday. */
+export const weekIndex = (date: IsoDate) => (weekday(date) + 6) % 7;
 
 export function formatDate(date: IsoDate, style: 'long' | 'short' | 'medium' = 'medium') {
   if (!isIsoDate(date)) return 'an unreadable date';

@@ -1,12 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { addDays, diffDays, formatDate, isIsoDate, parts, weekday, WEEKDAYS } from '../domain/dates';
+import {
+  addDays,
+  diffDays,
+  formatDate,
+  isIsoDate,
+  parts,
+  weekday,
+  WEEKDAYS,
+  weekIndex,
+} from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
 import { fmt, funding, goalReward, percent } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
 export const weekOf = (d: string) => {
-  const start = addDays(d, -weekday(d));
+  const start = addDays(d, -weekIndex(d));
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 };
 
