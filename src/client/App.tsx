@@ -765,6 +765,7 @@ function Workspace({
               </button>
             ))}
           </div>
+          <ThemeChoice />
         </Modal>
       )}
       {sheet === 'account' && (
