@@ -2275,8 +2275,16 @@ button,
   max-height: 220px;
   overflow: auto;
 }
-.theme-choice {
+.theme-choice,
+.sound-choice {
   max-width: 320px;
+}
+.sound-choice select {
+  min-height: 44px;
+}
+.sound-choice select:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 .chip.kind-improved {
   background: var(--blue-soft);
