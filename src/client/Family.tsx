@@ -17,7 +17,6 @@ import {
   num,
   Panel,
   Presets,
-  Steps,
   Tabs,
   useApp,
   useForm,
@@ -193,6 +192,7 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
             <PurchaseItem
               key={p.key}
               p={p}
+              compact
               extra={
                 <p className="small muted">
                   Requested by {p.requestedBy ?? 'someone'}
@@ -227,7 +227,12 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
                 </div>
                 <span className="status s-Done">Waiting for approval</span>
               </div>
-              {t.definition && <p className="small">{t.definition}</p>}
+              {t.definition && (
+                <details className="quiet-note">
+                  <summary>Details</summary>
+                  <p className="small">{t.definition}</p>
+                </details>
+              )}
               {usable && <p className="small muted">Balance after approval: {fmt(bal + t.points)}</p>}
               <div className="row">
                 <button
@@ -271,6 +276,10 @@ function Queue() {
   const refunded = ps.filter((p) => p.status === 'Refunded');
   const approved = ps.filter((p) => p.status === 'Approved');
   if (isReviewer && approved.length === 0 && done.length === 0 && refunded.length === 0) return null;
+  const learnerIdle =
+    !isReviewer && groups.every((g) => g.items.length === 0) && done.length === 0 && refunded.length === 0;
+  if (learnerIdle)
+    return <Empty title="No requests yet">Reward requests will show up here after you ask for one.</Empty>;
   const btn = (p: Purchase, kind: PurchaseKind, label: string, cls = '') => (
     <button
       className={`btn small ${cls}`}
@@ -282,47 +291,53 @@ function Queue() {
   );
   return (
     <Panel title={isReviewer ? 'Approved rewards' : 'My requests'}>
-      {groups.map((g) => (
-        <div key={g.title} className="queue-group">
-          <h3>
-            {g.title} ({g.items.length})
-          </h3>
-          {g.items.length === 0 ? (
-            <p className="small muted">Nothing here.</p>
-          ) : (
-            <ul className="plain divided">
-              {g.items.map((p) => (
-                <PurchaseItem
-                  key={p.key}
-                  p={p}
-                  actions={
-                    isReviewer ? (
-                      <>
-                        {btn(p, 'fulfill', 'Mark delivered', 'primary')}
-                        {btn(p, 'refund', 'Refund')}
-                      </>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-      <details>
-        <summary>
-          Delivered ({done.length}) and refunded ({refunded.length})
-        </summary>
-        <ul className="plain divided">
-          {[...done, ...refunded].map((p) => (
-            <PurchaseItem
-              key={p.key}
-              p={p}
-              actions={isReviewer && p.status === 'Fulfilled' ? btn(p, 'refund', 'Refund') : undefined}
-            />
-          ))}
-        </ul>
-      </details>
+      {groups
+        .filter((g) => g.items.length > 0 || isReviewer)
+        .map((g) => (
+          <div key={g.title} className="queue-group">
+            <h3>
+              {g.title} ({g.items.length})
+            </h3>
+            {g.items.length === 0 ? (
+              <p className="small muted">Nothing here.</p>
+            ) : (
+              <ul className="plain divided">
+                {g.items.map((p) => (
+                  <PurchaseItem
+                    key={p.key}
+                    p={p}
+                    compact
+                    actions={
+                      isReviewer ? (
+                        <>
+                          {btn(p, 'fulfill', 'Mark delivered', 'primary')}
+                          {btn(p, 'refund', 'Refund')}
+                        </>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      {(done.length > 0 || refunded.length > 0) && (
+        <details>
+          <summary>
+            Delivered ({done.length}) and refunded ({refunded.length})
+          </summary>
+          <ul className="plain divided">
+            {[...done, ...refunded].map((p) => (
+              <PurchaseItem
+                key={p.key}
+                p={p}
+                compact
+                actions={isReviewer && p.status === 'Fulfilled' ? btn(p, 'refund', 'Refund') : undefined}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
       {action && (
         <Modal title={PURCHASE_TITLE[action.kind]} onClose={() => setAction(null)}>
           <PurchaseAction {...action} onDone={() => setAction(null)} />
@@ -596,7 +611,6 @@ function TaskHistory({ t }: { t: BonusTask }) {
 }
 
 type TaskKind = 'approve' | 'reverse' | 'cancel';
-const TASK_STEPS = ['Not started', 'In progress', 'Done', 'Approved'];
 
 function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClose: () => void }) {
   const { run } = useApp();
@@ -649,12 +663,14 @@ function Tasks() {
           {t.status === 'Done' ? 'Waiting for approval' : t.status}
         </span>
       </div>
-      {t.status !== 'Cancelled' && (
-        <Steps steps={TASK_STEPS} at={TASK_STEPS.indexOf(t.status)} label="Task progress" />
+      {(t.definition || t.notes || t.approvedBy) && (
+        <details className="quiet-note">
+          <summary>Details</summary>
+          {t.definition && <p className="small">{t.definition}</p>}
+          {t.approvedBy && <p className="small muted">Approved by {t.approvedBy}</p>}
+          {t.notes && <p className="small muted">{t.notes}</p>}
+        </details>
       )}
-      {t.definition && <p className="small">{t.definition}</p>}
-      {t.approvedBy && <p className="small muted">Approved by {t.approvedBy}</p>}
-      {t.notes && <p className="small muted">{t.notes}</p>}
       <div className="row">
         {canMark && (t.status === 'Not started' || t.status === 'In progress') && (
           <>

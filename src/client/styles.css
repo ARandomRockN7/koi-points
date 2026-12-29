@@ -1384,19 +1384,20 @@ table.data {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 .reward {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .reward.is-goal {
   border: 2px solid #d99a1c;
@@ -1414,8 +1415,10 @@ table.data {
   color: var(--gold-ink);
 }
 .reward-actions {
-  margin-top: auto;
-  padding-top: 4px;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: flex-end;
 }
 .reward-actions:empty {
   display: none;
@@ -3009,8 +3012,27 @@ button,
   color: var(--heading-2);
   font-weight: 650;
 }
+.period-panel .quiet-note {
+  display: grid;
+  gap: 10px;
+}
+.reward h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
 .plan-starts {
   margin: 0;
+}
+.plan-starts .lib-row {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.plan-starts .lib-row > :first-child {
+  flex: 1 1 auto;
+}
+.plan-starts .btn {
+  flex: none;
 }
 .plan-starts small {
   display: block;
@@ -3459,26 +3481,27 @@ button,
     align-items: center;
     padding: 10px;
   }
-  .reward-fund,
-  .reward-need {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .reward > .cat-icon {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+  .reward-info {
+    grid-column: 2 / -1;
   }
   .reward-actions {
-    grid-column: 3;
-    grid-row: 1;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
+    grid-column: 2 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 4px;
     margin: 0;
     padding: 0;
   }
-  .reward-actions .set-goal {
-    min-height: 44px;
-  }
   .reward-actions .more-btn {
     margin: 0;
-    height: 36px;
+    height: 44px;
+    width: 44px;
   }
   .steps li + li::before {
     width: 8px;
@@ -3521,9 +3544,9 @@ button,
     max-width: 4.2rem;
   }
   .top-balance {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
+    min-width: max-content;
+    overflow: visible;
   }
   .save-state {
     position: absolute;
@@ -3542,6 +3565,15 @@ button,
   .tabs button {
     padding: 8px 8px;
     font-size: 0.9rem;
+  }
+}
+@media (max-width: 360px) {
+  .account-chip-text {
+    display: none;
+  }
+  .account-chip {
+    max-width: none;
+    padding: 4px;
   }
 }
 @media (min-width: 761px) {

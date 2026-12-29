@@ -233,7 +233,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
 const MORE: { view: View; label: string; icon: IconName; blurb: string }[] = [
   { view: 'plans', label: 'Plans', icon: 'target', blurb: 'Goals, projects, and core tasks' },
   { view: 'habits', label: 'Habits', icon: 'habits', blurb: 'What each habit is worth' },
-  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and settings' },
+  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and account' },
 ];
 
 function readView(): View {
@@ -798,7 +798,9 @@ function Workspace({
                 <Icon name={n.icon} />
                 <span>
                   <strong>{n.label}</strong>
-                  <small>{n.blurb}</small>
+                  <small>
+                    {n.view === 'family' && isReviewer ? 'Requests, bonus tasks, and settings' : n.blurb}
+                  </small>
                 </span>
                 {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
                 <Icon name="right" size={16} />

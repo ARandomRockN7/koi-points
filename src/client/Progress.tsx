@@ -249,16 +249,16 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
           </div>
         </div>
         {compare && <p className="small muted">{compare}</p>}
+      </div>
+      <details className="quiet-note">
+        <summary>More numbers</summary>
         <div className="stats">
           <Stat label="Days marked" value={fmt(s.days)} />
           <Stat label="Habits completed" value={fmt(s.done)} />
           <Stat label="Net spent" value={fmt(s.spent)} />
         </div>
-      </div>
-      <Breakdown s={s} />
-      {(s.missed > 0 || s.untrackedDays > 0 || s.completion !== null) && (
-        <details className="quiet-note">
-          <summary>How these numbers are counted</summary>
+        <Breakdown s={s} />
+        {(s.missed > 0 || s.untrackedDays > 0 || s.completion !== null) && (
           <p className="small muted">
             {s.completion === null
               ? 'No days have been marked in this period yet, so there is no completion rate.'
@@ -267,9 +267,9 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
             {s.untrackedDays > 0 &&
               `${s.untrackedDays} ${s.untrackedDays === 1 ? 'day has' : 'days have'} no marks.`}
           </p>
-        </details>
-      )}
-      <PracticeTotals />
+        )}
+        <PracticeTotals />
+      </details>
     </Panel>
   );
 }
@@ -480,9 +480,7 @@ function MonthView({ month }: { month: string }) {
   const { ledger, date, openDay, progressHabit, clearProgressHabit } = useApp();
   const days = monthDays(month);
   const s = ledger.month(month);
-  const [mode, setMode] = useSession<'calendar' | 'grid' | 'list'>('progress-layout', () =>
-    window.innerWidth < 700 ? 'calendar' : 'grid',
-  );
+  const [mode, setMode] = useSession<'calendar' | 'grid' | 'list'>('progress-layout', 'calendar');
   const [cell, setCell] = useState<CellRef | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const [habit, setHabit] = useState<string | null>(progressHabit);
@@ -553,24 +551,6 @@ function MonthView({ month }: { month: string }) {
         }
       >
         {filter}
-        {mode === 'calendar' ? (
-          <ul className="legend" aria-label="Legend">
-            <li>
-              <span className="cal-key tracked" aria-hidden /> Habits done
-            </li>
-            <li>
-              <Icon name="star" size={14} /> Perfect day
-            </li>
-            <li>
-              <span className="cal-key untracked" aria-hidden /> Not tracked
-            </li>
-          </ul>
-        ) : (
-          <details className="quiet-note">
-            <summary>What the marks mean</summary>
-            <Legend />
-          </details>
-        )}
         {habits.length === 0 ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
         ) : mode === 'calendar' ? (
@@ -680,34 +660,59 @@ function MonthView({ month }: { month: string }) {
                 );
               })}
             </ul>
-            <ol className="day-list">
-              {days.map((d) => {
-                const x = ledger.day(d);
-                return (
-                  <li key={d}>
-                    <details>
-                      <summary>
-                        <span>
-                          {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
-                        </span>
-                        <span className="small">
-                          {x.eligible === 0
-                            ? 'No habits'
-                            : d > ledger.today
-                              ? 'Upcoming'
-                              : x.recorded
-                                ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
-                                : 'Not tracked'}
-                        </span>
-                      </summary>
-                      {dayList(d)}
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
+            <details className="quiet-note">
+              <summary>Each day this month</summary>
+              <ol className="day-list">
+                {days.map((d) => {
+                  const x = ledger.day(d);
+                  return (
+                    <li key={d}>
+                      <details>
+                        <summary>
+                          <span>
+                            {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
+                          </span>
+                          <span className="small">
+                            {x.eligible === 0
+                              ? 'No habits'
+                              : d > ledger.today
+                                ? 'Upcoming'
+                                : x.recorded
+                                  ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
+                                  : 'Not tracked'}
+                          </span>
+                        </summary>
+                        {dayList(d)}
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
           </div>
         )}
+        {habits.length > 0 &&
+          (mode === 'calendar' ? (
+            <details className="quiet-note">
+              <summary>What the calendar colors mean</summary>
+              <ul className="legend" aria-label="Legend">
+                <li>
+                  <span className="cal-key tracked" aria-hidden /> Habits done
+                </li>
+                <li>
+                  <Icon name="star" size={14} /> Perfect day
+                </li>
+                <li>
+                  <span className="cal-key untracked" aria-hidden /> Not tracked
+                </li>
+              </ul>
+            </details>
+          ) : (
+            <details className="quiet-note">
+              <summary>What the marks mean</summary>
+              <Legend />
+            </details>
+          ))}
       </Panel>
       <Panel
         title={formatDate(detailDay, 'long')}
@@ -726,7 +731,12 @@ function MonthView({ month }: { month: string }) {
                 ? 'Nothing was marked on this day.'
                 : 'No habits were scheduled.'}
         </p>
-        {mode === 'calendar' && habits.length > 0 && dayList(detailDay)}
+        {mode === 'calendar' && habits.length > 0 && (
+          <details className="quiet-note">
+            <summary>Habits that day</summary>
+            {dayList(detailDay)}
+          </details>
+        )}
       </Panel>
       {mode === 'calendar' && habits.length > 0 && (
         <details className="panel quiet-list">

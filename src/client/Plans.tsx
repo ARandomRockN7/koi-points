@@ -22,7 +22,7 @@ export function Plans() {
       <div className="page-head">
         <div>
           <h1>Plans</h1>
-          <p className="muted">Goals, projects, and the daily tasks that keep a day’s points available.</p>
+          <p className="muted">Goals, projects, and core tasks.</p>
         </div>
       </div>
 

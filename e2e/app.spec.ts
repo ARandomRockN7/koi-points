@@ -87,6 +87,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await expect(page.getByTestId('period-earned')).toHaveText('1,994');
   await expect(page.getByTestId('period-completion')).toHaveText('77%');
   await expect(page.locator('.top-balance')).toContainText('5,436');
+  await page.getByRole('tab', { name: 'Grid' }).click();
   await page
     .getByRole('button', { name: /^Reading, .*Done$/ })
     .first()
@@ -101,8 +102,9 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
 
   await nav(page, 'Log');
   const first = page.getByTestId('daily-log').locator(':scope > li').first();
-  await expect(first).toContainText('Piano');
   await expect(first).toContainText('Balance 5,436');
+  await first.locator('summary').click();
+  await expect(first).toContainText('Piano');
 
   await nav(page, 'Rewards');
   await page.getByRole('button', { name: 'Request Choose dessert' }).click();
@@ -344,7 +346,7 @@ test('quick add, version history and focus', async ({ page }) => {
   const task = page.locator('.purchase', { hasText: 'Tidy desk' });
   await task.getByRole('button', { name: 'Mark done' }).click();
   await task.getByRole('button', { name: 'Back to in progress' }).click();
-  await expect(task.locator('[aria-current=step]')).toContainText('In progress');
+  await expect(task.locator('.status')).toContainText('In progress');
   await task.getByText('History').click();
   await expect(task.locator('.timeline li')).toHaveCount(3);
 
@@ -367,6 +369,7 @@ test('undo works above an open dialog', async ({ page }) => {
   await page.getByRole('button', { name: 'Open Practice' }).click();
   await nav(page, 'Progress');
   await page.getByRole('button', { name: 'Previous month' }).click();
+  await page.getByRole('tab', { name: 'Grid' }).click();
   await page
     .getByRole('button', { name: /^Reading, .*Done$/ })
     .first()

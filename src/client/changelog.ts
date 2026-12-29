@@ -59,7 +59,7 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'Improved',
-        text: 'Progress, the log, rewards, plans, and review show the useful bits first. Longer lists open when you ask for them.',
+        text: 'Progress, the log, rewards, plans, and review show a short summary first. Longer lists open when you ask for them.',
       },
     ],
   },

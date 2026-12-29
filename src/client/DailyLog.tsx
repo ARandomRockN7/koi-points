@@ -54,7 +54,7 @@ export function DailyLog() {
       <div className="page-head">
         <div>
           <h1>Daily log</h1>
-          <p className="muted">Everything that happened each day and how the balance changed.</p>
+          <p className="muted">Each day, and how the balance changed.</p>
         </div>
       </div>
       {log.length > 0 && (
@@ -116,7 +116,7 @@ export function DailyLog() {
                     {formatMonth(m)} <small>{fmt(ledger.month(m).earned)} pts earned</small>
                   </h2>
                 )}
-                <details className="panel log-day" open={i === 0 || filtered}>
+                <details className="panel log-day" open={filtered}>
                   <summary>
                     <span className="date-chip" aria-hidden>
                       <strong>{parts(d.date).d}</strong>
