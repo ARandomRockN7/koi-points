@@ -1361,6 +1361,23 @@ table.data {
   display: block;
   color: var(--muted);
 }
+.log-who {
+  font-weight: 600;
+  color: var(--heading-2);
+}
+.log-pts {
+  text-align: right;
+  font-weight: 700;
+}
+.log-pts small {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.page-head .ws-tag {
+  margin-top: 8px;
+}
 .log-nums {
   text-align: right;
   flex: none;
@@ -3340,6 +3357,11 @@ button,
     border-radius: 50%;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
     z-index: 16;
+  }
+  body:has(.quick-add) .log-entries,
+  body:has(.quick-add) .log-day > summary,
+  body:has(.quick-add) .log-foot {
+    padding-right: 68px;
   }
   body:has(dialog[open]) .quick-add {
     visibility: hidden;

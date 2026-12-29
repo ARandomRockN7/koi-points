@@ -23,7 +23,7 @@ import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
-import { Plans } from './Plans';
+import { CoreForm, GoalForm, Plans, ProjectForm } from './Plans';
 import { Today, Wallet } from './Today';
 import { AppCtx, Avatar, Modal, useTopDialog, type Ctx, type View } from './ui';
 
@@ -166,13 +166,14 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
 ];
 
 const MORE: { view: View; label: string; icon: IconName; blurb: string }[] = [
-  { view: 'plans', label: 'Plans', icon: 'target', blurb: 'Goals, projects, and core tasks' },
+  { view: 'plans', label: 'Goals', icon: 'target', blurb: 'Goals, projects, and core tasks' },
   { view: 'habits', label: 'Habits', icon: 'habits', blurb: 'What each habit is worth' },
   { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and account' },
 ];
 
 function readView(): View {
-  const v = location.hash.slice(1) as View;
+  const raw = location.hash.slice(1);
+  const v = (raw === 'goals' ? 'plans' : raw) as View;
   return [...NAV.map((n) => n.view), ...MORE.map((n) => n.view)].includes(v) ? v : 'today';
 }
 
@@ -732,6 +733,12 @@ function Workspace({
             <TaskForm onDone={() => setAdding(null)} />
           ) : adding === 'reward' ? (
             <RewardForm onDone={() => setAdding(null)} />
+          ) : adding === 'family-goal' ? (
+            <GoalForm onDone={() => setAdding(null)} />
+          ) : adding === 'project' ? (
+            <ProjectForm onDone={() => setAdding(null)} />
+          ) : adding === 'core' ? (
+            <CoreForm today={state!.today} onDone={() => setAdding(null)} />
           ) : (
             <LearnerQuick kind={adding} onDone={() => setAdding(null)} />
           )}

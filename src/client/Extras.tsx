@@ -6,7 +6,8 @@ import { Empty, Modal, useApp } from './ui';
 
 export const APP_VERSION = __APP_VERSION__;
 
-export type QuickKind = 'habit' | 'task' | 'reward' | 'request' | 'update' | 'goal';
+export type QuickKind =
+  'habit' | 'task' | 'reward' | 'request' | 'update' | 'goal' | 'family-goal' | 'project' | 'core';
 
 export const QUICK_TITLE: Record<QuickKind, string> = {
   habit: 'Add a habit',
@@ -14,18 +15,25 @@ export const QUICK_TITLE: Record<QuickKind, string> = {
   reward: 'Add a reward',
   request: 'Request a reward',
   update: 'Update a bonus task',
-  goal: 'Choose a goal',
+  goal: 'Choose a reward goal',
+  'family-goal': 'Add a goal',
+  project: 'Add a project',
+  core: 'Add a core task',
 };
 
 const REVIEWER: [QuickKind, IconName, string, string][] = [
   ['habit', 'habits', 'Habit', 'Add a new habit'],
   ['task', 'task', 'Bonus task', 'A one-time job'],
   ['reward', 'rewards', 'Reward', 'Something to earn'],
+  ['family-goal', 'target', 'Goal', 'Something you are working toward'],
+  ['project', 'note', 'Project', 'A job you check day by day'],
+  ['core', 'check', 'Core task', 'Required before the day’s points count'],
 ];
 const LEARNER: [QuickKind, IconName, string, string][] = [
   ['request', 'rewards', 'Request a reward', 'Ask for something you earned'],
   ['update', 'task', 'Update a bonus task', 'Show how a one-time job is going'],
-  ['goal', 'target', 'Choose a goal', 'Pick what you’re saving for'],
+  ['goal', 'target', 'Choose a reward goal', 'Pick what you’re saving for'],
+  ['project', 'note', 'Project', 'Start a project you can check each day'],
 ];
 
 export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
