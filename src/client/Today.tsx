@@ -10,9 +10,10 @@ import {
   weekIndex,
 } from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
-import { fmt, funding, goalReward, percent } from '../domain/scoring';
+import { weekStart } from '../domain/review';
+import { fmt, funding, goalReward, percent, pointsCompare } from '../domain/scoring';
 import type { Habit } from '../domain/types';
-import { Bar, Empty, Modal, Panel, useApp } from './ui';
+import { Bar, Empty, Modal, Panel, StatTiles, useApp } from './ui';
 
 export const weekOf = (d: string) => {
   const start = addDays(d, -weekIndex(d));
@@ -336,6 +337,8 @@ export function Today() {
           )}
         </div>
 
+        <WeekGlance date={date} beforeStart={beforeStart} opening={opening} />
+
         <CoreTasks date={date} future={future} beforeStart={beforeStart} />
 
         <div className="list-head">
@@ -473,6 +476,109 @@ function PointValues({ date, onClose }: { date: string; onClose: () => void }) {
         </button>
       )}
     </Modal>
+  );
+}
+
+function WeekGlance({
+  date,
+  beforeStart,
+  opening,
+}: {
+  date: string;
+  beforeStart: boolean;
+  opening: string | null;
+}) {
+  const { ledger, today, go, isReviewer } = useApp();
+  const start = weekStart(date);
+  const prevStart = addDays(start, -7);
+  const current = ledger.week(start);
+  const previous = ledger.week(prevStart);
+  const compare = pointsCompare(current, previous, 'last week');
+  const core = ledger.corePeriod(date, date);
+  const plans = ledger.planCounts(today);
+  const review = ledger.reviewCounts();
+  const waiting = review.requests + review.bonusWaiting + review.projectsWaiting + review.repairs;
+  const closed = beforeStart || (!!opening && today < opening);
+  return (
+    <Panel title="This week" className="week-glance">
+      {closed ? (
+        <p className="small muted info-note" data-testid="week-glance-closed">
+          Tracking starts {opening ? formatDate(opening, 'long') : 'soon'}. This week’s numbers stay at zero
+          until then. Unmarked days are not misses.
+        </p>
+      ) : (
+        <>
+          <StatTiles
+            testid="week-glance"
+            items={[
+              { label: 'Days marked', value: fmt(current.days), testid: 'week-days-marked' },
+              { label: 'Points earned', value: fmt(current.earned), testid: 'week-earned' },
+              {
+                label: 'Completion',
+                value: current.completion === null ? '—' : percent(current.completion),
+                testid: 'week-completion',
+              },
+              { label: 'Perfect days', value: fmt(current.perfectDays), testid: 'week-perfect' },
+            ]}
+          />
+          {compare && (
+            <p className="small muted info-note" data-testid="week-compare">
+              {compare}
+            </p>
+          )}
+          <p className="small muted info-note">
+            Practiced {ledger.practicedInLast(7, date <= today ? date : today)} of the last 7 days. Unmarked
+            days are not misses.
+          </p>
+        </>
+      )}
+      {(core.due > 0 || plans.goalsOpen > 0 || plans.projectsOpen > 0 || (isReviewer && waiting > 0)) && (
+        <StatTiles
+          testid="today-plans"
+          items={[
+            ...(core.due > 0
+              ? [
+                  {
+                    label: 'Core tasks today',
+                    value: `${fmt(core.done)} of ${fmt(core.due)}`,
+                    testid: 'core-today',
+                  },
+                ]
+              : []),
+            ...(plans.goalsOpen > 0
+              ? [{ label: 'Open goals', value: fmt(plans.goalsOpen), testid: 'open-goals' }]
+              : []),
+            ...(plans.projectsOpen + plans.projectsWaiting > 0
+              ? [
+                  {
+                    label: 'Open projects',
+                    value: fmt(plans.projectsOpen + plans.projectsWaiting),
+                    testid: 'open-projects',
+                  },
+                ]
+              : []),
+            ...(isReviewer && waiting > 0
+              ? [{ label: 'Waiting for review', value: fmt(waiting), testid: 'waiting-review' }]
+              : []),
+          ]}
+        />
+      )}
+      <div className="row">
+        <button className="link" onClick={() => go('progress')}>
+          See progress
+        </button>
+        {(plans.goalsOpen > 0 || plans.projectsOpen > 0 || core.due > 0) && (
+          <button className="link" onClick={() => go('plans')}>
+            Open plans
+          </button>
+        )}
+        {isReviewer && waiting > 0 && (
+          <button className="link" onClick={() => go('family')}>
+            Open review
+          </button>
+        )}
+      </div>
+    </Panel>
   );
 }
 
