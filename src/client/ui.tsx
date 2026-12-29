@@ -396,14 +396,41 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
   small?: boolean;
 }) {
+  const move = (next: number, root: HTMLElement) => {
+    const i = (next + options.length) % options.length;
+    onChange(options[i].value);
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    tabs[i]?.focus();
+  };
   return (
-    <div className={`tabs ${small ? 'small' : ''}`} role="tablist" aria-label={label}>
+    <div
+      className={`tabs ${small ? 'small' : ''}`}
+      role="tablist"
+      aria-label={label}
+      onKeyDown={(e) => {
+        const i = options.findIndex((o) => o.value === value);
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          move(i + 1, e.currentTarget);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          move(i - 1, e.currentTarget);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          move(0, e.currentTarget);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          move(options.length - 1, e.currentTarget);
+        }
+      }}
+    >
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="tab"
           aria-selected={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
         >
           {o.label}

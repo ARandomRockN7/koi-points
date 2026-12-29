@@ -97,9 +97,13 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await expect(page.getByTestId('period-earned')).toHaveText('1,994');
   await expect(page.getByTestId('period-completion')).toHaveText('77%');
   await expect(page.getByTestId('progress-glance')).toBeVisible();
+  await expect(page.getByTestId('progress-charts')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Points' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Habit completion' })).toBeVisible();
   await expect(page.getByTestId('day-streak')).toBeVisible();
-  await expect(page.getByTestId('perfect-days')).toBeVisible();
-  await expect(page.getByTestId('days-marked')).toBeVisible();
+  await expect(page.getByTestId('best-streak')).toBeVisible();
+  await expect(page.getByTestId('completion-rate')).toBeVisible();
+  await expect(page.getByTestId('habit-history')).toBeVisible();
   await expect(page.locator('.top-balance')).toContainText('5,436');
   await page.getByRole('tab', { name: 'Grid' }).click();
   await page
@@ -276,9 +280,16 @@ for (const [w, h] of [
         ).toBeLessThanOrEqual(0);
         await page.getByRole('tab', { name: 'Week' }).click();
         await expect(page.locator('.week-grid')).toBeVisible();
+        await expect(page.getByTestId('progress-charts')).toBeVisible();
+        await expect(page.getByTestId('habit-history')).toBeVisible();
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
         ).toBeLessThanOrEqual(0);
+        expect(
+          await page
+            .locator('.trend-chart')
+            .evaluateAll((els) => els.every((el) => el.scrollWidth - el.clientWidth <= 1)),
+        ).toBe(true);
         await page.getByRole('tab', { name: 'Month' }).click();
         await page.locator('.period-label').click();
         await page.getByLabel('Year', { exact: true }).fill('2031');
