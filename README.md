@@ -48,7 +48,7 @@ The server checks every action, and Postgres row-level security enforces the sam
 
 - Switch between the Family and Practice workspaces with the label in the top bar. Practice is marked in gold.
 - On **Today**, tap the round check to mark a habit done. Tap the habit’s name to clear a mark, add a note or see its progress.
-- **Progress** has week, month and year views.
+- **Progress** has week, month and year views, with compact charts for points and habit completion.
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.

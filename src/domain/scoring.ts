@@ -183,6 +183,22 @@ export interface PeriodSummary {
 
 export type CellState = 'done' | 'missed' | 'unmarked' | 'inactive' | 'future';
 
+/** One bucket on a Progress chart. Empty and pre-tracking days stay blank. */
+export type TrendKind = 'before' | 'future' | 'empty' | 'recorded';
+
+export interface TrendPoint {
+  key: string;
+  date: IsoDate;
+  kind: TrendKind;
+  /** Day or month points, including reviewer adjustments. */
+  points: number;
+  adjustments: number;
+  done: number;
+  eligible: number;
+  /** Null when the bucket has no recorded habit marks. */
+  completion: number | null;
+}
+
 export class Ledger {
   readonly habits: Map<string, Habit>;
   readonly rewards: Map<string, Reward>;
@@ -468,6 +484,84 @@ export class Ledger {
   year(y: number) {
     const months = yearMonths(y).map((month) => ({ month, ...this.month(month) }));
     return { months, total: this.period(`${y}-01-01`, `${y}-12-31`) };
+  }
+
+  /**
+   * Daily points and completion for Progress charts.
+   * Days before tracking stay empty. Unmarked days are not treated as misses.
+   */
+  trend(from: IsoDate, to: IsoDate): TrendPoint[] {
+    const adjustments = new Map<IsoDate, number>();
+    for (const a of this.data.adjustments ?? []) {
+      if (a.date < from || a.date > to || a.date > this.today) continue;
+      adjustments.set(a.date, (adjustments.get(a.date) ?? 0) + a.points);
+    }
+    const out: TrendPoint[] = [];
+    for (let date = from; date <= to; date = addDays(date, 1)) {
+      const adj = adjustments.get(date) ?? 0;
+      if (!this.openOn(date)) {
+        out.push({
+          key: date,
+          date,
+          kind: 'before',
+          points: adj,
+          adjustments: adj,
+          done: 0,
+          eligible: 0,
+          completion: null,
+        });
+        continue;
+      }
+      if (date > this.today) {
+        out.push({
+          key: date,
+          date,
+          kind: 'future',
+          points: 0,
+          adjustments: 0,
+          done: 0,
+          eligible: this.eligibleCount(date),
+          completion: null,
+        });
+        continue;
+      }
+      const day = this.day(date);
+      const points = day.earned + adj;
+      const recorded = day.recorded;
+      out.push({
+        key: date,
+        date,
+        kind: recorded || points !== 0 ? 'recorded' : 'empty',
+        points,
+        adjustments: adj,
+        done: day.done,
+        eligible: day.eligible,
+        completion: recorded && day.eligible > 0 ? day.done / day.eligible : null,
+      });
+    }
+    return out;
+  }
+
+  /** Monthly points and completion for the year Progress charts. */
+  monthTrend(year: number): TrendPoint[] {
+    return yearMonths(year).map((month) => {
+      const days = monthDays(month);
+      const summary = this.month(month);
+      const start = days[0];
+      const before = days.every((d) => !this.openOn(d));
+      const future = start > this.today;
+      const recorded = summary.days > 0 || summary.earned !== 0;
+      return {
+        key: month,
+        date: start,
+        kind: before ? 'before' : future ? 'future' : recorded ? 'recorded' : 'empty',
+        points: summary.earned,
+        adjustments: summary.adjustments,
+        done: summary.done,
+        eligible: summary.eligible,
+        completion: summary.completion,
+      };
+    });
   }
 
   habitTotals(h: Habit, dates: IsoDate[]) {

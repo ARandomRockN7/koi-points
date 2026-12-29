@@ -65,6 +65,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Progress shows the day streak, perfect days, and days marked. Extra numbers stay behind More numbers.',
       },
+      {
+        kind: 'New',
+        text: 'Progress charts show points and habit completion over time. Days before tracking stay empty.',
+      },
     ],
   },
 ];
