@@ -71,7 +71,7 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'Improved',
-        text: 'Settings can export the workspace, and a V6 workbook import is no longer offered.',
+        text: 'Settings can export the workspace. Import, restore, and import history are no longer offered.',
       },
     ],
   },

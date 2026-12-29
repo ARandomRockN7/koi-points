@@ -2,20 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
 import { api, download, request, type AppState } from './api';
-import { CommandForm, Field, Modal, Panel, profileName, useApp } from './ui';
-
-type Preview = { kind: 'restore'; stageId: string; preview: any };
-
-const LABEL: Record<string, string> = {
-  habits: 'Habits',
-  rewards: 'Rewards',
-  checkins: 'Check-ins',
-  bonusTasks: 'Bonus tasks',
-  purchases: 'Reward requests',
-  legacySlots: 'Schedule slots',
-};
-
-const pts = (n: number | null) => (n == null ? 'On hold' : `${fmt(n)} pts`);
+import { CommandForm, Modal, Panel, useApp } from './ui';
 
 export function DataTools({ setup }: { setup?: boolean }) {
   const { profile, state, setState, notify, run, today, lastError, ledger, openDay } = useApp();
@@ -24,10 +11,7 @@ export function DataTools({ setup }: { setup?: boolean }) {
   const initialized = state.data.settings.initialized;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [confirm, setConfirm] = useState<
-    { kind: 'reset' } | { kind: 'rollback'; id: number; name: string } | null
-  >(null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [handoff, setHandoff] = useState(false);
 
   useEffect(() => {
@@ -47,23 +31,6 @@ export function DataTools({ setup }: { setup?: boolean }) {
     } finally {
       setBusy(false);
     }
-  };
-
-  const pickRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    await attempt(async () => {
-      if (file.size > 30 * 1024 * 1024) throw new Error('That file is too large.');
-      const buf = await file.arrayBuffer();
-      let json: unknown;
-      try {
-        json = JSON.parse(new TextDecoder().decode(buf));
-      } catch {
-        throw new Error('That file is not valid JSON.');
-      }
-      setPreview({ kind: 'restore', ...(await api<Omit<Preview, 'kind'>>(`${base}/restore/preview`, json)) });
-    });
   };
 
   const get = (path: string, name: string, type: string) =>
@@ -140,11 +107,6 @@ export function DataTools({ setup }: { setup?: boolean }) {
             </button>
           </div>
         )}
-        {initialized && (
-          <Field label="Restore from a backup" hint="A backup file from this workspace.">
-            <input type="file" accept=".json" disabled={busy} onChange={pickRestore} />
-          </Field>
-        )}
         {setup && !initialized && (
           <p className="small muted">
             {profile === 'practice'
@@ -213,75 +175,26 @@ export function DataTools({ setup }: { setup?: boolean }) {
           </details>
         )}
 
-        {state.imports.length > 0 && (
-          <details>
-            <summary>Import history</summary>
-            <ul className="plain divided small">
-              {state.imports.map((i) => (
-                <li key={i.id} className="lib-row">
-                  <span>
-                    <strong>{i.sourceName}</strong> · {i.kind} · {new Date(i.appliedAt).toLocaleString()}
-                    {i.actor && ` · ${i.actor}`}
-                    {i.summary?.applied != null && ` · ${fmt(i.summary.applied)} records`}
-                    {i.rolledBackAt && ' · rolled back'}
-                  </span>
-                  {i.canRollback && (
-                    <button
-                      className="btn small"
-                      onClick={() => setConfirm({ kind: 'rollback', id: i.id, name: i.sourceName })}
-                    >
-                      Roll back
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="small muted">{fmt(state.legacyCount)} original schedule slots are preserved.</p>
-          </details>
-        )}
-
         {profile === 'practice' && initialized && (
           <div>
-            <button className="btn danger" onClick={() => setConfirm({ kind: 'reset' })}>
+            <button className="btn danger" onClick={() => setConfirmReset(true)}>
               Reset Testing workspace
             </button>
           </div>
         )}
       </div>
 
-      {preview && (
-        <Modal wide title="Review backup" onClose={() => setPreview(null)}>
-          <PreviewBody
-            p={preview}
-            base={base}
-            onDone={(s, m) => {
-              setPreview(null);
-              finish(s, m);
-            }}
-          />
-        </Modal>
-      )}
-      {confirm && (
-        <Modal
-          title={confirm.kind === 'reset' ? 'Reset Testing workspace' : `Roll back ${confirm.name}`}
-          onClose={() => setConfirm(null)}
-        >
+      {confirmReset && (
+        <Modal title="Reset Testing workspace" onClose={() => setConfirmReset(false)}>
           <CommandForm
             danger
-            submit={confirm.kind === 'reset' ? 'Reset Testing' : 'Roll back'}
-            confirm={
-              confirm.kind === 'reset'
-                ? 'Replace all Testing changes. Live data stays as it is.'
-                : 'Undo this import and every change made after it.'
-            }
-            onDone={() => setConfirm(null)}
+            submit="Reset Testing"
+            confirm="Replace all Testing changes. Live data stays as it is."
+            onDone={() => setConfirmReset(false)}
             onSubmit={async () => {
               try {
-                const s =
-                  confirm.kind === 'reset'
-                    ? await api(`${base}/reset`, { confirmed: true })
-                    : await api(`${base}/import/rollback`, { id: confirm.id, confirmed: true });
-                finish(s, confirm.kind === 'reset' ? 'Testing workspace reset.' : 'Import rolled back.');
+                const s = await api(`${base}/reset`, { confirmed: true });
+                finish(s, 'Testing workspace reset.');
                 return { message: 'ok' };
               } catch (e) {
                 lastError.current = (e as Error).message;
@@ -292,73 +205,5 @@ export function DataTools({ setup }: { setup?: boolean }) {
         </Modal>
       )}
     </Panel>
-  );
-}
-
-function PreviewBody({
-  p,
-  base,
-  onDone,
-}: {
-  p: Preview;
-  base: string;
-  onDone: (s: AppState, msg: string) => void;
-}) {
-  const { lastError, profile } = useApp();
-  const [saving, setSaving] = useState(false);
-  const v = p.preview;
-  return (
-    <div className="stack-sm">
-      <p>
-        Backup from <strong>{new Date(v.exportedAt).toLocaleString()}</strong> for the {profileName(profile)}{' '}
-        workspace.
-      </p>
-      <dl className="kv">
-        {Object.entries(v.counts as Record<string, number>).map(([k, n]) => (
-          <div key={k}>
-            <dt>{LABEL[k] ?? k}</dt>
-            <dd>{fmt(n)}</dd>
-          </div>
-        ))}
-        <div>
-          <dt>Dates</dt>
-          <dd>{v.earliest ? `${formatDate(v.earliest)} – ${formatDate(v.latest)}` : 'No activity'}</dd>
-        </div>
-        <div>
-          <dt>Balance now</dt>
-          <dd>{pts(v.currentBalance)}</dd>
-        </div>
-        <div>
-          <dt>Balance after restore</dt>
-          <dd>{pts(v.balance)}</dd>
-        </div>
-      </dl>
-      {v.invalidMarks > 0 && (
-        <p className="alert error">{v.invalidMarks} check-ins in this backup are invalid.</p>
-      )}
-      <CommandForm
-        submit={saving ? 'Applying…' : 'Restore backup'}
-        danger
-        confirm={`Replace all ${profileName(profile)} data with this backup.`}
-        onSubmit={async () => {
-          setSaving(true);
-          try {
-            onDone(
-              await api(`${base}/restore/apply`, {
-                stageId: p.stageId,
-                confirmed: true,
-                revision: v.revision,
-              }),
-              'Backup restored.',
-            );
-            return { message: 'ok' };
-          } catch (e) {
-            lastError.current = (e as Error).message;
-            setSaving(false);
-            return null;
-          }
-        }}
-      />
-    </div>
   );
 }

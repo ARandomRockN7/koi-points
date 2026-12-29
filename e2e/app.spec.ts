@@ -156,26 +156,22 @@ test('failed save can be retried once', async ({ page }) => {
   await expect(balance(page)).toHaveText('10');
 });
 
-test('backup, restore and import preview', async ({ page }) => {
+test('settings export downloads and hides import controls', async ({ page }) => {
   await signIn(page);
   await openWorkspace(page, 'Practice');
   await nav(page, 'Review');
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'TickTick' })).toHaveCount(0);
-  const dl = page.waitForEvent('download');
+  const backup = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
-  const file = await (await dl).path();
+  expect(await (await backup).path()).toBeTruthy();
   const exported = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export workspace' }).click();
-  const exportFile = await (await exported).path();
-  expect(exportFile).toBeTruthy();
+  expect(await (await exported).path()).toBeTruthy();
   await expect(page.getByLabel('Import a V6 workbook or snapshot')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Reset Testing workspace' }).click();
-  await confirmDialog(page, 'Reset Testing');
-  await expect(page.locator('.top-balance')).toHaveText('5,424 pts');
-  await page.getByLabel('Restore from a backup').setInputFiles(file);
-  await confirmDialog(page, 'Restore backup');
-  await expect(page.locator('.top-balance')).toHaveText('5,376 pts');
+  await expect(page.getByLabel('Restore from a backup')).toHaveCount(0);
+  await expect(page.getByText('Import history')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign out' }).first()).toBeVisible();
 });
 
 test('viewer is read-only', async ({ page, browser }) => {

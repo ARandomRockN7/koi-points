@@ -53,7 +53,7 @@ The server checks every action, and Postgres row-level security enforces the sam
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.
 - The version number opens the notes for version 1.00.
-- Export the workspace from **Review → Settings → Data**. Restore a backup in the same place; a preview appears before anything changes.
+- Export the workspace from **Review → Settings → Data**.
 - CSV exports put an apostrophe before text that a spreadsheet could run as a formula, such as a note starting with `=`. Text that already starts with apostrophes before such a character gets one more, so removing a single leading apostrophe from those cells restores the original text. Numbers are exported unchanged.
 
 ## Connect hosted Supabase
