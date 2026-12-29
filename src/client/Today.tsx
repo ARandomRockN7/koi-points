@@ -81,7 +81,7 @@ function FamilyGoals() {
     <Panel
       title="Goals"
       action={
-        <button className="link small" onClick={() => go('plans')}>
+        <button className="link" onClick={() => go('plans')}>
           All goals
         </button>
       }

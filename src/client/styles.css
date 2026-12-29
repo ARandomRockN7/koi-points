@@ -1431,6 +1431,48 @@ table.data {
 .log-foot {
   padding: 6px 14px 12px;
 }
+.log-toolbar .field {
+  flex: 1 1 220px;
+  min-width: min(220px, 100%);
+}
+.toolbar.log-toolbar input.search,
+.toolbar.log-toolbar select {
+  flex: none;
+  min-height: 44px;
+  width: 100%;
+  max-width: none;
+}
+.log-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.log-filters-label {
+  font-weight: 600;
+  color: var(--heading);
+}
+.log-filters .filter-chip {
+  min-height: 44px;
+  border-color: var(--input-border);
+}
+.log-day > summary {
+  min-height: 44px;
+}
+.log-day > summary:focus-visible,
+.log-label .link:focus-visible,
+.log-foot .link:focus-visible,
+.choice-tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.log-label .link,
+.log-foot .link,
+.today-side .link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
 
 /* Rewards */
 .reward-grid {
@@ -2131,6 +2173,9 @@ button,
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+.choice-tile {
+  border-color: var(--input-border);
 }
 .menu-list button:hover:not(:disabled),
 .choice-tile:hover:not(:disabled) {

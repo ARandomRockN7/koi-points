@@ -73,6 +73,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'The daily log shows points, who acted, and why. Streaks stay on Progress.',
       },
+      {
+        kind: 'Improved',
+        text: 'Goals, Add, and the log keep visible labels, 44-pixel targets, and a clear keyboard focus ring.',
+      },
     ],
   },
 ];

@@ -160,8 +160,8 @@ function AdjustPoints() {
                   {error}
                 </p>
               )}
-              <button className="btn primary" disabled={busy} type="submit">
-                {direction === 'add' ? 'Save points' : 'Review subtraction'}
+              <button className="btn primary" disabled={busy} aria-busy={busy || undefined} type="submit">
+                {busy ? 'Saving…' : direction === 'add' ? 'Save points' : 'Review subtraction'}
               </button>
             </form>
           )}
@@ -212,25 +212,34 @@ export function DailyLog() {
       </div>
       {log.length > 0 && (
         <>
-          <div className="toolbar">
-            <input
-              type="search"
-              className="search"
-              aria-label="Search the log"
-              placeholder="Search the log"
-              value={search}
-              onChange={(e) => reset(setSearch)(e.target.value)}
-            />
-            <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
-              <option value="">All months</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
+          <div className="toolbar log-toolbar">
+            <Field label="Search the log">
+              <input
+                type="search"
+                className="search"
+                aria-label="Search the log"
+                placeholder="Search the log"
+                value={search}
+                onChange={(e) => reset(setSearch)(e.target.value)}
+              />
+            </Field>
+            <Field label="Month">
+              <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
+                <option value="">All months</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {formatMonth(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
-          <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+          <div className="log-filters">
+            <span className="log-filters-label" id="log-show-label">
+              Show
+            </span>
+            <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+          </div>
         </>
       )}
       {shown.length === 0 ? (

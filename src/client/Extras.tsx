@@ -60,6 +60,7 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
               {(isReviewer ? REVIEWER : LEARNER).map(([k, icon, name, hint]) => (
                 <button
                   key={k}
+                  type="button"
                   className="choice-tile"
                   aria-label={name}
                   aria-describedby={`quick-${k}`}
