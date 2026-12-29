@@ -77,6 +77,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Progress charts and stats have visible labels, larger tap targets, keyboard controls, and clearer contrast.',
       },
+      {
+        kind: 'New',
+        text: 'Habits, tasks, goals, projects, and rewards can use a picture from a grouped gallery, or a custom upload. The picker uses labelled controls, 44px targets, and keyboard group tabs.',
+      },
     ],
   },
 ];

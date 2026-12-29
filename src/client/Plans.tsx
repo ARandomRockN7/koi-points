@@ -3,6 +3,8 @@ import { formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
 import type { Project, ProjectEvent } from '../domain/types';
 import { api } from './api';
+import { CategoryIcon } from './icons';
+import { PictureField } from './PicturePicker';
 import { CommandForm, Empty, Field, Modal, Panel, useApp, useForm } from './ui';
 
 export function Plans() {
@@ -86,12 +88,15 @@ export function Plans() {
             ) : (
               <ul className="plain plan-list">
                 {goals.map((g) => (
-                  <li key={g.id}>
-                    <strong>{g.name}</strong>
-                    <small>
-                      {g.status}
-                      {g.detail ? ` · ${g.detail}` : ''}
-                    </small>
+                  <li key={g.id} className="plan-item">
+                    <CategoryIcon category={null} name={g.name} picture={g.picture} />
+                    <span>
+                      <strong>{g.name}</strong>
+                      <small>
+                        {g.status}
+                        {g.detail ? ` · ${g.detail}` : ''}
+                      </small>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -108,13 +113,16 @@ export function Plans() {
             ) : (
               <ul className="plain plan-list">
                 {cores.map((t) => (
-                  <li key={t.id}>
-                    <strong>{t.name}</strong>
-                    <small>
-                      From {formatDate(t.startDate, 'short')}
-                      {t.endDate ? ` to ${formatDate(t.endDate, 'short')}` : ''}
-                      {t.definition ? ` · ${t.definition}` : ''}
-                    </small>
+                  <li key={t.id} className="plan-item">
+                    <CategoryIcon category={null} name={t.name} picture={t.picture} />
+                    <span>
+                      <strong>{t.name}</strong>
+                      <small>
+                        From {formatDate(t.startDate, 'short')}
+                        {t.endDate ? ` to ${formatDate(t.endDate, 'short')}` : ''}
+                        {t.definition ? ` · ${t.definition}` : ''}
+                      </small>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -168,13 +176,16 @@ function ProjectCard({ project }: { project: Project }) {
   return (
     <article className="project-card">
       <header className="row">
-        <div>
-          <strong>{project.name}</strong>
-          <small className="muted">
-            {statusLabel(project.status)}
-            {project.points ? ` · ${fmt(project.points)} pts` : ''}
-            {project.goal ? ` · ${project.goal}` : ''}
-          </small>
+        <div className="plan-item">
+          <CategoryIcon category={null} name={project.name} picture={project.picture} />
+          <div>
+            <strong>{project.name}</strong>
+            <small className="muted">
+              {statusLabel(project.status)}
+              {project.points ? ` · ${fmt(project.points)} pts` : ''}
+              {project.goal ? ` · ${project.goal}` : ''}
+            </small>
+          </div>
         </div>
         <span className="chip">
           {checks} {checks === 1 ? 'check' : 'checks'}
@@ -316,12 +327,21 @@ function CheckForm({ project }: { project: Project }) {
 
 function GoalForm({ onDone }: { onDone: () => void }) {
   const { run } = useApp();
-  const { v, bind } = useForm({ name: '', detail: '' });
+  const { v, setV, bind } = useForm({ name: '', detail: '', picture: '' });
   return (
-    <CommandForm submit="Add goal" onDone={onDone} onSubmit={() => run('goal.save', v)}>
+    <CommandForm
+      submit="Add goal"
+      onDone={onDone}
+      onSubmit={() => run('goal.save', { ...v, picture: v.picture || null })}
+    >
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((s) => ({ ...s, picture }))}
+        name={v.name}
+      />
       <Field label="Detail">
         <input maxLength={300} {...bind('detail')} />
       </Field>
@@ -331,16 +351,28 @@ function GoalForm({ onDone }: { onDone: () => void }) {
 
 function ProjectForm({ onDone }: { onDone: () => void }) {
   const { run } = useApp();
-  const { v, bind } = useForm({ name: '', goal: '', points: '50' });
+  const { v, setV, bind } = useForm({ name: '', goal: '', points: '50', picture: '' });
   return (
     <CommandForm
       submit="Add project"
       onDone={onDone}
-      onSubmit={() => run('project.save', { name: v.name, goal: v.goal, points: Number(v.points) })}
+      onSubmit={() =>
+        run('project.save', {
+          name: v.name,
+          goal: v.goal,
+          points: Number(v.points),
+          picture: v.picture || null,
+        })
+      }
     >
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((s) => ({ ...s, picture }))}
+        name={v.name}
+      />
       <Field label="What it is for">
         <input maxLength={300} {...bind('goal')} />
       </Field>
@@ -355,7 +387,7 @@ function CoreForm({ today, onDone }: { today: string; onDone: () => void }) {
   const { run, state } = useApp();
   const opening = state.data.settings.openingDate;
   const start = opening && opening > today ? opening : today;
-  const { v, bind } = useForm({ name: '', definition: '', startDate: start, endDate: '' });
+  const { v, setV, bind } = useForm({ name: '', definition: '', startDate: start, endDate: '', picture: '' });
   return (
     <CommandForm
       submit="Add core task"
@@ -366,12 +398,18 @@ function CoreForm({ today, onDone }: { today: string; onDone: () => void }) {
           definition: v.definition,
           startDate: v.startDate,
           endDate: v.endDate || null,
+          picture: v.picture || null,
         })
       }
     >
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((s) => ({ ...s, picture }))}
+        name={v.name}
+      />
       <Field label="What counts">
         <input maxLength={300} {...bind('definition')} />
       </Field>

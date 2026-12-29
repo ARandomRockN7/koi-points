@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatDate } from '../domain/dates';
 import { fmt, funding, goalReward } from '../domain/scoring';
 import { CategoryIcon, Icon } from './icons';
+import { PictureField } from './PicturePicker';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
 import { Wallet } from './Today';
 import {
@@ -43,7 +44,7 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
       onSubmit={() => run('purchase.request', { rewardId, notes, expectedCost: r.cost })}
     >
       <div className="reward-hero">
-        <CategoryIcon category={r.category} name={r.name} large />
+        <CategoryIcon category={r.category} name={r.name} picture={r.picture} large />
         <strong>{r.name}</strong>
       </div>
       <dl className="kv">
@@ -80,7 +81,7 @@ function FeaturedGoal() {
   return (
     <section className="featured goal" aria-label="Your goal">
       <div className="reward-hero">
-        <CategoryIcon category={r.category} name={r.name} large />
+        <CategoryIcon category={r.category} name={r.name} picture={r.picture} large />
         <div>
           <span className="chip gold">Your goal</span>
           <h2>{r.name}</h2>
@@ -140,7 +141,7 @@ export function Rewards() {
     const live = r.availability === 'Available';
     return (
       <li key={r.id} className={`reward ${goal ? 'is-goal' : ''} ${live ? '' : 'off'}`}>
-        <CategoryIcon category={r.category} name={r.name} />
+        <CategoryIcon category={r.category} name={r.name} picture={r.picture} />
         <div className="reward-info">
           <h3>{r.name}</h3>
           <p className="cost">
@@ -290,6 +291,7 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
     category: reward?.category ?? '',
     cost: reward ? String(reward.cost) : '',
     notes: reward?.notes ?? '',
+    picture: reward?.picture ?? '',
   });
   const [avail, setAvail] = useState(reward?.availability ?? 'Available');
   return (
@@ -297,11 +299,19 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
       <CommandForm
         submit="Save reward"
         onDone={onDone}
-        onSubmit={() => run('reward.save', { id: reward?.id, ...v, cost: num(v.cost) })}
+        onSubmit={() =>
+          run('reward.save', { id: reward?.id, ...v, cost: num(v.cost), picture: v.picture || null })
+        }
       >
         <Field label="Name">
           <input required maxLength={120} {...bind('name')} />
         </Field>
+        <PictureField
+          value={v.picture}
+          onChange={(picture) => setV((s) => ({ ...s, picture }))}
+          name={v.name}
+          category={v.category}
+        />
         <Field label="Cost in points">
           <input type="number" min={1} max={1000000} required {...bind('cost')} />
         </Field>

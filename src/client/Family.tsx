@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { addDays, formatDate, isIsoDate } from '../domain/dates';
 import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
 import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
+import { CategoryIcon } from './icons';
+import { PictureField } from './PicturePicker';
 import { Accounts, MyAccount } from './Accounts';
 import { api } from './api';
 import { DataTools } from './DataTools';
@@ -239,6 +241,7 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
           {tasks.map((t) => (
             <li key={t.id} className="purchase">
               <div className="purchase-head">
+                <CategoryIcon category={t.category} name={t.name} picture={t.picture} />
                 <div>
                   <strong>{t.name}</strong>
                   <small className="muted">
@@ -672,6 +675,7 @@ function Tasks() {
   const item = (t: BonusTask) => (
     <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
       <div className="purchase-head">
+        <CategoryIcon category={t.category} name={t.name} picture={t.picture} />
         <div>
           <strong>{t.name}</strong>
           <small className="muted">
@@ -787,16 +791,23 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
     category: '',
     definition: '',
     notes: '',
+    picture: '',
   });
   return (
     <CommandForm
       submit="Add task"
       onDone={onDone}
-      onSubmit={() => run('task.create', { ...v, points: num(v.points) })}
+      onSubmit={() => run('task.create', { ...v, points: num(v.points), picture: v.picture || null })}
     >
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
+      <PictureField
+        value={v.picture}
+        onChange={(picture) => setV((s) => ({ ...s, picture }))}
+        name={v.name}
+        category={v.category}
+      />
       <Field label="Points">
         <input type="number" min={1} max={100000} required {...bind('points')} />
       </Field>

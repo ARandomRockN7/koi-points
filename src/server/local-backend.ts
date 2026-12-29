@@ -9,6 +9,7 @@ import m5 from '../../supabase/migrations/20261228000400_khoi_member_join.sql';
 import m6 from '../../supabase/migrations/20261228000500_khoi_plans.sql';
 import m7 from '../../supabase/migrations/20261228000600_khoi_project_proofs.sql';
 import m8 from '../../supabase/migrations/20261228000700_khoi_point_adjustments.sql';
+import m9 from '../../supabase/migrations/20261228000800_khoi_pictures.sql';
 import { DomainError } from '../domain/types';
 import { adminFn, storageError, type Backend, type Session } from './backend';
 
@@ -58,6 +59,7 @@ export async function localBackend(dir?: string): Promise<LocalBackend> {
     ['20261228000500', m6],
     ['20261228000600', m7],
     ['20261228000700', m8],
+    ['20261228000800', m9],
   ]) {
     const done = await pg.query('SELECT 1 FROM public.local_migrations WHERE name=$1', [name]);
     if (done.rows.length) continue;

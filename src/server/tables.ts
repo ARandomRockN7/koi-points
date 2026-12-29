@@ -14,6 +14,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'notes',
       'draft',
       'sort_order',
+      'picture',
     ],
   },
   habit_rates: {
@@ -37,10 +38,21 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
   days: { pk: ['day_id'], cols: ['day_id', 'date', 'perfect_rate'] },
-  rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes'] },
+  rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes', 'picture'] },
   bonus_tasks: {
     pk: ['id'],
-    cols: ['id', 'date', 'name', 'category', 'definition', 'points', 'status', 'approved_by', 'notes'],
+    cols: [
+      'id',
+      'date',
+      'name',
+      'category',
+      'definition',
+      'points',
+      'status',
+      'approved_by',
+      'notes',
+      'picture',
+    ],
   },
   purchases: {
     pk: ['key'],
@@ -90,11 +102,11 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   goals: {
     pk: ['id'],
-    cols: ['id', 'name', 'detail', 'status', 'created_by'],
+    cols: ['id', 'name', 'detail', 'status', 'created_by', 'picture'],
   },
   projects: {
     pk: ['id'],
-    cols: ['id', 'name', 'goal', 'status', 'created_by', 'points', 'approved_by', 'approved_date'],
+    cols: ['id', 'name', 'goal', 'status', 'created_by', 'points', 'approved_by', 'approved_date', 'picture'],
   },
   project_events: {
     pk: ['id'],
@@ -102,7 +114,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   core_tasks: {
     pk: ['id'],
-    cols: ['id', 'name', 'definition', 'start_date', 'end_date'],
+    cols: ['id', 'name', 'definition', 'start_date', 'end_date', 'picture'],
   },
   core_marks: {
     pk: ['date', 'core_id'],

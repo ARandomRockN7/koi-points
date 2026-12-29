@@ -68,6 +68,10 @@ A hosted deployment needs a Supabase project. Do not point Vercel at the local `
    - `supabase/migrations/20261228000200_khoi_hardening.sql`
    - `supabase/migrations/20261228000300_khoi_integrations.sql`
    - `supabase/migrations/20261228000400_khoi_member_join.sql`
+   - `supabase/migrations/20261228000500_khoi_plans.sql`
+   - `supabase/migrations/20261228000600_khoi_project_proofs.sql`
+   - `supabase/migrations/20261228000700_khoi_point_adjustments.sql`
+   - `supabase/migrations/20261228000800_khoi_pictures.sql`
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF
