@@ -2275,7 +2275,8 @@ button,
   max-height: 220px;
   overflow: auto;
 }
-.theme-choice {
+.theme-choice,
+.sound-choice {
   max-width: 320px;
 }
 .chip.kind-improved {

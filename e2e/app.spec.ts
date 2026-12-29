@@ -853,3 +853,35 @@ test('reviewer can adjust points and the learner cannot', async ({ page, browser
   await expect(page.getByTestId('daily-log')).toContainText('Reviewer');
   await observer.close();
 });
+
+test('success sound plays on completion and can be turned off', async ({ page }) => {
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.evaluate(() => localStorage.removeItem('khoi:sound'));
+  await page.getByRole('button', { name: 'Mark Reading Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('played');
+
+  await page.evaluate(() => {
+    document.documentElement.dataset.sound = '';
+  });
+  await page.getByRole('button', { name: 'Mark Math practice Missed' }).click();
+  await expect(page.locator('.toast')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound || '')).toBe('');
+
+  await page.getByRole('button', { name: 'Your account' }).click();
+  await expect(page.getByLabel('Success sound')).toHaveValue('on');
+  await page.getByLabel('Success sound').selectOption('off');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    document.documentElement.dataset.sound = '';
+  });
+  await page.getByRole('button', { name: 'Mark Math practice Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('skipped');
+});
+
+test('success sound stays quiet when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.evaluate(() => localStorage.removeItem('khoi:sound'));
+  await page.getByRole('button', { name: 'Mark Coding practice Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('skipped');
+});

@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { setSoundEnabled, soundEnabled, subscribeSound } from './sound';
 import { createPortal } from 'react-dom';
 import { fmt } from '../domain/scoring';
 import { CategoryIcon, Icon, type IconName } from './icons';
@@ -239,12 +240,32 @@ export function ThemeToggle() {
 export function ThemeChoice() {
   const [choice] = useTheme().split(':');
   return (
-    <label className="field theme-choice">
-      <span>Appearance</span>
-      <select value={choice} onChange={(e) => setTheme(e.target.value as Theme)}>
-        <option value="system">System (match this device)</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+    <>
+      <label className="field theme-choice">
+        <span>Appearance</span>
+        <select value={choice} onChange={(e) => setTheme(e.target.value as Theme)}>
+          <option value="system">System (match this device)</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <SoundChoice />
+    </>
+  );
+}
+
+function SoundChoice() {
+  const on = useSyncExternalStore(subscribeSound, soundEnabled, () => true);
+  return (
+    <label className="field sound-choice">
+      <span>Success sound</span>
+      <select
+        aria-label="Success sound"
+        value={on ? 'on' : 'off'}
+        onChange={(e) => setSoundEnabled(e.target.value === 'on')}
+      >
+        <option value="on">On</option>
+        <option value="off">Off</option>
       </select>
     </label>
   );
