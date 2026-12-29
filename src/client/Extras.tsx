@@ -267,6 +267,7 @@ function SoundChoice() {
         <option value="on">On</option>
         <option value="off">Off</option>
       </select>
+      <small>A Done mark still shows on the habit and in the message at the top.</small>
     </label>
   );
 }

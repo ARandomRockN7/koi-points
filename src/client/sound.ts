@@ -24,10 +24,6 @@ export function subscribeSound(listener: () => void) {
   };
 }
 
-function reducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 function respectMuteSwitch() {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (!session) return;
@@ -51,7 +47,7 @@ function mark(state: string) {
 
 /** Create or resume audio during a tap so a later completion can play. */
 export function unlockSound() {
-  if (!soundEnabled() || reducedMotion()) return;
+  if (!soundEnabled()) return;
   respectMuteSwitch();
   const AudioCtx = audioContextCtor();
   if (!AudioCtx) return;
@@ -67,9 +63,9 @@ export function armSound() {
   window.addEventListener('keydown', arm, { capture: true });
 }
 
-/** Short success ping. Skips when sound is off, motion is reduced, or the browser stays silent. */
+/** Short success ping. Skips when sound is off or the browser stays silent. Visual Done feedback stays either way. */
 export function playSuccess() {
-  if (!soundEnabled() || reducedMotion()) {
+  if (!soundEnabled()) {
     mark('skipped');
     return;
   }
