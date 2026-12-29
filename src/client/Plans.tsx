@@ -9,6 +9,14 @@ export function Plans() {
   const goals = state.data.goals;
   const projects = state.data.projects;
   const cores = state.data.coreTasks;
+  const blank = goals.length === 0 && projects.length === 0 && cores.length === 0;
+  const add = (kind: 'goal' | 'project' | 'core', label: string) =>
+    isReviewer ? (
+      <button className="btn small" onClick={() => setAdding(kind)}>
+        {label}
+      </button>
+    ) : undefined;
+
   return (
     <div className="stack">
       <div className="page-head">
@@ -18,91 +26,98 @@ export function Plans() {
         </div>
       </div>
 
-      <Panel
-        title="Goals"
-        action={
-          isReviewer ? (
-            <button className="btn small" onClick={() => setAdding('goal')}>
-              Add goal
-            </button>
-          ) : undefined
-        }
-      >
-        {goals.length === 0 ? (
-          <Empty title="No goals yet">
-            {isReviewer ? 'Add a goal the family is working toward.' : 'Goals will show up here.'}
-          </Empty>
-        ) : (
-          <ul className="plain plan-list">
-            {goals.map((g) => (
-              <li key={g.id}>
-                <strong>{g.name}</strong>
+      {blank ? (
+        <Panel title="Nothing planned yet">
+          <ul className="plain plan-starts">
+            <li className="lib-row">
+              <span>
+                <strong>Goals</strong>
                 <small>
-                  {g.status}
-                  {g.detail ? ` · ${g.detail}` : ''}
+                  {isReviewer ? 'Add a goal you are working toward.' : 'Goals will show up here.'}
                 </small>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-
-      <Panel
-        title="Projects"
-        action={
-          isReviewer ? (
-            <button className="btn small" onClick={() => setAdding('project')}>
-              Add project
-            </button>
-          ) : undefined
-        }
-      >
-        {projects.length === 0 ? (
-          <Empty title="No projects yet">
-            {isReviewer
-              ? 'Add a project. Khoi can write what is happening, and both of you will see the timeline.'
-              : 'Projects will show up here. You can add notes as they happen.'}
-          </Empty>
-        ) : (
-          <div className="stack">
-            {projects.map((p) => (
-              <ProjectCard key={p.id} project={p} />
-            ))}
-          </div>
-        )}
-      </Panel>
-
-      <Panel
-        title="Core tasks"
-        action={
-          isReviewer ? (
-            <button className="btn small" onClick={() => setAdding('core')}>
-              Add core task
-            </button>
-          ) : undefined
-        }
-      >
-        <p className="small muted">
-          A core task is required on the days it covers. If it is not done, that day’s points stay on hold
-          until it is done. Both of you can mark it.
-        </p>
-        {cores.length === 0 ? (
-          <Empty title="No core tasks">No daily requirement is set.</Empty>
-        ) : (
-          <ul className="plain plan-list">
-            {cores.map((t) => (
-              <li key={t.id}>
-                <strong>{t.name}</strong>
+              </span>
+              {add('goal', 'Add goal')}
+            </li>
+            <li className="lib-row">
+              <span>
+                <strong>Projects</strong>
                 <small>
-                  From {formatDate(t.startDate, 'short')}
-                  {t.endDate ? ` to ${formatDate(t.endDate, 'short')}` : ''}
-                  {t.definition ? ` · ${t.definition}` : ''}
+                  {isReviewer ? 'Add a project and keep a shared timeline.' : 'Projects will show up here.'}
                 </small>
-              </li>
-            ))}
+              </span>
+              {add('project', 'Add project')}
+            </li>
+            <li className="lib-row">
+              <span>
+                <strong>Core tasks</strong>
+                <small>A day’s points stay on hold until that day’s core tasks are done.</small>
+              </span>
+              {add('core', 'Add core task')}
+            </li>
           </ul>
-        )}
-      </Panel>
+        </Panel>
+      ) : (
+        <>
+          <Panel title="Goals" action={add('goal', 'Add goal')}>
+            {goals.length === 0 ? (
+              <Empty title="No goals yet">
+                {isReviewer ? 'Add a goal you are working toward.' : 'Goals will show up here.'}
+              </Empty>
+            ) : (
+              <ul className="plain plan-list">
+                {goals.map((g) => (
+                  <li key={g.id}>
+                    <strong>{g.name}</strong>
+                    <small>
+                      {g.status}
+                      {g.detail ? ` · ${g.detail}` : ''}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Projects" action={add('project', 'Add project')}>
+            {projects.length === 0 ? (
+              <Empty title="No projects yet">
+                {isReviewer
+                  ? 'Add a project. Khoi can write what is happening, and both of you will see the timeline.'
+                  : 'Projects will show up here. You can add notes as they happen.'}
+              </Empty>
+            ) : (
+              <div className="stack">
+                {projects.map((p) => (
+                  <ProjectCard key={p.id} project={p} />
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Core tasks" action={add('core', 'Add core task')}>
+            <p className="small muted">
+              A core task is required on the days it covers. If it is not done, that day’s points stay on hold
+              until it is done.
+            </p>
+            {cores.length === 0 ? (
+              <Empty title="No core tasks">No daily requirement is set.</Empty>
+            ) : (
+              <ul className="plain plan-list">
+                {cores.map((t) => (
+                  <li key={t.id}>
+                    <strong>{t.name}</strong>
+                    <small>
+                      From {formatDate(t.startDate, 'short')}
+                      {t.endDate ? ` to ${formatDate(t.endDate, 'short')}` : ''}
+                      {t.definition ? ` · ${t.definition}` : ''}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </>
+      )}
 
       {adding === 'goal' && (
         <Modal title="Add a goal" onClose={() => setAdding(null)}>
@@ -129,6 +144,8 @@ function ProjectCard({ project }: { project: Project }) {
     .filter((e) => e.projectId === project.id)
     .slice()
     .reverse();
+  const latest = events[0];
+  const earlier = events.slice(1);
   return (
     <article className="project-card">
       <header className="row">
@@ -155,19 +172,36 @@ function ProjectCard({ project }: { project: Project }) {
           </button>
         )}
       </header>
-      {events.length === 0 ? (
+      {!latest ? (
         <p className="small muted">No notes yet.</p>
       ) : (
-        <ol className="timeline">
-          {events.map((e) => (
-            <li key={e.id}>
+        <>
+          <ol className="timeline">
+            <li>
               <small>
-                {formatDate(e.date, 'short')} · {e.author}
+                {formatDate(latest.date, 'short')} · {latest.author}
               </small>
-              <p>{e.body}</p>
+              <p>{latest.body}</p>
             </li>
-          ))}
-        </ol>
+          </ol>
+          {earlier.length > 0 && (
+            <details>
+              <summary>
+                {earlier.length} earlier {earlier.length === 1 ? 'note' : 'notes'}
+              </summary>
+              <ol className="timeline">
+                {earlier.map((e) => (
+                  <li key={e.id}>
+                    <small>
+                      {formatDate(e.date, 'short')} · {e.author}
+                    </small>
+                    <p>{e.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          )}
+        </>
       )}
       {canMark && project.status === 'Open' && <NoteForm projectId={project.id} />}
     </article>

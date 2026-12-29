@@ -119,30 +119,40 @@ export function DataTools() {
             >
               Download backup
             </button>
-            <button
-              className="btn"
-              disabled={busy}
-              onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv')}
-            >
-              Export check-ins (CSV)
-            </button>
-            <button
-              className="btn"
-              disabled={busy}
-              onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv')}
-            >
-              Export rewards (CSV)
-            </button>
           </div>
         )}
-        <div className="grid2">
-          <Field label="Import a V6 workbook or snapshot" hint=".xlsx or .json. You’ll see a preview first.">
-            <input type="file" accept=".xlsx,.json" disabled={busy} onChange={pick('import')} />
-          </Field>
-          <Field label="Restore from a backup" hint="A backup file from this workspace.">
-            <input type="file" accept=".json" disabled={busy} onChange={pick('restore')} />
-          </Field>
-        </div>
+        <details>
+          <summary>Import, export, and restore</summary>
+          {initialized && (
+            <div className="row">
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv')}
+              >
+                Export check-ins (CSV)
+              </button>
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv')}
+              >
+                Export rewards (CSV)
+              </button>
+            </div>
+          )}
+          <div className="grid2">
+            <Field
+              label="Import a V6 workbook or snapshot"
+              hint=".xlsx or .json. You’ll see a preview first."
+            >
+              <input type="file" accept=".xlsx,.json" disabled={busy} onChange={pick('import')} />
+            </Field>
+            <Field label="Restore from a backup" hint="A backup file from this workspace.">
+              <input type="file" accept=".json" disabled={busy} onChange={pick('restore')} />
+            </Field>
+          </div>
+        </details>
         {busy && (
           <p role="status" className="small muted">
             Working…

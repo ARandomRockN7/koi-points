@@ -56,119 +56,124 @@ export function Progress() {
         <h1>Progress</h1>
       </div>
 
-      {opening && today < opening && (
-        <p className="alert info">
-          Khoi’s tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
-        </p>
-      )}
-      <div className="toolbar">
-        <Tabs
-          label="Review period"
-          value={r.view}
-          options={views}
-          onChange={(v) => {
-            setPicking(false);
-            setReview({ ...review, view: v });
-          }}
-        />
-        {!r.meeting && (
-          <div className="period">
-            <button className="btn icon" aria-label={`Previous ${r.view}`} onClick={() => step(-1)}>
-              <Icon name="left" size={18} />
-            </button>
-            <button
-              className="btn period-label"
-              aria-expanded={picking}
-              aria-controls="period-picker"
-              onClick={() => setPicking(!picking)}
-            >
-              {label}
-              <Icon name="down" size={14} />
-            </button>
-            <button className="btn icon" aria-label={`Next ${r.view}`} onClick={() => step(1)}>
-              <Icon name="right" size={18} />
-            </button>
-            {!r.following && (
-              <button
-                className="btn"
-                onClick={() =>
-                  setReview(r.view === 'week' ? { ...review, week: null } : { ...review, month: null })
-                }
-              >
-                Current {r.view}
-              </button>
-            )}
-          </div>
-        )}
-        {trackingStarted &&
-          meetingAvailable(today) &&
-          (r.meeting ? (
-            <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
-              Exit December meeting
-            </button>
-          ) : (
-            <button className="btn" onClick={() => setReview(enterMeeting(review, today))}>
-              December meeting
-            </button>
-          ))}
-      </div>
-      {picking && !r.meeting && (
-        <div className="period-picker row" id="period-picker">
-          {r.view === 'week' ? (
-            <input
-              type="date"
-              aria-label="Week of"
-              value={r.week}
-              onChange={(e) =>
-                isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
-              }
+      {trackingStarted && (
+        <>
+          <div className="toolbar">
+            <Tabs
+              label="Review period"
+              value={r.view}
+              options={views}
+              onChange={(v) => {
+                setPicking(false);
+                setReview({ ...review, view: v });
+              }}
             />
-          ) : (
-            <>
-              {r.view === 'month' && (
-                <select
-                  aria-label="Month"
-                  value={Number(r.month.slice(5))}
-                  onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+            {!r.meeting && (
+              <div className="period">
+                <button className="btn icon" aria-label={`Previous ${r.view}`} onClick={() => step(-1)}>
+                  <Icon name="left" size={18} />
+                </button>
+                <button
+                  className="btn period-label"
+                  aria-expanded={picking}
+                  aria-controls="period-picker"
+                  onClick={() => setPicking(!picking)}
                 >
-                  {MONTHS.map((m, i) => (
-                    <option key={m} value={i + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  {label}
+                  <Icon name="down" size={14} />
+                </button>
+                <button className="btn icon" aria-label={`Next ${r.view}`} onClick={() => step(1)}>
+                  <Icon name="right" size={18} />
+                </button>
+                {!r.following && (
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      setReview(r.view === 'week' ? { ...review, week: null } : { ...review, month: null })
+                    }
+                  >
+                    Current {r.view}
+                  </button>
+                )}
+              </div>
+            )}
+            {trackingStarted &&
+              meetingAvailable(today) &&
+              (r.meeting ? (
+                <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
+                  Exit December meeting
+                </button>
+              ) : (
+                <button className="btn" onClick={() => setReview(enterMeeting(review, today))}>
+                  December meeting
+                </button>
+              ))}
+          </div>
+          {picking && !r.meeting && (
+            <div className="period-picker row" id="period-picker">
+              {r.view === 'week' ? (
+                <input
+                  type="date"
+                  aria-label="Week of"
+                  value={r.week}
+                  onChange={(e) =>
+                    isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
+                  }
+                />
+              ) : (
+                <>
+                  {r.view === 'month' && (
+                    <select
+                      aria-label="Month"
+                      value={Number(r.month.slice(5))}
+                      onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+                    >
+                      {MONTHS.map((m, i) => (
+                        <option key={m} value={i + 1}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    type="number"
+                    aria-label="Year"
+                    className="year-input"
+                    min={2000}
+                    max={2200}
+                    key={r.year}
+                    defaultValue={r.year}
+                    onBlur={(e) => {
+                      const y = Number(e.target.value);
+                      if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
+                        pick(`${y}${r.month.slice(4)}`);
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                  />
+                </>
               )}
-              <input
-                type="number"
-                aria-label="Year"
-                className="year-input"
-                min={2000}
-                max={2200}
-                key={r.year}
-                defaultValue={r.year}
-                onBlur={(e) => {
-                  const y = Number(e.target.value);
-                  if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
-                    pick(`${y}${r.month.slice(4)}`);
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-              />
-            </>
+            </div>
           )}
-        </div>
-      )}
-      {r.meeting && (
-        <p className="alert info">
-          December 2026 meeting view. Your previous period comes back when you exit.
-        </p>
-      )}
+          {r.meeting && (
+            <p className="alert info">
+              December 2026 meeting view. Your previous period comes back when you exit.
+            </p>
+          )}
 
-      {r.view === 'week' ? (
-        <WeekView week={r.week} />
-      ) : r.view === 'month' ? (
-        <MonthView month={r.month} />
-      ) : (
-        <YearView year={r.year} meeting={r.meeting} />
+          {r.view === 'week' ? (
+            <WeekView week={r.week} />
+          ) : r.view === 'month' ? (
+            <MonthView month={r.month} />
+          ) : (
+            <YearView year={r.year} meeting={r.meeting} />
+          )}
+        </>
+      )}
+      {!trackingStarted && (
+        <Empty title={`Tracking starts ${formatDate(opening!, 'long')}`}>
+          Days before that are not part of the record. The calendar and each day’s marks will show up here
+          once tracking begins.
+        </Empty>
       )}
     </div>
   );
@@ -251,14 +256,19 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
         </div>
       </div>
       <Breakdown s={s} />
-      <p className="small muted">
-        {s.completion === null
-          ? 'No days have been marked in this period yet, so there is no completion rate.'
-          : `Completion is ${fmt(s.done)} done out of ${fmt(s.eligible)} habits on days with at least one mark.`}{' '}
-        {s.missed > 0 && `${fmt(s.missed)} missed. `}
-        {s.untrackedDays > 0 &&
-          `${s.untrackedDays} ${s.untrackedDays === 1 ? 'day has' : 'days have'} no marks.`}
-      </p>
+      {(s.missed > 0 || s.untrackedDays > 0 || s.completion !== null) && (
+        <details className="quiet-note">
+          <summary>How these numbers are counted</summary>
+          <p className="small muted">
+            {s.completion === null
+              ? 'No days have been marked in this period yet, so there is no completion rate.'
+              : `Completion is ${fmt(s.done)} done out of ${fmt(s.eligible)} habits on days with at least one mark.`}{' '}
+            {s.missed > 0 && `${fmt(s.missed)} missed. `}
+            {s.untrackedDays > 0 &&
+              `${s.untrackedDays} ${s.untrackedDays === 1 ? 'day has' : 'days have'} no marks.`}
+          </p>
+        </details>
+      )}
       <PracticeTotals />
     </Panel>
   );
@@ -425,7 +435,10 @@ function WeekView({ week }: { week: string }) {
       <Summary s={s} label={`Week of ${formatDate(week)}`} />
       <Panel title="Habit by day">
         {filter}
-        <Legend />
+        <details className="quiet-note">
+          <summary>What the marks mean</summary>
+          <Legend />
+        </details>
         {habits.length === 0 ? (
           <Empty title="No habits in this week">Habits appear here from their start date.</Empty>
         ) : (
@@ -553,7 +566,10 @@ function MonthView({ month }: { month: string }) {
             </li>
           </ul>
         ) : (
-          <Legend />
+          <details className="quiet-note">
+            <summary>What the marks mean</summary>
+            <Legend />
+          </details>
         )}
         {habits.length === 0 ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
@@ -713,7 +729,8 @@ function MonthView({ month }: { month: string }) {
         {mode === 'calendar' && habits.length > 0 && dayList(detailDay)}
       </Panel>
       {mode === 'calendar' && habits.length > 0 && (
-        <Panel title="Each habit">
+        <details className="panel quiet-list">
+          <summary>Each habit this month</summary>
           <ul className="plain divided">
             {habits.map((h) => {
               const t = ledger.habitTotals(h, days);
@@ -727,11 +744,87 @@ function MonthView({ month }: { month: string }) {
               );
             })}
           </ul>
-        </Panel>
+        </details>
       )}
       {habit && <HabitSheet id={habit} month={month} onClose={() => setHabit(null)} />}
       {cell && <CellModal cell={cell} onClose={() => setCell(null)} />}
     </>
+  );
+}
+
+function YearMonths({
+  months,
+  name,
+  change,
+  open,
+}: {
+  months: {
+    month: string;
+    earned: number;
+    days: number;
+    done: number;
+    habitPoints: number;
+    perfectBonus: number;
+    taskPoints: number;
+    spent: number;
+    completion: number | null;
+    untrackedDays: number;
+  }[];
+  name: (month: string) => string;
+  change: (month: { month: string; earned: number }) => string;
+  open: (month: string) => void;
+}) {
+  const active = months.filter((m) => m.days > 0 || m.earned > 0 || m.spent > 0);
+  const quiet = months.filter((m) => !active.includes(m));
+  const list = (items: typeof months) => (
+    <ul className="plain month-cards">
+      {items.map((m) => (
+        <li key={m.month}>
+          <details>
+            <summary>
+              <strong>{name(m.month)}</strong>
+              <span>{fmt(m.earned)} pts</span>
+            </summary>
+            <dl className="kv">
+              {(
+                [
+                  ['Days', m.days],
+                  ['Done', fmt(m.done)],
+                  ['Habits', fmt(m.habitPoints)],
+                  ['Perfect', fmt(m.perfectBonus)],
+                  ['Bonus', fmt(m.taskPoints)],
+                  ['Change', change(m)],
+                  ['Spent', fmt(m.spent)],
+                  ['Completion', m.completion === null ? 'No data' : percent(m.completion)],
+                  ['Untracked', m.untrackedDays],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <button className="btn small" onClick={() => open(m.month)}>
+              Open {name(m.month)}
+            </button>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="stack-sm">
+      {active.length > 0 ? list(active) : <p className="small muted">No month has marks yet.</p>}
+      {quiet.length > 0 && (
+        <details>
+          <summary>
+            {quiet.length} {quiet.length === 1 ? 'month' : 'months'} with no marks
+          </summary>
+          {list(quiet)}
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -748,7 +841,7 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
     setReview({ ...review, view: 'month', month: meeting ? review.month : month });
   const sel = months.find((m) => m.month === picked) ?? [...months].reverse().find((m) => m.earned > 0);
   const name = (m: string) => MONTHS[Number(m.slice(5)) - 1];
-  const change = (m: (typeof months)[number]) => {
+  const change = (m: { month: string; earned: number }) => {
     const before = ledger.month(addMonths(m.month, -1));
     return before.earned || m.earned ? signed(m.earned - before.earned) : '—';
   };
@@ -800,41 +893,7 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
       </Panel>
       <Panel title="Month by month">
         {narrow ? (
-          <ul className="plain month-cards">
-            {months.map((m) => (
-              <li key={m.month}>
-                <details>
-                  <summary>
-                    <strong>{name(m.month)}</strong>
-                    <span>{fmt(m.earned)} pts</span>
-                  </summary>
-                  <dl className="kv">
-                    {(
-                      [
-                        ['Days', m.days],
-                        ['Done', fmt(m.done)],
-                        ['Habits', fmt(m.habitPoints)],
-                        ['Perfect', fmt(m.perfectBonus)],
-                        ['Bonus', fmt(m.taskPoints)],
-                        ['Change', change(m)],
-                        ['Spent', fmt(m.spent)],
-                        ['Completion', m.completion === null ? 'No data' : percent(m.completion)],
-                        ['Untracked', m.untrackedDays],
-                      ] as const
-                    ).map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <button className="btn small" onClick={() => open(m.month)}>
-                    Open {name(m.month)}
-                  </button>
-                </details>
-              </li>
-            ))}
-          </ul>
+          <YearMonths months={months} name={name} change={change} open={open} />
         ) : (
           <div className="table-scroll">
             <table className="data">

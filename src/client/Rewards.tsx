@@ -159,15 +159,11 @@ export function Rewards() {
               {!live && <span className="chip alt">{r.availability}</span>}
             </div>
           )}
-          {r.notes && <p className="small muted">{r.notes}</p>}
         </div>
         {live && ledger.wallet.usable && !f.affordable && (
-          <div className="reward-fund">
-            <Bar value={f.ratio} label={`${r.name} funding`} />
-            <p className="small">
-              {fmt(f.needed)} more needed · {percent(f.ratio)}
-            </p>
-          </div>
+          <p className="small reward-need">
+            {f.ratio > 0 ? `${fmt(f.needed)} more · ${percent(f.ratio)}` : `${fmt(f.needed)} more`}
+          </p>
         )}
         <div className="row reward-actions">
           {canMark && live && ledger.wallet.usable && (
@@ -243,6 +239,7 @@ export function Rewards() {
       )}
       {menu && (
         <Modal title={menu.name} onClose={() => setMenu(null)}>
+          {menu.notes && <p className="muted">{menu.notes}</p>}
           <div className="menu-list">
             <button
               aria-label={`Edit ${menu.name}`}

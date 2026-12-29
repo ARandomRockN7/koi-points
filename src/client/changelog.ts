@@ -57,6 +57,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'The app opens on Khoi’s record. Review holds requests and settings.',
       },
+      {
+        kind: 'Improved',
+        text: 'Progress, the log, rewards, plans, and review show the useful bits first. Longer lists open when you ask for them.',
+      },
     ],
   },
 ];

@@ -2990,11 +2990,36 @@ button,
   color: var(--gold-ink);
 }
 .reward-info,
-.reward-fund {
+.reward-fund,
+.reward-need {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+.reward-need {
+  margin: 0;
+  color: var(--muted);
+}
+.quiet-note {
+  margin: 0;
+}
+.quiet-note summary {
+  cursor: pointer;
+  color: var(--heading-2);
+  font-weight: 650;
+}
+.plan-starts {
+  margin: 0;
+}
+.plan-starts small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.menu-list .icon:last-child {
+  color: var(--muted);
+  flex: none;
 }
 .reward-actions .more-btn {
   margin-left: auto;
@@ -3434,7 +3459,8 @@ button,
     align-items: center;
     padding: 10px;
   }
-  .reward-fund {
+  .reward-fund,
+  .reward-need {
     grid-column: 1 / -1;
     grid-row: 2;
   }

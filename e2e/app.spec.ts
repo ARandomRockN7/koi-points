@@ -208,28 +208,36 @@ for (const [w, h] of [
         expect(overflow, `${ws} ${view}`).toBeLessThanOrEqual(0);
       }
       await nav(page, 'Progress');
-      await page.getByRole('tab', { name: 'Year' }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-      ).toBeLessThanOrEqual(0);
-      await page.getByRole('tab', { name: 'Month' }).click();
-      await page.getByRole('tab', { name: 'Grid' }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-      ).toBeLessThanOrEqual(0);
-      await page.getByRole('tab', { name: 'Calendar' }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-      ).toBeLessThanOrEqual(0);
-      await page.getByRole('tab', { name: 'Week' }).click();
-      await expect(page.locator('.week-grid')).toBeVisible();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
-      ).toBeLessThanOrEqual(0);
-      await page.getByRole('tab', { name: 'Month' }).click();
-      await page.locator('.period-label').click();
-      await page.getByLabel('Year', { exact: true }).fill('2031');
-      await page.getByLabel('Year', { exact: true }).press('Enter');
+      const yearTab = page.getByRole('tab', { name: 'Year' });
+      if (await yearTab.count()) {
+        await yearTab.click();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        await page.getByRole('tab', { name: 'Month' }).click();
+        await page.getByRole('tab', { name: 'Grid' }).click();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        await page.getByRole('tab', { name: 'Calendar' }).click();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        await page.getByRole('tab', { name: 'Week' }).click();
+        await expect(page.locator('.week-grid')).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        await page.getByRole('tab', { name: 'Month' }).click();
+        await page.locator('.period-label').click();
+        await page.getByLabel('Year', { exact: true }).fill('2031');
+        await page.getByLabel('Year', { exact: true }).press('Enter');
+      } else {
+        await expect(page.getByText(/Tracking starts/)).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+      }
       await nav(page, 'Today');
       const last = page.locator('.habit').last();
       await last.scrollIntoViewIfNeeded();

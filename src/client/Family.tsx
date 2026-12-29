@@ -25,10 +25,12 @@ import {
 } from './ui';
 
 type Section = 'queue' | 'tasks' | 'people' | 'settings';
+type LearnerSection = 'queue' | 'tasks' | 'account';
 
 export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
   const { isReviewer, state, ledger, ticktick } = useApp();
   const [section, setSection] = useSession<Section>('family-tab', 'queue');
+  const [learnerSection, setLearnerSection] = useSession<LearnerSection>('khoi-review-tab', 'queue');
   if (setupOnly)
     return (
       <div className="stack">
@@ -98,11 +100,25 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
         </>
       ) : (
         <>
-          <Queue />
-          <Tasks />
-          {ticktick && <TickTickPanel />}
-          <MyAccount onSignOut={onSignOut} />
-          <Activity />
+          <Tabs
+            label="Review sections"
+            value={learnerSection}
+            onChange={setLearnerSection}
+            options={[
+              { value: 'queue', label: 'Requests' },
+              { value: 'tasks', label: 'Bonus tasks' },
+              { value: 'account', label: 'Account' },
+            ]}
+          />
+          {learnerSection === 'queue' && <Queue />}
+          {learnerSection === 'tasks' && <Tasks />}
+          {learnerSection === 'account' && (
+            <>
+              {ticktick && <TickTickPanel />}
+              <MyAccount onSignOut={onSignOut} />
+              <Activity />
+            </>
+          )}
         </>
       )}
     </div>
@@ -253,6 +269,8 @@ function Queue() {
   ];
   const done = ps.filter((p) => p.status === 'Fulfilled');
   const refunded = ps.filter((p) => p.status === 'Refunded');
+  const approved = ps.filter((p) => p.status === 'Approved');
+  if (isReviewer && approved.length === 0 && done.length === 0 && refunded.length === 0) return null;
   const btn = (p: Purchase, kind: PurchaseKind, label: string, cls = '') => (
     <button
       className={`btn small ${cls}`}

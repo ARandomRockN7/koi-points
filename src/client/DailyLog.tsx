@@ -35,7 +35,7 @@ export function DailyLog() {
   const month = months.includes(saved) ? saved : '';
   const [kind, setKind] = useSession<Kind>('log-kind', 'all');
   const [search, setSearch] = useSession('log-search', '');
-  const [limit, setLimit] = useState(14);
+  const [limit, setLimit] = useState(7);
   const q = search.trim().toLowerCase();
   const filtered = kind !== 'all' || !!q;
   const shown = log
@@ -46,7 +46,7 @@ export function DailyLog() {
     <T,>(set: (v: T) => void) =>
     (v: T) => {
       set(v);
-      setLimit(14);
+      setLimit(7);
     };
 
   return (
@@ -57,25 +57,29 @@ export function DailyLog() {
           <p className="muted">Everything that happened each day and how the balance changed.</p>
         </div>
       </div>
-      <div className="toolbar">
-        <input
-          type="search"
-          className="search"
-          aria-label="Search the log"
-          placeholder="Search habits, tasks or rewards"
-          value={search}
-          onChange={(e) => reset(setSearch)(e.target.value)}
-        />
-        <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
-          <option value="">All months</option>
-          {months.map((m) => (
-            <option key={m} value={m}>
-              {formatMonth(m)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+      {log.length > 0 && (
+        <>
+          <div className="toolbar">
+            <input
+              type="search"
+              className="search"
+              aria-label="Search the log"
+              placeholder="Search habits, tasks or rewards"
+              value={search}
+              onChange={(e) => reset(setSearch)(e.target.value)}
+            />
+            <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
+              <option value="">All months</option>
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {formatMonth(m)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+        </>
+      )}
       {shown.length === 0 ? (
         filtered || month ? (
           <Empty

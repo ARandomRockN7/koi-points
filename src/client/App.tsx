@@ -800,9 +800,8 @@ function Workspace({
                   <strong>{n.label}</strong>
                   <small>{n.blurb}</small>
                 </span>
-                {n.view === 'family' && isReviewer && pending > 0 && (
-                  <span className="badge">{pending}</span>
-                )}
+                {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
+                <Icon name="right" size={16} />
               </button>
             ))}
           </div>
