@@ -74,6 +74,38 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
   );
 }
 
+function FamilyGoals() {
+  const { state, go, isReviewer } = useApp();
+  const goals = state.data.goals.filter((g) => g.status !== 'Done');
+  return (
+    <Panel
+      title="Goals"
+      action={
+        <button className="link" onClick={() => go('plans')}>
+          All goals
+        </button>
+      }
+    >
+      {goals.length === 0 ? (
+        <p className="small muted">
+          {isReviewer
+            ? 'No family goals yet. Add one from Add, or open Goals.'
+            : 'Family goals will show up here.'}
+        </p>
+      ) : (
+        <ul className="plain plan-list">
+          {goals.slice(0, 3).map((g) => (
+            <li key={g.id}>
+              <strong>{g.name}</strong>
+              {g.detail && <small className="muted">{g.detail}</small>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
 export function GoalCard() {
   const { ledger, state, requestReward, canMark, go } = useApp();
   const r = goalReward(state.data);
@@ -418,6 +450,7 @@ export function Today() {
       </div>
       <aside className="today-side">
         <Wallet />
+        <FamilyGoals />
         <GoalCard />
       </aside>
     </div>
@@ -488,7 +521,7 @@ function CoreTasks({ date, future, beforeStart }: { date: string; future: boolea
       <div className="list-head">
         <h2 id="core-heading">Core tasks</h2>
         <button className="link small" onClick={() => go('plans')}>
-          Plans
+          Goals
         </button>
       </div>
       <p className="small muted">

@@ -228,7 +228,7 @@ for (const [w, h] of [
     await signIn(page);
     for (const ws of ['Practice', 'Khoi'] as const) {
       await openWorkspace(page, ws);
-      for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Review']) {
+      for (const view of ['Today', 'Progress', 'Log', 'Goals', 'Rewards', 'Review']) {
         await nav(page, view);
         await expect(page.locator('main h1')).toBeVisible();
         if (view === 'Today') {
@@ -474,7 +474,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
 
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Review']) {
+    for (const view of ['Today', 'Progress', 'Log', 'Goals', 'Rewards', 'Review']) {
       await nav(page, view);
       await expect(page.locator('main h1')).toBeVisible();
       expect(
@@ -652,8 +652,8 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
 test('plans, timelines and core tasks are shared', async ({ page }) => {
   await signIn(page);
   await openWorkspace(page, 'Khoi');
-  await nav(page, 'Plans');
-  await expect(page.getByRole('heading', { name: 'Plans' })).toBeVisible();
+  await nav(page, 'Goals');
+  await expect(page.getByRole('heading', { name: 'Goals' })).toBeVisible();
   await page.getByRole('button', { name: 'Add goal' }).click();
   await page.getByRole('dialog').getByLabel('Name').fill('Finish the feeder');
   await page.getByRole('dialog').getByRole('button', { name: 'Add goal' }).click();
@@ -672,7 +672,7 @@ test('plans, timelines and core tasks are shared', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'I am Khoi' })).toBeVisible();
   await signIn(page, 'khoi@example.com', 'I am Khoi');
   await openWorkspace(page, 'Khoi');
-  await nav(page, 'Plans');
+  await nav(page, 'Goals');
   await expect(page.getByText('Finish the feeder', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add goal' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add project' })).toBeVisible();

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatMonth, monthOf, parts, weekday, WEEKDAYS } from '../domain/dates';
 import { dailyLog, fmt, signed, type LogEntry } from '../domain/scoring';
 import { Icon, type IconName } from './icons';
-import { Chips, Empty, Field, Modal, useApp, useSession } from './ui';
+import { Chips, Empty, Field, Modal, useApp, useSession, WorkspaceTag } from './ui';
 
 type Kind = 'all' | 'perfect' | 'bonus' | 'spend' | 'adjust';
 const KINDS: { value: Kind; label: string }[] = [
@@ -25,8 +25,30 @@ function matches(e: LogEntry, kind: Kind, q: string) {
   if (kind === 'bonus' && e.kind !== 'task') return false;
   if (kind === 'spend' && e.kind !== 'debit' && e.kind !== 'refund') return false;
   if (kind === 'adjust' && e.kind !== 'adjust') return false;
-  const hay = `${e.label} ${e.detail ?? ''}`.toLowerCase();
+  const hay = `${e.label} ${e.detail ?? ''} ${e.why ?? ''} ${e.actor ?? ''}`.toLowerCase();
   return !q || hay.includes(q);
+}
+
+function daySummary(d: {
+  day: { recorded: boolean; done: number; eligible: number; missed: number; perfect: boolean };
+  spent: number;
+  entries: LogEntry[];
+}) {
+  const bits: string[] = [];
+  if (d.day.recorded) {
+    bits.push(
+      `${d.day.done} of ${d.day.eligible} habits done${d.day.missed ? `, ${d.day.missed} missed` : ''}`,
+    );
+  } else if (d.entries.some((e) => e.kind === 'adjust')) {
+    bits.push('Point adjustment');
+  } else if (d.entries.length) {
+    bits.push(`${d.entries.length} ${d.entries.length === 1 ? 'entry' : 'entries'}`);
+  } else {
+    bits.push('No activity');
+  }
+  if (d.day.perfect) bits.push('Perfect day');
+  if (d.spent !== 0) bits.push(`Rewards ${signed(-d.spent)}`);
+  return bits.join(' · ');
 }
 
 function AdjustPoints() {
@@ -138,8 +160,8 @@ function AdjustPoints() {
                   {error}
                 </p>
               )}
-              <button className="btn primary" disabled={busy} type="submit">
-                {direction === 'add' ? 'Save points' : 'Review subtraction'}
+              <button className="btn primary" disabled={busy} aria-busy={busy || undefined} type="submit">
+                {busy ? 'Saving…' : direction === 'add' ? 'Save points' : 'Review subtraction'}
               </button>
             </form>
           )}
@@ -150,7 +172,7 @@ function AdjustPoints() {
 }
 
 export function DailyLog() {
-  const { ledger, openDay, openReward, state, isReviewer } = useApp();
+  const { ledger, openDay, openReward, state, isReviewer, go } = useApp();
   const opening = state.data.settings.openingDate;
   const log = useMemo(
     () =>
@@ -183,31 +205,41 @@ export function DailyLog() {
       <div className="page-head">
         <div>
           <h1>Daily log</h1>
-          <p className="muted">Each day, and how the balance changed.</p>
+          <p className="muted">Points, who acted, and why. Streaks and completion stay on Progress.</p>
+          <WorkspaceTag />
         </div>
         {isReviewer && <AdjustPoints />}
       </div>
       {log.length > 0 && (
         <>
-          <div className="toolbar">
-            <input
-              type="search"
-              className="search"
-              aria-label="Search the log"
-              placeholder="Search the log"
-              value={search}
-              onChange={(e) => reset(setSearch)(e.target.value)}
-            />
-            <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
-              <option value="">All months</option>
-              {months.map((m) => (
-                <option key={m} value={m}>
-                  {formatMonth(m)}
-                </option>
-              ))}
-            </select>
+          <div className="toolbar log-toolbar">
+            <Field label="Search the log">
+              <input
+                type="search"
+                className="search"
+                aria-label="Search the log"
+                placeholder="Search the log"
+                value={search}
+                onChange={(e) => reset(setSearch)(e.target.value)}
+              />
+            </Field>
+            <Field label="Month">
+              <select aria-label="Month" value={month} onChange={(e) => reset(setMonth)(e.target.value)}>
+                <option value="">All months</option>
+                {months.map((m) => (
+                  <option key={m} value={m}>
+                    {formatMonth(m)}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
-          <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+          <div className="log-filters">
+            <span className="log-filters-label" id="log-show-label">
+              Show
+            </span>
+            <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
+          </div>
         </>
       )}
       {shown.length === 0 ? (
@@ -246,7 +278,7 @@ export function DailyLog() {
                     {formatMonth(m)} <small>{fmt(ledger.month(m).earned)} pts earned</small>
                   </h2>
                 )}
-                <details className="panel log-day" open={filtered}>
+                <details className="panel log-day" open={filtered || i === 0}>
                   <summary>
                     <span className="date-chip" aria-hidden>
                       <strong>{parts(d.date).d}</strong>
@@ -254,13 +286,7 @@ export function DailyLog() {
                     </span>
                     <span className="log-date">
                       <strong>{formatDate(d.date)}</strong>
-                      <small>
-                        {d.day.recorded
-                          ? `${d.day.done} of ${d.day.eligible} habits done${d.day.missed ? `, ${d.day.missed} missed` : ''}`
-                          : 'No habits marked'}
-                        {d.day.perfect ? ' · Perfect day' : ''}
-                        {d.spent !== 0 ? ` · Rewards ${signed(-d.spent)}` : ''}
-                      </small>
+                      <small>{daySummary({ ...d, entries })}</small>
                     </span>
                     <span className="log-nums">
                       <strong className={d.net < 0 ? 'spend' : 'pos'}>{signed(d.net)}</strong>
@@ -295,10 +321,14 @@ export function DailyLog() {
                             e.label
                           )}
                           {e.status && <span className="sr-only"> {e.status}</span>}
-                          {e.detail && <small>{e.detail}</small>}
+                          {(e.why || e.detail) && <small>{e.why ?? e.detail}</small>}
+                          {e.actor && <small className="log-who">{e.actor}</small>}
                         </span>
-                        <span className={e.points < 0 ? 'spend' : e.points > 0 ? 'pos' : 'muted'}>
+                        <span
+                          className={`log-pts ${e.points < 0 ? 'spend' : e.points > 0 ? 'pos' : 'muted'}`}
+                        >
                           {signed(e.points)}
+                          <small>pts</small>
                         </span>
                       </li>
                     ))}
@@ -309,6 +339,10 @@ export function DailyLog() {
                     ·{' '}
                     <button className="link" onClick={() => openDay(d.date)}>
                       Open day
+                    </button>
+                    {' · '}
+                    <button className="link" onClick={() => go('progress')}>
+                      Progress
                     </button>
                   </p>
                 </details>

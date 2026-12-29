@@ -65,6 +65,18 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Progress shows the day streak, perfect days, and days marked. Extra numbers stay behind More numbers.',
       },
+      {
+        kind: 'Improved',
+        text: 'Goals is a named page. Add can create a habit, bonus task, reward, goal, project, or core task.',
+      },
+      {
+        kind: 'Improved',
+        text: 'The daily log shows points, who acted, and why. Streaks stay on Progress.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Goals, Add, and the log keep visible labels, 44-pixel targets, and a clear keyboard focus ring.',
+      },
     ],
   },
 ];
