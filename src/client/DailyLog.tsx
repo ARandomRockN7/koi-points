@@ -183,7 +183,6 @@ export function DailyLog() {
       <div className="page-head">
         <div>
           <h1>Daily log</h1>
-          <p className="muted">Each day, and how the balance changed.</p>
         </div>
         {isReviewer && <AdjustPoints />}
       </div>

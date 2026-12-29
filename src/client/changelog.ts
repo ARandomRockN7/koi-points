@@ -65,6 +65,18 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Progress shows the day streak, perfect days, and days marked. Extra numbers stay behind More numbers.',
       },
+      {
+        kind: 'Improved',
+        text: 'Create forms use Title instead of Name, and Live and Testing stay on separate records.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Settings can export the workspace. Import, restore, and import history are no longer offered.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Title forms, the Live and Testing switch, More options, and Settings export use larger tap targets and clearer keyboard and loading states.',
+      },
     ],
   },
 ];

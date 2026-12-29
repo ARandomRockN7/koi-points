@@ -3,7 +3,7 @@ import { formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
 import type { Project, ProjectEvent } from '../domain/types';
 import { api } from './api';
-import { CommandForm, Empty, Field, Modal, Panel, useApp, useForm } from './ui';
+import { CommandForm, Empty, Field, Modal, Panel, TITLE_FIELD, useApp, useForm } from './ui';
 
 export function Plans() {
   const { canMark, isReviewer, state, today } = useApp();
@@ -24,7 +24,6 @@ export function Plans() {
       <div className="page-head">
         <div>
           <h1>Plans</h1>
-          <p className="muted">Projects you can check day by day.</p>
         </div>
       </div>
 
@@ -319,8 +318,8 @@ function GoalForm({ onDone }: { onDone: () => void }) {
   const { v, bind } = useForm({ name: '', detail: '' });
   return (
     <CommandForm submit="Add goal" onDone={onDone} onSubmit={() => run('goal.save', v)}>
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <Field label="Detail">
         <input maxLength={300} {...bind('detail')} />
@@ -338,8 +337,8 @@ function ProjectForm({ onDone }: { onDone: () => void }) {
       onDone={onDone}
       onSubmit={() => run('project.save', { name: v.name, goal: v.goal, points: Number(v.points) })}
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <Field label="What it is for">
         <input maxLength={300} {...bind('goal')} />
@@ -369,8 +368,8 @@ function CoreForm({ today, onDone }: { today: string; onDone: () => void }) {
         })
       }
     >
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
+      <Field label="Title">
+        <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
       </Field>
       <Field label="What counts">
         <input maxLength={300} {...bind('definition')} />

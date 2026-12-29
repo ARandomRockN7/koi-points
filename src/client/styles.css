@@ -501,6 +501,46 @@ input[type='checkbox'] {
   border-color: var(--gold);
   color: #2a1c00;
 }
+.ws-mode {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: var(--brand-surface-2);
+}
+.ws-mode button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ws-mode button:hover:not(.on) {
+  background: rgba(255, 255, 255, 0.12);
+}
+.ws-mode button:active:not(.on) {
+  background: rgba(255, 255, 255, 0.2);
+}
+.ws-mode button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.ws-mode button.on {
+  background: #fff;
+  color: #14284b;
+}
+.ws-mode.practice button.on {
+  background: var(--gold);
+  color: #2a1c00;
+}
+.settings-title {
+  margin: 0;
+}
 .top-balance {
   margin-left: auto;
   border: 0;
@@ -2068,12 +2108,55 @@ button,
   padding-top: 8px;
 }
 .more-options > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 600;
   color: var(--heading-2);
   padding: 4px 0;
+  list-style: none;
+}
+.more-options > summary::-webkit-details-marker {
+  display: none;
+}
+.more-options > summary::before {
+  content: '▸';
+  margin-right: 6px;
+}
+.more-options[open] > summary::before {
+  content: '▾';
+}
+.more-options > summary:hover {
+  color: var(--heading);
 }
 .more-options[open] > summary {
   margin-bottom: 8px;
+}
+.modal .form input:not([type='checkbox']):not([type='radio']),
+.modal .form select,
+.modal .form textarea,
+.modal .filter-chip,
+.modal .more-options .check {
+  min-height: 44px;
+}
+.modal .more-options .check {
+  align-items: center;
+}
+.modal .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+@media (min-width: 761px) {
+  .more-options[open] > .more-options-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .more-options[open] > .more-options-fields > .check,
+  .more-options[open] > .more-options-fields > .grid2,
+  .more-options[open] > .more-options-fields > .field:has(textarea) {
+    grid-column: 1 / -1;
+  }
 }
 .more-btn {
   display: inline-flex;
@@ -3593,6 +3676,11 @@ button,
   }
   .ws-switch {
     padding: 4px 9px;
+  }
+  .ws-mode button {
+    padding: 4px 8px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .top-balance {
     padding: 6px 4px;
