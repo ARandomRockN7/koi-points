@@ -612,10 +612,7 @@ const art = {
   <path d="M28 100c4-24 12-34 20-34 10 0 12 10 16 10s6-10 16-10c8 0 16 10 20 34" fill="#F7A8C4"/>
   <path d="M52 70c6 8 18 8 24 0" fill="none" stroke="#E25B45" stroke-width="4"/>`,
   ),
-  star: tile(
-    '#FFF3C4',
-    `<path d="M64 22 74 50h30L80 68l10 30-26-18-26 18 10-30L24 50h30Z" fill="#F0C43A"/>`,
-  ),
+  star: tile('#FFF3C4', `<path d="M64 22 74 50h30L80 68l10 30-26-18-26 18 10-30L24 50h30Z" fill="#F0C43A"/>`),
   ticket: tile(
     '#FFE8C8',
     `<path d="M24 44h80v16c-8 0-8 16 0 16v16H24V76c8 0 8-16 0-16Z" fill="#F0C43A"/>

@@ -28,6 +28,7 @@ function sample(openingDate: string | null = '2027-01-01'): WorkspaceData {
         draft: false,
         sortOrder: 1,
         rates: [{ effectiveDate: '2026-12-01', points: 10, origin: 'app' }],
+        picture: null,
       },
     ],
     checkins: [

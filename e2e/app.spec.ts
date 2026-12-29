@@ -11,16 +11,15 @@ async function signIn(page: Page, email = EMAIL, entry: 'I am Khoi' | 'I am Obse
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
 }
 async function openWorkspace(page: Page, which: 'Practice' | 'Khoi') {
   const mode = page.getByRole('group', { name: 'Live or Testing' });
-  if (!(await mode.count())) return;
+  if (which === 'Khoi' && !(await mode.count())) return;
   await expect(mode).toBeVisible();
-  await mode.getByRole('button', { name: which === 'Practice' ? 'Testing' : 'Live' }).click();
-  await expect(mode.getByRole('button', { name: which === 'Practice' ? 'Testing' : 'Live' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  const button = mode.getByRole('button', { name: which === 'Practice' ? 'Testing' : 'Live' });
+  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
 async function nav(page: Page, name: string) {
@@ -61,7 +60,7 @@ test('first reviewer sets up both workspaces', async ({ page }) => {
   await expect(page.locator('.habit')).toHaveCount(8);
   await openWorkspace(page, 'Practice');
   await page.getByRole('button', { name: 'Load the starting data' }).click();
-  await expect(balance(page)).toHaveText('5,424');
+  await expect(balance(page)).toHaveText('7,915');
   await expect(page.getByTestId('selected-date')).toContainText('November 18');
 });
 
@@ -71,10 +70,10 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Testing' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByRole('button', { name: 'Mark Reading Missed' }).click();
-  await expect(balance(page)).toHaveText('5,404');
+  await expect(balance(page)).toHaveText('7,895');
   await expect(page.locator('.toast')).toContainText('perfect-day bonus');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(balance(page)).toHaveText('5,424');
+  await expect(balance(page)).toHaveText('7,915');
 
   await page.getByRole('button', { name: 'Back to today' }).click();
   await page.getByRole('button', { name: 'Add something' }).click();
@@ -87,7 +86,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await d.getByRole('button', { name: 'Add habit' }).click();
   await expect(d).toBeHidden();
   await page.getByRole('button', { name: 'Mark Piano Done' }).click();
-  await expect(balance(page)).toHaveText('5,436');
+  await expect(balance(page)).toHaveText('7,927');
 
   await page.getByRole('button', { name: 'Next day' }).click();
   await expect(page.getByRole('button', { name: 'Mark Piano Done' })).toBeDisabled();
@@ -95,8 +94,8 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
 
   await nav(page, 'Progress');
   await page.getByRole('button', { name: 'Previous month' }).click();
-  await expect(page.getByTestId('period-earned')).toHaveText('1,994');
-  await expect(page.getByTestId('period-completion')).toHaveText('77%');
+  await expect(page.getByTestId('period-earned')).toHaveText('2,777');
+  await expect(page.getByTestId('period-completion')).toHaveText('98%');
   await expect(page.getByTestId('progress-glance')).toBeVisible();
   await expect(page.getByTestId('progress-charts')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Points' })).toBeVisible();
@@ -105,7 +104,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await expect(page.getByTestId('best-streak')).toBeVisible();
   await expect(page.getByTestId('completion-rate')).toBeVisible();
   await expect(page.getByTestId('habit-history')).toBeVisible();
-  await expect(page.locator('.top-balance')).toContainText('5,436');
+  await expect(page.locator('.top-balance')).toContainText('7,927');
   await page.getByRole('tab', { name: 'Grid' }).click();
   await page
     .getByRole('button', { name: /^Reading, .*Done$/ })
@@ -121,7 +120,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
 
   await nav(page, 'Log');
   const first = page.getByTestId('daily-log').locator(':scope > li').first();
-  await expect(first).toContainText('Balance 5,436');
+  await expect(first).toContainText('Balance 7,927');
   await first.locator('summary').click();
   await expect(first).toContainText('Piano');
 
@@ -129,13 +128,13 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await page.getByRole('button', { name: 'Request Choose dessert' }).click();
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(balance(page)).toHaveText('5,436');
+  await expect(balance(page)).toHaveText('7,927');
 
   await nav(page, 'Review');
   await page.getByRole('button', { name: 'Review Choose dessert' }).click();
-  await expect(page.getByTestId('projected')).toHaveText('5,361');
+  await expect(page.getByTestId('projected')).toHaveText('7,852');
   await confirmDialog(page, 'Approve');
-  await expect(page.locator('.top-balance')).toHaveText('5,361 pts');
+  await expect(page.locator('.top-balance')).toHaveText('7,852 pts');
   await page.getByRole('button', { name: 'Mark delivered Choose dessert' }).click();
   await confirmDialog(page, 'Mark delivered');
   await page
@@ -143,10 +142,10 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
     .first()
     .click();
   await confirmDialog(page, 'Approve');
-  await expect(page.locator('.top-balance')).toHaveText('5,376 pts');
+  await expect(page.locator('.top-balance')).toHaveText('7,867 pts');
 
   await page.reload();
-  await expect(page.locator('.top-balance')).toHaveText('5,376 pts');
+  await expect(page.locator('.top-balance')).toHaveText('7,867 pts');
 });
 
 test('failed save can be retried once', async ({ page }) => {
@@ -438,7 +437,7 @@ test('undo works above an open dialog', async ({ page }) => {
   const d = page.getByRole('dialog');
   await d.getByRole('button', { name: 'Mark Reading Missed' }).click();
   await d.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.top-balance')).toHaveText('5,376 pts');
+  await expect(page.locator('.top-balance')).toHaveText('7,867 pts');
 });
 
 test('dark mode follows the device and remembers a choice', async ({ page }) => {
@@ -506,12 +505,9 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
   await page.getByRole('tab', { name: 'Grid' }).click();
   expect(await lum('.cell.unmarked')).toBeLessThan(60);
   await page.getByRole('tab', { name: 'Year' }).click();
-  const bar = page
-    .locator('.chart-col')
-    .filter({ has: page.locator('.chart-val:not(:empty)') })
-    .first();
+  const bar = page.locator('.trend-chart[aria-label="Points"] .trend-col:not(.empty):not(.sel)').first();
   await bar.hover();
-  expect(await bar.locator('.chart-bar').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+  expect(await bar.locator('.trend-bar').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
     'rgb(143, 227, 218)',
   );
 });
@@ -732,6 +728,11 @@ test('a check-in waits for another save and Missed is labelled on phones', async
 });
 
 test('a purchase with an unreadable approval date asks for repair', async ({ page }) => {
+  await signIn(page);
+  await openWorkspace(page, 'Practice');
+  await nav(page, 'Review');
+  await page.getByRole('button', { name: 'Review Choose a shared activity' }).click();
+  await confirmDialog(page, 'Approve');
   await page.route('**/workspaces/practice/state', async (r) => {
     const headers = { ...r.request().headers(), 'x-khoi-accept': 'json' };
     const s = await (await r.fetch({ headers })).json();
@@ -739,7 +740,7 @@ test('a purchase with an unreadable approval date asks for repair', async ({ pag
     p.approvalDate = 'invalid';
     await r.fulfill({ json: s });
   });
-  await signIn(page);
+  await page.reload();
   await openWorkspace(page, 'Practice');
   await nav(page, 'Review');
   await page

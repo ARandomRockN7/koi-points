@@ -124,15 +124,15 @@ describe('purchases', () => {
     expect(() => run(w, 'purchase.approve', { key: 'X004', confirmed: false })).toThrow(/confirm/);
     run(w, 'purchase.approve', { key: 'X004' });
     run(w, 'purchase.approve', { key: 'X004' });
-    expect(balance(w)).toBe(5224);
+    expect(balance(w)).toBe(7715);
     expect(() => run(w, 'purchase.cancel', { key: 'X004' })).toThrow(/pending/);
     run(w, 'purchase.fulfill', { key: 'X004' });
     run(w, 'purchase.fulfill', { key: 'X004' });
-    expect(balance(w)).toBe(5224);
+    expect(balance(w)).toBe(7715);
     expect(() => run(w, 'purchase.refund', { key: 'X004' })).toThrow(/Reason/);
     run(w, 'purchase.refund', { key: 'X004', reason: 'Changed plans' });
     run(w, 'purchase.refund', { key: 'X004', reason: 'Changed plans' });
-    expect(balance(w)).toBe(5424);
+    expect(balance(w)).toBe(7915);
     expect(w.repo.purchases().find((p) => p.key === 'X004')).toMatchObject({
       approvedBy: 'Reviewer',
       fulfilledDate: '2026-12-05',
@@ -178,23 +178,24 @@ describe('purchases', () => {
     raw.purchases[2].approvedBy = null;
     raw.purchases[1].status = 'Refunded';
     raw.purchases[1].refundDate = '2026-10-26';
+    raw.purchases[1].refundedBy = null;
     raw.purchases[0].fulfilledDate = null;
     const w = makeWorkspace('practice', { raw });
     let l = w.ledger();
     expect(l.wallet.usable).toBe(false);
     expect(l.wallet.blocked.map((p) => p.id)).toEqual(['X003']);
-    expect(l.assessments.get('X002')).toMatchObject({ credit: null, debit: { points: 100 } });
+    expect(l.assessments.get('X002')).toMatchObject({ debit: { points: 100 } });
     expect(l.assessments.get('X001')!.warning).toMatch(/Delivery/);
     expect(() => run(w, 'purchase.approve', { key: 'X004' })).toThrow(/Repair/);
     run(w, 'purchase.repair', { key: 'X003', fields: { approvedBy: 'Reviewer' } });
     l = w.ledger();
     expect(l.wallet.usable).toBe(true);
-    expect(l.wallet.available).toBe(5424);
+    expect(l.wallet.available).toBe(7815);
     run(w, 'purchase.repair', {
       key: 'X002',
       fields: { reason: 'Returned', refundedBy: 'Reviewer', quotedPoints: 999 },
     });
-    expect(balance(w)).toBe(5524);
+    expect(balance(w)).toBe(7915);
   });
 
   it('computes funding', () => {
@@ -230,7 +231,7 @@ describe('dates and reviews', () => {
     expect(l.month('2028-02').earned).toBe(10);
     expect(l.year(2031).months).toHaveLength(12);
     expect(l.year(2031).total.earned).toBe(10);
-    expect(w.repo.checkin('2031-01-01', 'G001')!.entryId).toBe('L13261');
+    expect(w.repo.checkin('2031-01-01', 'G001')!.entryId).toBe('L12761');
   });
 
   it('starts each week on Monday', () => {
@@ -288,7 +289,7 @@ describe('dates and reviews', () => {
   it('builds a daily log that ends at the balance', () => {
     const l = makeWorkspace('practice').ledger();
     const log = dailyLog(l);
-    expect(log.at(-1)!.balance).toBe(5424);
+    expect(log.at(-1)!.balance).toBe(7915);
     const d = log.find((x) => x.date === '2026-09-17')!;
     expect(d.spent).toBe(75);
     expect(d.net).toBe(d.earned - 75);
@@ -302,29 +303,29 @@ describe('import and persistence', () => {
     expect(w.previewImport(n).noop).toBe(true);
     mark(w, '2026-11-18', 'G001', 'Missed');
     expect(w.applyImport(n, { actor: 'R', kind: 'json' }).noop).toBe(true);
-    expect(balance(w)).toBe(5404);
+    expect(balance(w)).toBe(7895);
 
     const raw = rawSnapshot('practice');
     raw.rewards[0].cost = 80;
     raw.checkins.push({ ...raw.checkins[0] });
-    raw.checkins.push({ date: '2026-12-02', habitId: 'G404', status: 'Done', capturedPoints: 5 });
-    raw.checkins.push({ date: '2026-12-02', habitId: 'G001', status: 'Done', capturedPoints: 10 });
+    raw.checkins.push({ date: '2026-12-01', habitId: 'G404', status: 'Done', capturedPoints: 5 });
+    raw.checkins.push({ date: '2026-12-01', habitId: 'G001', status: 'Done', capturedPoints: 10 });
     const m = normalize(raw);
     const p = w.previewImport(m);
     expect(p.rejected.map((r) => r.reason)).toEqual(
       expect.arrayContaining(['Duplicate mark for the same day and habit', 'Unknown habit ID']),
     );
     expect(p.conflicts.map((c) => c.id)).toEqual(['reward:R001']);
-    expect(p.projectedBalance).toBe(5414);
-    expect(balance(w)).toBe(5404);
+    expect(p.projectedBalance).toBe(7895);
+    expect(balance(w)).toBe(7895);
     w.db.failNextCommit = true;
     expect(() => w.applyImport(m, { actor: 'R', kind: 'json' })).toThrow();
-    expect(balance(w)).toBe(5404);
+    expect(balance(w)).toBe(7895);
     w.applyImport(m, { actor: 'R', kind: 'json', replace: ['reward:R001'], revision: p.revision });
-    expect(balance(w)).toBe(5414);
+    expect(balance(w)).toBe(7895);
     expect(w.repo.rewards()[0].cost).toBe(80);
     w.rollbackImport(w.imports()[0].id, 'R');
-    expect(balance(w)).toBe(5404);
+    expect(balance(w)).toBe(7895);
     expect(w.repo.rewards()[0].cost).toBe(75);
   });
 

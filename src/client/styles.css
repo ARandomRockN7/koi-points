@@ -263,12 +263,16 @@ details > summary {
   font-weight: 600;
   color: var(--heading-2);
   min-height: 44px;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 0;
   list-style: none;
+}
+.panel-body details > summary > span:first-child {
+  min-width: 0;
 }
 .panel-body details > summary::-webkit-details-marker {
   display: none;
@@ -288,9 +292,11 @@ details > summary {
 }
 .setting-value {
   margin-left: auto;
+  min-width: 0;
   color: var(--muted);
   font-weight: 500;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 .settings-stack {
   display: grid;
@@ -3858,6 +3864,8 @@ button,
   }
   .stack > .tabs {
     align-self: stretch;
+    max-width: 100%;
+    min-width: 0;
   }
   .stack > .tabs button {
     flex: 1 0 auto;
@@ -4103,6 +4111,30 @@ button,
   }
 }
 @media (max-width: 360px) {
+  :root {
+    --top: calc(100px + env(safe-area-inset-top));
+  }
+  .topbar {
+    height: auto;
+    min-height: var(--top);
+  }
+  .topbar-inner {
+    flex-wrap: wrap;
+    align-content: center;
+    height: auto;
+    min-height: var(--top);
+    row-gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .ws-mode,
+  .top-balance,
+  .top-tools {
+    flex: none;
+  }
+  .top-tools {
+    margin-left: auto;
+  }
   .account-chip-text {
     display: none;
   }
@@ -4450,6 +4482,12 @@ button:active,
   }
   .modal-body {
     padding: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --top: calc(100px + env(safe-area-inset-top));
   }
 }
 

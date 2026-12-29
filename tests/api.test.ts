@@ -156,7 +156,7 @@ describe('accounts and roles', () => {
     expect(await count(ids.viewer, 'khoi_checkins')).toBeGreaterThan(700);
     expect(await count(ids.viewer, 'khoi_imports')).toBe(0);
     expect(await count(ids.khoi, 'khoi_legacy_schedule')).toBe(0);
-    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBe(26520);
+    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBe(31360);
     expect(await count(ids.viewer, 'khoi_members')).toBe(1);
     const stranger = await backend.createUser('stranger@example.com', PW);
     expect(await count(stranger, 'khoi_checkins')).toBe(0);
@@ -208,13 +208,13 @@ describe('accounts and roles', () => {
       reviewer.cmd('practice', 'purchase.approve', { key: 'X004' }),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5224);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7715);
     const requestId = randomUUID();
     const body = { type: 'purchase.refund', requestId, confirmed: true, key: 'X004', reason: 'Test' };
     await reviewer.call('workspaces/practice/command', body);
     const again = await reviewer.call('workspaces/practice/command', body);
     expect(again.data.result.replayed).toBe(true);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7915);
   });
 
   it('backs up, restores, imports and resets with isolation', async () => {
@@ -226,7 +226,7 @@ describe('accounts and roles', () => {
     });
     const backup = (await reviewer.call('workspaces/practice/backup')).data;
     await reviewer.call('workspaces/practice/reset', { confirmed: true });
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
+    expect((await reviewer.ledger('practice')).wallet.available).toBe(7915);
     expect((await reviewer.ledger('personal')).wallet.available).toBe(10);
     const prev = await reviewer.call('workspaces/practice/restore/preview', backup);
     expect(prev.data.preview.counts.purchases).toBe(5);
@@ -422,7 +422,7 @@ describe('practice without handoff data', () => {
       expect(list.find((w: any) => w.profile === 'practice').handoff).toBe(true);
       await c.cmd('practice', 'checkin.set', { date: '2026-11-18', habitId: 'G001', status: 'Missed' });
       expect((await c.call('workspaces/practice/reset', { confirmed: true })).status).toBe(200);
-      expect((await c.ledger('practice')).wallet.available).toBe(5424);
+      expect((await c.ledger('practice')).wallet.available).toBe(7915);
     } finally {
       await backend.close!();
       ({ api, backend } = saved);

@@ -153,7 +153,7 @@ The access token is encrypted and stored only on the server. Backups include the
 
 ## Tests and checks
 
-Tests use the handoff data, so set `KHOI_HANDOFF_DIR` if it is not in the parent folder.
+Tests use the handoff data when `KHOI_HANDOFF_DIR` or a parent `data` folder is present. Otherwise they use the synthetic records in `fixtures/`. Those fixtures are for checks only and are not Khoi’s family history.
 
 ```bash
 npm run format:check

@@ -8,7 +8,16 @@ import { normalizeSnapshot, parseLegacyCsv } from '../src/server/snapshot';
 import { sha256 } from '../src/server/repo';
 import { Workspace, type Actor } from '../src/server/workspace';
 
-export const HANDOFF_DIR = resolve(process.env.KHOI_HANDOFF_DIR ?? '..');
+function findHandoffDir() {
+  if (process.env.KHOI_HANDOFF_DIR) return resolve(process.env.KHOI_HANDOFF_DIR);
+  for (const dir of ['fixtures', '..']) {
+    const root = resolve(dir);
+    if (existsSync(resolve(handoffDataDir(root), 'practice.json'))) return root;
+  }
+  return resolve('..');
+}
+
+export const HANDOFF_DIR = findHandoffDir();
 const dataDir = handoffDataDir(HANDOFF_DIR);
 if (!existsSync(resolve(dataDir, 'practice.json')))
   throw new Error(

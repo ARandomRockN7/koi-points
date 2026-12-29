@@ -44,7 +44,7 @@ describe('review fixes', () => {
     }
     const long = rawSnapshot('practice');
     long.purchases[0].quotedName = 'x'.repeat(5000);
-    expect(balance(makeWorkspace('practice', { raw: long }))).toBe(5424);
+    expect(balance(makeWorkspace('practice', { raw: long }))).toBe(7915);
     const raw = rawSnapshot('practice');
     raw.purchases[0].status = 'Requested';
     const w = makeWorkspace('practice', { raw });
@@ -79,14 +79,14 @@ describe('review fixes', () => {
     raw.checkins[0].capturedPoints = 20;
     const n = normalize(raw);
     const p = w.previewImport(n);
-    expect(p.projectedBalance).toBe(5424);
-    expect(w.previewImport(n, [p.conflicts[0].id]).projectedBalance).toBe(5434);
+    expect(p.projectedBalance).toBe(7915);
+    expect(w.previewImport(n, [p.conflicts[0].id]).projectedBalance).toBe(7925);
     w.applyImport(n, { actor: 'R', kind: 'json', replace: [p.conflicts[0].id] });
     const applied = w.imports()[0].id;
     expect(w.applyImport(normalize(rawSnapshot('practice')), { actor: 'R', kind: 'json' }).noop).toBe(true);
     expect(w.imports()[0].id).toBe(applied);
     w.rollbackImport(applied, 'R');
-    expect(balance(w)).toBe(5424);
+    expect(balance(w)).toBe(7915);
   });
 
   it('refuses a time zone change that would strand today’s records', () => {

@@ -373,7 +373,11 @@ export function PurchaseTimeline({ focus }: { focus?: string | null }) {
       action={
         <label className="field">
           <span>Status</span>
-          <select aria-label="Filter reward history" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <select
+            aria-label="Filter reward history"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
             <option value="">All</option>
             {PURCHASE_STATUSES.map((s) => (
               <option key={s} value={s}>
