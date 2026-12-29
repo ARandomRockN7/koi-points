@@ -21,7 +21,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         .{' '}
         {isReviewer ? (
           <button className="link" onClick={() => go('family')}>
-            Fix it in Family
+            Fix it in Review
           </button>
         ) : (
           'A family reviewer can fix it.'
@@ -200,6 +200,7 @@ export function Today() {
   const future = date > today || beforeStart;
   const first = useRef(true);
   const [hideDone, setHideDone] = useState(false);
+  const [pointsOpen, setPointsOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const was = useRef({ date, perfect: day.perfect });
 
@@ -248,27 +249,24 @@ export function Today() {
 
         {opening && (beforeStart || today < opening) && (
           <p className="alert info start-note">
-            Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
+            Khoi’s tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
           </p>
         )}
 
-        <div className="points-strip" aria-label="Point values">
-          <strong>Point values</strong>
-          <span>Perfect day +{fmt(day.perfectRate)}</span>
-          {habits.length === 0 &&
-            state.data.habits
-              .filter((h) => !h.draft)
-              .map((h) => (
-                <span key={h.id}>
-                  {h.name} {fmt(ledger.scheduledPoints(h, opening && date < opening ? opening : date))}
-                </span>
-              ))}
-          {isReviewer && (
-            <button className="link small" onClick={() => go('habits')}>
-              Change points
-            </button>
-          )}
+        <div className="points-glance">
+          <p>
+            <strong>Perfect day +{fmt(day.perfectRate)}</strong>
+            <span>
+              {habits.length
+                ? 'Each habit shows its points. Finish them all for the bonus.'
+                : 'Habit points stay in one list until you want them.'}
+            </span>
+          </p>
+          <button className="btn small" onClick={() => setPointsOpen(true)}>
+            Point values
+          </button>
         </div>
+        {pointsOpen && <PointValues date={date} onClose={() => setPointsOpen(false)} />}
 
         <div
           className={`day-summary ${day.perfect ? 'perfect' : ''} ${celebrate ? 'celebrate' : ''}`}
@@ -404,6 +402,58 @@ export function Today() {
         <GoalCard />
       </aside>
     </div>
+  );
+}
+
+function PointValues({ date, onClose }: { date: string; onClose: () => void }) {
+  const { ledger, state, isReviewer, go } = useApp();
+  const opening = state.data.settings.openingDate;
+  const on = opening && date < opening ? opening : date;
+  const habits = state.data.habits.filter((h) => !h.draft);
+  const laterPerfect = state.data.perfectRates
+    .filter((r) => r.startDate > on)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
+  return (
+    <Modal title="Point values" onClose={onClose}>
+      <p className="small muted">
+        A perfect day adds {fmt(ledger.day(date).perfectRate)} points when every scheduled habit is done.
+        {laterPerfect
+          ? ` That bonus changes to ${fmt(laterPerfect.points)} on ${formatDate(laterPerfect.startDate)}.`
+          : ''}
+      </p>
+      <ul className="point-list">
+        {habits.map((h) => {
+          const later = h.rates
+            .filter((r) => r.effectiveDate > on)
+            .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))[0];
+          return (
+            <li key={h.id}>
+              <CategoryIcon category={h.category} name={h.name} />
+              <span>
+                <strong>{h.name}</strong>
+                {later && (
+                  <small>
+                    Changes to {fmt(later.points)} on {formatDate(later.effectiveDate)}
+                  </small>
+                )}
+              </span>
+              <b>{fmt(ledger.scheduledPoints(h, on))}</b>
+            </li>
+          );
+        })}
+      </ul>
+      {isReviewer && (
+        <button
+          className="btn"
+          onClick={() => {
+            onClose();
+            go('habits');
+          }}
+        >
+          Change points
+        </button>
+      )}
+    </Modal>
   );
 }
 

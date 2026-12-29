@@ -45,6 +45,18 @@ export const CHANGELOG: Release[] = [
         kind: 'Fixed',
         text: 'On a phone, every point value stays readable, and the version badge sits above the bottom bar.',
       },
+      {
+        kind: 'Improved',
+        text: 'The phone bar has five buttons. Plans, habits, and review sit under More.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Today shows the perfect-day bonus, and Point values opens the full list when you want it.',
+      },
+      {
+        kind: 'Improved',
+        text: 'The app opens on Khoi’s record. Review holds requests and settings.',
+      },
     ],
   },
 ];

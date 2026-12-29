@@ -53,10 +53,10 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Family</h1>
+          <h1>Review</h1>
           <p className="muted">
             {isReviewer
-              ? 'Review requests, manage rewards and look after the data.'
+              ? 'Approve requests and bonus tasks, and look after Khoi’s record.'
               : 'See what’s waiting and manage your account.'}
           </p>
         </div>
@@ -64,7 +64,7 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
       {isReviewer ? (
         <>
           <Tabs
-            label="Family sections"
+            label="Review sections"
             value={section}
             onChange={setSection}
             options={[
