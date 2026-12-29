@@ -190,11 +190,6 @@ export function Rewards() {
         <div>
           <h1>Rewards</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={() => setEditing('new')}>
-            + Add reward
-          </button>
-        )}
       </div>
       <Wallet compact />
       <Tabs

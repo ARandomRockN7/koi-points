@@ -198,6 +198,7 @@ function Breakdown({ s }: { s: PeriodSummary }) {
     { key: 'habits', label: 'Habits', value: s.habitPoints },
     { key: 'perfect', label: 'Perfect days', value: s.perfectBonus },
     { key: 'tasks', label: 'Bonus tasks', value: s.taskPoints },
+    { key: 'adjust', label: 'Adjustments', value: s.adjustments },
   ];
   return (
     <div className="breakdown">
@@ -214,7 +215,7 @@ function Breakdown({ s }: { s: PeriodSummary }) {
         {partsOf.map((p) => (
           <li key={p.key}>
             <span className={`swatch seg-${p.key}`} aria-hidden />
-            {p.label} <strong>{fmt(p.value)}</strong>
+            {p.label} <strong>{p.key === 'adjust' ? signed(p.value) : fmt(p.value)}</strong>
           </li>
         ))}
         {s.refunds > 0 && (
@@ -924,10 +925,13 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
                     className={`chart-col ${narrow && sel?.month === m.month ? 'sel' : ''}`}
                     onClick={() => (narrow ? setPicked(m.month) : open(m.month))}
                     aria-pressed={narrow ? sel?.month === m.month : undefined}
-                    aria-label={`${formatMonth(m.month)}: ${fmt(m.earned)} points`}
+                    aria-label={`${formatMonth(m.month)}: ${signed(m.earned)} points`}
                   >
-                    <span className="chart-val">{m.earned ? fmt(m.earned) : ''}</span>
-                    <span className="chart-bar" style={{ height: `${(m.earned / tick) * 100}%` }} />
+                    <span className="chart-val">{m.earned ? signed(m.earned) : ''}</span>
+                    <span
+                      className="chart-bar"
+                      style={{ height: `${(Math.max(0, m.earned) / tick) * 100}%` }}
+                    />
                     <span className="chart-label">{name(m.month).slice(0, narrow ? 1 : 3)}</span>
                   </button>
                 ))}

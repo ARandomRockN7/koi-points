@@ -17,6 +17,7 @@ import type {
   ProjectEvent,
   CoreTask,
   CoreMark,
+  PointAdjustment,
   Settings,
   WorkspaceData,
 } from '../domain/types';
@@ -60,6 +61,7 @@ export const DATA_TABLES = [
   'project_events',
   'core_tasks',
   'core_marks',
+  'adjustments',
 ] as const;
 /** Tables added after the first backups were made. */
 export const OPTIONAL_TABLES = new Set<string>([
@@ -70,6 +72,7 @@ export const OPTIONAL_TABLES = new Set<string>([
   'project_events',
   'core_tasks',
   'core_marks',
+  'adjustments',
 ]);
 
 export class Repo {
@@ -455,6 +458,7 @@ export class Repo {
       P: 'projects',
       E: 'project_events',
       C: 'core_tasks',
+      A: 'adjustments',
     }[prefix]!;
     const col = prefix === 'L' ? 'entry_id' : 'id';
     const used = this.db.all(`SELECT ${col} AS id FROM ${table} WHERE workspace=?`, this.ws).map((r) => r.id);
@@ -606,6 +610,27 @@ export class Repo {
   clearCoreMark(date: string, coreId: string) {
     this.db.run('DELETE FROM core_marks WHERE workspace=? AND date=? AND core_id=?', this.ws, date, coreId);
   }
+  adjustments(): PointAdjustment[] {
+    return this.rows('adjustments', 'date, id').map((r) => ({
+      id: r.id,
+      date: r.date,
+      points: r.points,
+      reason: r.reason,
+      actor: r.actor,
+      createdAt: r.created_at,
+    }));
+  }
+  putAdjustment(a: PointAdjustment) {
+    this.db.insert('adjustments', {
+      workspace: this.ws,
+      id: a.id,
+      date: a.date,
+      points: a.points,
+      reason: a.reason,
+      actor: a.actor,
+      created_at: a.createdAt,
+    });
+  }
 
   load(): WorkspaceData {
     const habits = this.habits();
@@ -634,6 +659,7 @@ export class Repo {
       projectEvents: this.projectEvents(),
       coreTasks: this.coreTasks(),
       coreMarks: this.coreMarks(),
+      adjustments: this.adjustments(),
       legacyOverrides,
       legacyNotes,
     };

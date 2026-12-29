@@ -241,8 +241,10 @@ for (const [w, h] of [
           const card = page.locator('.habit-list, .reward, .panel, .log-day, .calendar').first();
           if (await card.count()) {
             const box = (await card.boundingBox())!;
-            expect(box.x, `${ws} ${view} left inset`).toBeLessThanOrEqual(12);
-            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeLessThanOrEqual(12);
+            expect(box.x, `${ws} ${view} left inset`).toBeGreaterThanOrEqual(14);
+            expect(box.x, `${ws} ${view} left inset`).toBeLessThanOrEqual(20);
+            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeGreaterThanOrEqual(14);
+            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeLessThanOrEqual(20);
           }
         }
       }
@@ -290,9 +292,12 @@ for (const [w, h] of [
         expect(vb.y + vb.height).toBeLessThanOrEqual(nb.y);
         const add = page.getByRole('button', { name: 'Add something' });
         const qb = (await add.boundingBox())!;
-        const top = (await page.locator('.topbar').boundingBox())!;
-        expect(qb.y).toBeGreaterThanOrEqual(top.y);
-        expect(qb.y + qb.height).toBeLessThanOrEqual(top.y + top.height + 1);
+        expect(await page.locator('.topbar').getByRole('button', { name: 'Add something' }).count()).toBe(0);
+        expect(qb.y + qb.height).toBeLessThanOrEqual(nb.y);
+        expect(w - (qb.x + qb.width)).toBeGreaterThanOrEqual(12);
+        expect(w - (qb.x + qb.width)).toBeLessThanOrEqual(24);
+        expect(qb.width).toBeGreaterThanOrEqual(44);
+        expect(qb.height).toBeGreaterThanOrEqual(44);
         expect(vb.y + vb.height).toBeLessThanOrEqual(nb.y);
         const overlaps = async (target: {
           boundingBox: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
@@ -313,6 +318,15 @@ for (const [w, h] of [
           expect(await overlaps(check), `${ws} habit check ${i}`).toBe(false);
         }
         await nav(page, 'Rewards');
+        const lastReward = page.locator('.reward').last();
+        if (await lastReward.count()) {
+          await lastReward.scrollIntoViewIfNeeded();
+          const rewardBox = (await lastReward.boundingBox())!;
+          const bar = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+          expect(rewardBox.y + rewardBox.height, `${ws} last reward clears the bar`).toBeLessThanOrEqual(
+            bar.y,
+          );
+        }
         const requests = page.getByRole('button', { name: /^Request / });
         for (let i = 0; i < (await requests.count()); i++) {
           const request = requests.nth(i);
@@ -785,4 +799,54 @@ test('TickTick problems show in Review and setting changes start today', async (
   await d.getByRole('button', { name: 'Save and turn on' }).click();
   await expect(d).toBeHidden();
   expect(configured).toMatchObject({ habitId: 'G002', startDate: '2026-12-05', listIds: ['L1', 'L2'] });
+});
+
+test('success sound toggle and reviewer point adjustments', async ({ page, browser }) => {
+  await signIn(page, 'khoi@example.com', 'I am Khoi');
+  await page.evaluate(() => localStorage.removeItem('khoi:sound'));
+  await page.getByRole('button', { name: 'Mark Reading Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('played');
+
+  await page.getByRole('button', { name: 'Your account' }).click();
+  await expect(page.getByLabel('Success sound')).toHaveValue('on');
+  await page.getByLabel('Success sound').selectOption('off');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    document.documentElement.dataset.sound = '';
+  });
+  await page.getByRole('button', { name: 'Mark Math practice Done' }).click();
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.sound)).toBe('skipped');
+
+  const observer = await browser.newPage();
+  await signIn(observer, 'reviewer@example.com', 'I am Observer');
+  await nav(observer, 'Log');
+  await expect(observer.getByRole('button', { name: 'Adjust points' })).toBeVisible();
+  await observer.getByRole('button', { name: 'Adjust points' }).click();
+  const add = observer.getByRole('dialog', { name: 'Adjust points' });
+  await add.getByLabel('Points').fill('12');
+  await add.getByLabel('Reason').fill('Helped set the table');
+  await add.getByRole('button', { name: 'Save points' }).click();
+  await expect(add).toBeHidden();
+  await expect(observer.getByTestId('daily-log')).toContainText('Points added');
+  await expect(observer.getByTestId('daily-log')).toContainText('Helped set the table');
+  await expect(observer.getByTestId('daily-log')).toContainText('Reviewer');
+
+  await observer.getByRole('button', { name: 'Adjust points' }).click();
+  const sub = observer.getByRole('dialog', { name: 'Adjust points' });
+  await sub.getByRole('button', { name: 'Subtract points' }).click();
+  await sub.getByLabel('Points').fill('4');
+  await sub.getByLabel('Reason').fill('Missed expectation');
+  await sub.getByRole('button', { name: 'Review subtraction' }).click();
+  await expect(sub).toContainText('Subtract 4 points?');
+  await sub.getByRole('button', { name: 'Confirm subtraction' }).click();
+  await expect(sub).toBeHidden();
+  await expect(observer.getByTestId('daily-log')).toContainText('Points removed');
+  await expect(observer.getByTestId('daily-log')).toContainText('Missed expectation');
+
+  await page.reload();
+  await nav(page, 'Log');
+  await expect(page.getByRole('button', { name: 'Adjust points' })).toHaveCount(0);
+  await expect(page.getByTestId('daily-log')).toContainText('Helped set the table');
+  await expect(page.getByTestId('daily-log')).toContainText('Missed expectation');
+  await observer.close();
 });

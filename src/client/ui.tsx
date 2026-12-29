@@ -357,15 +357,21 @@ export function CategoryFilter({
   value: string;
   onChange: (v: string) => void;
 }) {
+  const narrow = useNarrow();
   if (cats.length < 2) return null;
-  if (cats.length > 8)
+  if (narrow || cats.length > 8)
     return (
-      <select aria-label="Filter by category" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">All categories</option>
-        {cats.map((c) => (
-          <option key={c}>{c}</option>
-        ))}
-      </select>
+      <label className="field category-filter">
+        <span>Category</span>
+        <select aria-label="Filter by category" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">All categories</option>
+          {cats.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </label>
     );
   return (
     <Chips
