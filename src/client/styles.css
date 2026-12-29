@@ -3363,23 +3363,6 @@ button,
   body:has(.quick-add) .main {
     padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 88px);
   }
-  /* Leave a right rail so the floating Add button sits beside cards, not on them. */
-  body:has(.quick-add) .list-head,
-  body:has(.quick-add) .habit-list,
-  body:has(.quick-add) .bonus-row,
-  body:has(.quick-add) .goal,
-  body:has(.quick-add) .wallet,
-  body:has(.quick-add) .featured,
-  body:has(.quick-add) .reward-grid,
-  body:has(.quick-add) .log,
-  body:has(.quick-add) .panel,
-  body:has(.quick-add) .chips,
-  body:has(.quick-add) .queue-group {
-    margin-right: 68px;
-  }
-  body:has(.quick-add) .empty {
-    padding-right: 72px;
-  }
   .panel-body {
     padding: 12px;
   }
@@ -3917,7 +3900,6 @@ button:active,
       calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px) max(var(--inset), env(safe-area-inset-left));
   }
   body:has(.quick-add) .main {
-    padding-right: calc(max(var(--inset), env(safe-area-inset-right)) + 68px);
     padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 108px);
   }
   .page-head {
@@ -3970,15 +3952,6 @@ button:active,
   }
   body:has(.quick-add) .main * {
     scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 84px);
-  }
-  body:has(.quick-add) .habit,
-  body:has(.quick-add) .reward,
-  body:has(.quick-add) .wallet,
-  body:has(.quick-add) .featured,
-  body:has(.quick-add) .day-summary,
-  body:has(.quick-add) .log-day,
-  body:has(.quick-add) .empty {
-    padding-right: 16px;
   }
   .toolbar input.search {
     flex: 1 1 100%;

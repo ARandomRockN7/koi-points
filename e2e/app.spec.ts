@@ -253,16 +253,8 @@ for (const [w, h] of [
             const box = (await card.boundingBox())!;
             expect(box.x, `${ws} ${view} left inset`).toBeGreaterThanOrEqual(14);
             expect(box.x, `${ws} ${view} left inset`).toBeLessThanOrEqual(20);
-            const fab = page.locator('.quick-add');
-            if (await fab.count()) {
-              const fabBox = (await fab.boundingBox())!;
-              expect(box.x + box.width, `${ws} ${view} clear of add button`).toBeLessThanOrEqual(
-                fabBox.x - 4,
-              );
-            } else {
-              expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeGreaterThanOrEqual(14);
-              expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeLessThanOrEqual(20);
-            }
+            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeGreaterThanOrEqual(14);
+            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeLessThanOrEqual(20);
           }
         }
       }
