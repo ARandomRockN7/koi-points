@@ -105,6 +105,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Title forms, the Live and Testing switch, More options, and Settings export use larger tap targets and clearer keyboard and loading states.',
       },
+      {
+        kind: 'Improved',
+        text: 'Today, Progress, the log, rewards, plans, habits, and review show more of the numbers already in the record.',
+      },
     ],
   },
 ];

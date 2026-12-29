@@ -16,6 +16,7 @@ import {
   num,
   Panel,
   Presets,
+  StatTiles,
   Steps,
   Tabs,
   TITLE_FIELD,
@@ -71,6 +72,28 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
         <input maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
     </CommandForm>
+  );
+}
+
+function RewardGlance() {
+  const { ledger } = useApp();
+  const c = ledger.rewardCounts();
+  return (
+    <div className="stack-sm" data-testid="reward-glance">
+      <StatTiles
+        items={[
+          { label: 'Ready to request', value: fmt(c.ready), testid: 'rewards-ready' },
+          { label: 'Saving up for', value: fmt(c.saving), testid: 'rewards-saving' },
+          { label: 'Waiting', value: fmt(c.waiting), testid: 'rewards-waiting' },
+          { label: 'Delivered', value: fmt(c.delivered), testid: 'rewards-delivered' },
+        ]}
+      />
+      {c.approved > 0 && (
+        <p className="small muted info-note">
+          {fmt(c.approved)} approved {c.approved === 1 ? 'reward is' : 'rewards are'} waiting to be delivered.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -194,6 +217,7 @@ export function Rewards() {
         </div>
       </div>
       <Wallet compact />
+      <RewardGlance />
       <Tabs
         label="Rewards"
         value={tab}

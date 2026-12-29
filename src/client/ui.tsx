@@ -190,6 +190,25 @@ export function Bar({ value, label }: { value: number; label: string }) {
   );
 }
 
+export function StatTiles({
+  items,
+  testid,
+}: {
+  items: { label: string; value: string; testid?: string }[];
+  testid?: string;
+}) {
+  return (
+    <dl className="tiles glance-stats info-tiles" data-testid={testid}>
+      {items.map((item) => (
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd data-testid={item.testid}>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Empty({
   title,
   children,

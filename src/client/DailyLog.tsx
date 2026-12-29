@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatMonth, monthOf, parts, weekday, WEEKDAYS } from '../domain/dates';
 import { dailyLog, fmt, signed, type LogEntry } from '../domain/scoring';
 import { Icon, type IconName } from './icons';
-import { Chips, Empty, Field, Modal, useApp, useSession, WorkspaceTag } from './ui';
+import { Chips, Empty, Field, Modal, StatTiles, useApp, useSession, WorkspaceTag } from './ui';
 
 type Kind = 'all' | 'perfect' | 'bonus' | 'spend' | 'adjust';
 const KINDS: { value: Kind; label: string }[] = [
@@ -199,6 +199,20 @@ export function DailyLog() {
       set(v);
       setLimit(7);
     };
+  const totals = shown.reduce(
+    (acc, { d }) => {
+      acc.days += 1;
+      acc.earned += d.earned;
+      acc.spent += d.spent;
+      acc.net += d.net;
+      return acc;
+    },
+    { days: 0, earned: 0, spent: 0, net: 0 },
+  );
+  const adjustments = shown.reduce(
+    (n, { d }) => n + d.entries.filter((e) => e.kind === 'adjust').reduce((s, e) => s + e.points, 0),
+    0,
+  );
 
   return (
     <div className="stack">
@@ -241,6 +255,22 @@ export function DailyLog() {
             <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
           </div>
         </>
+      )}
+      {shown.length > 0 && (
+        <div className="stack-sm" data-testid="log-summary">
+          <StatTiles
+            items={[
+              { label: 'Days listed', value: fmt(totals.days), testid: 'log-days' },
+              { label: 'Points earned', value: fmt(totals.earned), testid: 'log-earned' },
+              { label: 'Points spent', value: fmt(totals.spent), testid: 'log-spent' },
+              { label: 'Net change', value: signed(totals.net), testid: 'log-net' },
+            ]}
+          />
+          {filtered && <p className="small muted info-note">Totals use the full day for each listed date.</p>}
+          {adjustments !== 0 && (
+            <p className="small muted info-note">Observer adjustments in this list: {signed(adjustments)}.</p>
+          )}
+        </div>
       )}
       {shown.length === 0 ? (
         filtered || month ? (

@@ -5,7 +5,7 @@ import type { Project, ProjectEvent } from '../domain/types';
 import { api } from './api';
 import { CategoryIcon } from './icons';
 import { PictureField } from './PicturePicker';
-import { CommandForm, Empty, Field, Modal, Panel, TITLE_FIELD, useApp, useForm } from './ui';
+import { CommandForm, Empty, Field, Modal, Panel, StatTiles, TITLE_FIELD, useApp, useForm } from './ui';
 
 export function Plans() {
   const { canMark, isReviewer, state, today } = useApp();
@@ -29,6 +29,8 @@ export function Plans() {
           <p className="muted">Goals, projects, and core tasks.</p>
         </div>
       </div>
+
+      <PlanGlance />
 
       {blank ? (
         <Panel title="Nothing set yet">
@@ -148,6 +150,45 @@ export function Plans() {
         </Modal>
       )}
     </div>
+  );
+}
+
+function PlanGlance() {
+  const { ledger, today, state } = useApp();
+  const plans = ledger.planCounts(today);
+  const core = ledger.corePeriod(today, today);
+  const opening = state.data.settings.openingDate;
+  const closed = !!opening && today < opening;
+  return (
+    <Panel title="Plan totals">
+      <StatTiles
+        testid="plan-glance"
+        items={[
+          { label: 'Open goals', value: fmt(plans.goalsOpen), testid: 'plan-goals-open' },
+          { label: 'Goals done', value: fmt(plans.goalsDone), testid: 'plan-goals-done' },
+          {
+            label: 'Projects in progress',
+            value: fmt(plans.projectsOpen),
+            testid: 'plan-projects-open',
+          },
+          {
+            label: 'Projects waiting',
+            value: fmt(plans.projectsWaiting),
+            testid: 'plan-projects-waiting',
+          },
+          {
+            label: 'Core tasks today',
+            value: closed ? '—' : `${fmt(core.done)} of ${fmt(core.due)}`,
+            testid: 'plan-core-today',
+          },
+        ]}
+      />
+      {closed && (
+        <p className="small muted info-note">
+          Core-task marks stay closed until {formatDate(opening!, 'long')}.
+        </p>
+      )}
+    </Panel>
   );
 }
 

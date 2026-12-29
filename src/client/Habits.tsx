@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { addDays, formatDate } from '../domain/dates';
-import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
+import { addDays, formatDate, monthDays, monthOf } from '../domain/dates';
+import { fmt, habitLifecycle, percent, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
 import { CategoryIcon } from './icons';
 import { PictureField } from './PicturePicker';
@@ -193,6 +193,7 @@ export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?
 
 export function Habits() {
   const { state, today, isReviewer, go } = useApp();
+  const month = monthDays(monthOf(today));
   const [editing, setEditing] = useState<string | null>(null);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
@@ -230,6 +231,7 @@ export function Habits() {
                         {h.rates.length > 0 && (
                           <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
                         )}
+                        {g === 'active' && <HabitMonthBits habitId={h.id} days={month} />}
                         <span>
                           {h.startDate
                             ? `From ${formatDate(
@@ -419,5 +421,18 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
           </CommandForm>
         ))}
     </div>
+  );
+}
+
+function HabitMonthBits({ habitId, days }: { habitId: string; days: string[] }) {
+  const { ledger } = useApp();
+  const h = ledger.habits.get(habitId);
+  if (!h) return null;
+  const t = ledger.habitPeriod(h, days);
+  return (
+    <span data-testid={`habit-month-${habitId}`}>
+      {fmt(t.streak.current)}-day streak · {t.done} done this month
+      {t.completion === null ? '' : ` · ${percent(t.completion)}`} · {fmt(t.points)} pts
+    </span>
   );
 }

@@ -567,6 +567,20 @@ function Workspace({
     state.data.bonusTasks.filter((t) => t.status === 'Done').length +
     state.data.projects.filter((p) => p.status === 'Waiting').length +
     tickTickIssues(tickTickStatus).length;
+  const plans = ledger.planCounts(state.today);
+  const moreBlurb = (view: View, fallback: string) => {
+    if (view === 'plans')
+      return `${plans.goalsOpen} open ${plans.goalsOpen === 1 ? 'goal' : 'goals'} · ${plans.projectsOpen + plans.projectsWaiting} ${plans.projectsOpen + plans.projectsWaiting === 1 ? 'project' : 'projects'}`;
+    if (view === 'habits') {
+      const active = state.data.habits.filter(
+        (h) => !h.draft && h.startDate && (!h.endDate || h.endDate >= state.today),
+      ).length;
+      return `${active} active ${active === 1 ? 'habit' : 'habits'}`;
+    }
+    if (view === 'family' && isReviewer)
+      return pending ? `${pending} waiting` : 'Requests, bonus tasks, and settings';
+    return fallback;
+  };
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -801,6 +815,7 @@ function Workspace({
                 <Icon name={n.icon} />
                 <span>
                   <strong>{n.label}</strong>
+                  <small>{moreBlurb(n.view, n.blurb)}</small>
                 </span>
                 {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
                 <Icon name="right" size={16} />

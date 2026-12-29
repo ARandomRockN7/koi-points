@@ -19,6 +19,7 @@ import {
   fmt,
   isValidHabit,
   percent,
+  pointsCompare,
   signed,
   type CellState,
   type PeriodSummary,
@@ -27,7 +28,7 @@ import {
 import type { Habit } from '../domain/types';
 import { Icon } from './icons';
 import { HabitRow } from './Today';
-import { CategoryFilter, Empty, Modal, Panel, Tabs, useApp, useNarrow, useSession } from './ui';
+import { CategoryFilter, Empty, Modal, Panel, StatTiles, Tabs, useApp, useNarrow, useSession } from './ui';
 
 const CELL: Record<CellState, { sym: string; label: string }> = {
   done: { sym: '✓', label: 'Done' },
@@ -596,6 +597,7 @@ function Summary({
           </div>
         </dl>
         {compare && <p className="small muted">{compare}</p>}
+        <PeriodFacts s={s} from={from} to={to} />
       </div>
       <details className="quiet-note">
         <summary>More numbers</summary>
@@ -626,6 +628,29 @@ function Summary({
       </details>
     </Panel>
   );
+}
+
+function PeriodFacts({ s, from, to }: { s: PeriodSummary; from: string; to: string }) {
+  const { ledger } = useApp();
+  const core = ledger.corePeriod(from, to);
+  const best = ledger.bestDay(from, to);
+  const items = [
+    { label: 'Points spent', value: fmt(s.spent), testid: 'period-spent' },
+    { label: 'Points on hold', value: fmt(s.heldPoints), testid: 'period-held' },
+    ...(core.due > 0
+      ? [{ label: 'Core tasks done', value: `${fmt(core.done)} of ${fmt(core.due)}`, testid: 'period-core' }]
+      : []),
+    ...(best
+      ? [
+          {
+            label: 'Best day',
+            value: `${formatDate(best.date, 'short')} · ${fmt(best.earned)}`,
+            testid: 'best-day',
+          },
+        ]
+      : []),
+  ];
+  return <StatTiles testid="period-facts" items={items} />;
 }
 
 export function Stat({ label, value, testid }: { label: string; value: string; testid?: string }) {
@@ -715,6 +740,50 @@ function HabitName({ h, onOpen }: { h: Habit; onOpen: (id: string) => void }) {
   );
 }
 
+function HabitStats({
+  days,
+  habits,
+  onOpen,
+}: {
+  days: string[];
+  habits: Habit[];
+  onOpen: (id: string) => void;
+}) {
+  const { ledger } = useApp();
+  if (!habits.length) return null;
+  return (
+    <Panel title="Each habit">
+      <p className="small muted">Completion uses marked days only. Unmarked days are not misses.</p>
+      <ul className="plain divided" data-testid="habit-stats">
+        {habits.map((h) => {
+          const t = ledger.habitPeriod(h, days);
+          return (
+            <li key={h.id}>
+              <button
+                className="habit-stat"
+                onClick={() => onOpen(h.id)}
+                aria-haspopup="dialog"
+                aria-label={`${h.name} stats`}
+              >
+                <span>
+                  <strong>{h.name}</strong>
+                  <small>
+                    ✓ {t.done} · — {t.missed} · ○ {t.unmarked}
+                    {t.completion === null ? '' : ` · ${percent(t.completion)}`}
+                  </small>
+                </span>
+                <span className="small">
+                  {fmt(t.streak.current)}-day streak · {fmt(t.points)} pts
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 function Calendar({ month, children }: { month: string; children: (d: string) => React.ReactNode }) {
   const days = monthDays(month);
   return (
@@ -741,7 +810,7 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
   const [cell, setCell] = useState<CellRef | null>(null);
   const h = ledger.habits.get(id);
   if (!h) return null;
-  const t = ledger.habitTotals(h, monthDays(month));
+  const t = ledger.habitPeriod(h, monthDays(month));
   return (
     <>
       <Modal title={h.name} onClose={onClose}>
@@ -750,7 +819,7 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
           <div>
             <dt>Times done</dt>
             <dd>
-              {t.done} of {t.eligible}
+              {t.done} of {t.done + t.missed} marked
             </dd>
           </div>
           <div>
@@ -764,6 +833,10 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
           <div>
             <dt>Points earned</dt>
             <dd>{fmt(t.points)}</dd>
+          </div>
+          <div>
+            <dt>Not marked</dt>
+            <dd>{t.unmarked}</dd>
           </div>
         </dl>
         <Calendar month={month}>
@@ -790,9 +863,16 @@ function WeekView({ week }: { week: string }) {
   const [habit, setHabit] = useState<string | null>(null);
   return (
     <>
-      <Summary s={s} label={`Week of ${formatDate(week)}`} from={days[0]} to={days[6]} />
+      <Summary
+        s={s}
+        label={`Week of ${formatDate(week)}`}
+        compare={pointsCompare(s, ledger.week(addDays(week, -7)), 'the week before')}
+        from={days[0]}
+        to={days[6]}
+      />
       <TrendCharts from={days[0]} to={days[6]} grain="day" />
       <HabitHistory from={days[0]} to={days[6]} grain="day" />
+      <HabitStats days={days} habits={habits} onOpen={setHabit} />
       <Panel title="Habit by day">
         {filter}
         <details className="quiet-note">
@@ -860,14 +940,8 @@ function MonthView({ month }: { month: string }) {
   const dd = ledger.day(detailDay);
   const prevMonth = addMonths(month, -1);
   const prev = ledger.month(prevMonth);
-  const diff = s.earned - prev.earned;
   const prevName = MONTHS[Number(prevMonth.slice(5)) - 1];
-  const compare =
-    prev.days > 0 && s.days > 0
-      ? diff === 0
-        ? `The same number of points as ${prevName}.`
-        : `${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} points than ${prevName}.`
-      : undefined;
+  const compare = pointsCompare(s, prev, prevName);
   const dayList = (d: string) => (
     <ul className="plain">
       {habits.map((h) => {
@@ -896,6 +970,7 @@ function MonthView({ month }: { month: string }) {
       <Summary s={s} label={formatMonth(month)} compare={compare} from={days[0]} to={days[days.length - 1]} />
       <TrendCharts from={days[0]} to={days[days.length - 1]} grain="day" />
       <HabitHistory from={days[0]} to={days[days.length - 1]} grain="day" />
+      <HabitStats days={days} habits={habits} onOpen={setHabit} />
       <Panel
         title="Habit by day"
         action={
@@ -1220,6 +1295,7 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
       <Summary
         s={total}
         label={meeting ? 'December 2026 total' : `${year} total`}
+        compare={meeting ? undefined : pointsCompare(total, ledger.year(year - 1).total, String(year - 1))}
         from={meeting ? '2026-12-01' : `${year}-01-01`}
         to={meeting ? '2026-12-31' : `${year}-12-31`}
       />

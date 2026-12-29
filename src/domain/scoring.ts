@@ -672,6 +672,95 @@ export class Ledger {
     return n;
   }
 
+  /** Monday-through-Sunday totals for the week that starts on `start`. */
+  week(start: IsoDate) {
+    return this.period(start, addDays(start, 6));
+  }
+
+  /**
+   * Habit completion on marked days only. Unmarked days stay out of the rate,
+   * because an unmarked day is not a miss.
+   */
+  habitPeriod(h: Habit, dates: IsoDate[]) {
+    const t = this.habitTotals(h, dates);
+    const marked = t.done + t.missed;
+    return {
+      ...t,
+      unmarked: Math.max(0, t.eligible - marked),
+      completion: marked > 0 ? t.done / marked : null,
+      streak: this.habitStreak(h),
+    };
+  }
+
+  /** Core-task marks due in a period, through today. Future days are left out. */
+  corePeriod(from: IsoDate, to: IsoDate) {
+    let due = 0,
+      done = 0;
+    const end = to < this.today ? to : this.today;
+    for (let date = from; date <= end; date = addDays(date, 1)) {
+      if (!this.openOn(date) || date > this.today) continue;
+      const tasks = (this.data.coreTasks ?? []).filter(
+        (t) => t.startDate <= date && (t.endDate === null || date <= t.endDate),
+      );
+      if (!tasks.length) continue;
+      due += tasks.length;
+      const marked = new Set(
+        (this.data.coreMarks ?? [])
+          .filter((m) => m.date === date && m.status === 'Done')
+          .map((m) => m.coreId),
+      );
+      done += tasks.filter((t) => marked.has(t.id)).length;
+    }
+    return { due, done, open: due - done };
+  }
+
+  bestDay(from: IsoDate, to: IsoDate) {
+    let best: { date: IsoDate; earned: number } | null = null;
+    for (const d of this.days.values()) {
+      if (d.date < from || d.date > to || d.date > this.today) continue;
+      if (!this.openOn(d.date)) continue;
+      if (!best || d.earned > best.earned) best = { date: d.date, earned: d.earned };
+    }
+    return best && best.earned > 0 ? best : null;
+  }
+
+  planCounts(asOf = this.today) {
+    const goals = this.data.goals ?? [];
+    const projects = this.data.projects ?? [];
+    const cores = this.data.coreTasks ?? [];
+    return {
+      goalsOpen: goals.filter((g) => g.status === 'Open').length,
+      goalsDone: goals.filter((g) => g.status === 'Done').length,
+      projectsOpen: projects.filter((p) => p.status === 'Open').length,
+      projectsWaiting: projects.filter((p) => p.status === 'Waiting').length,
+      projectsDone: projects.filter((p) => p.status === 'Done').length,
+      coreActive: cores.filter((t) => t.startDate <= asOf && (t.endDate === null || asOf <= t.endDate))
+        .length,
+    };
+  }
+
+  rewardCounts() {
+    const live = [...this.rewards.values()].filter((r) => r.availability === 'Available');
+    const purchases = this.data.purchases;
+    const usable = this.wallet.usable;
+    return {
+      ready: usable ? live.filter((r) => r.cost <= this.wallet.available).length : 0,
+      saving: usable ? live.filter((r) => r.cost > this.wallet.available).length : live.length,
+      waiting: purchases.filter((p) => p.status === 'Requested').length,
+      approved: purchases.filter((p) => p.status === 'Approved').length,
+      delivered: purchases.filter((p) => p.status === 'Fulfilled').length,
+    };
+  }
+
+  reviewCounts() {
+    return {
+      requests: this.data.purchases.filter((p) => p.status === 'Requested').length,
+      bonusWaiting: this.data.bonusTasks.filter((t) => t.status === 'Done').length,
+      projectsWaiting: (this.data.projects ?? []).filter((p) => p.status === 'Waiting').length,
+      repairs: this.wallet.blocked.length,
+    };
+  }
+
   private walkStreak(active: (date: IsoDate) => boolean, hit: (date: IsoDate) => boolean) {
     const from = this.firstTrackedDate();
     if (!from || from > this.today) return { current: 0, best: 0 };
@@ -713,6 +802,14 @@ export function funding(cost: number, available: number) {
   const needed = Math.max(cost - available, 0);
   const ratio = Math.min(1, Math.max(0, available / cost));
   return { needed, ratio, affordable: available >= cost };
+}
+
+/** Neutral comparison used on Progress and Today. Empty periods stay quiet. */
+export function pointsCompare(current: PeriodSummary, previous: PeriodSummary, previousLabel: string) {
+  if (previous.days === 0 || current.days === 0) return undefined;
+  const diff = current.earned - previous.earned;
+  if (diff === 0) return `The same number of points as ${previousLabel}.`;
+  return `${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} points than ${previousLabel}.`;
 }
 
 export function goalReward(data: WorkspaceData): Reward | undefined {

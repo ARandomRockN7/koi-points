@@ -19,6 +19,7 @@ import {
   num,
   Panel,
   Presets,
+  StatTiles,
   Tabs,
   TITLE_FIELD,
   useApp,
@@ -60,6 +61,7 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
           <h1>Review</h1>
         </div>
       </div>
+      <ReviewGlance />
       {isReviewer ? (
         <>
           <Tabs
@@ -125,6 +127,33 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
         </>
       )}
     </div>
+  );
+}
+
+function ReviewGlance() {
+  const { ledger, state } = useApp();
+  const c = ledger.reviewCounts();
+  const rewards = ledger.rewardCounts();
+  const opening = state.data.settings.openingDate;
+  const closed = !!opening && ledger.today < opening;
+  return (
+    <Panel title="Review totals">
+      <StatTiles
+        testid="review-glance"
+        items={[
+          { label: 'Waiting requests', value: fmt(c.requests), testid: 'review-requests' },
+          { label: 'Bonus tasks waiting', value: fmt(c.bonusWaiting), testid: 'review-bonus' },
+          { label: 'Projects waiting', value: fmt(c.projectsWaiting), testid: 'review-projects' },
+          { label: 'Delivered rewards', value: fmt(rewards.delivered), testid: 'review-delivered' },
+        ]}
+      />
+      {closed && (
+        <p className="small muted info-note">
+          Family tracking starts {formatDate(opening!, 'long')}. Review counts stay at the records already
+          saved.
+        </p>
+      )}
+    </Panel>
   );
 }
 
