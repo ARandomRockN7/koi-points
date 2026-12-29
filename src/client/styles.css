@@ -3917,6 +3917,7 @@ button:active,
       calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px) max(var(--inset), env(safe-area-inset-left));
   }
   body:has(.quick-add) .main {
+    padding-right: calc(max(var(--inset), env(safe-area-inset-right)) + 68px);
     padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 108px);
   }
   .page-head {
@@ -3977,7 +3978,7 @@ button:active,
   body:has(.quick-add) .day-summary,
   body:has(.quick-add) .log-day,
   body:has(.quick-add) .empty {
-    padding-right: 96px;
+    padding-right: 16px;
   }
   .toolbar input.search {
     flex: 1 1 100%;
