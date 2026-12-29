@@ -1,4 +1,4 @@
-import { dayKey, isIsoDate, monthDays, monthOf, yearMonths, type IsoDate } from './dates';
+import { addDays, addMonths, dayKey, isIsoDate, monthDays, monthOf, yearMonths, type IsoDate } from './dates';
 import {
   inRange,
   LIMITS,
@@ -170,6 +170,7 @@ export interface PeriodSummary {
   habitPoints: number;
   perfectBonus: number;
   taskPoints: number;
+  adjustments: number;
   earned: number;
   spent: number;
   debits: number;
@@ -218,6 +219,7 @@ export class Ledger {
     data.projectEvents ??= [];
     data.coreTasks ??= [];
     data.coreMarks ??= [];
+    data.adjustments ??= [];
     this.habits = new Map(data.habits.map((h) => [h.id, h]));
     this.validHabits = data.habits.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
@@ -248,6 +250,17 @@ export class Ledger {
       } else d.missed++;
     }
     for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    for (const p of data.projects ?? []) {
+      if (
+        p.status === 'Done' &&
+        p.approvedBy &&
+        p.approvedDate &&
+        isIsoDate(p.approvedDate) &&
+        p.approvedDate <= today &&
+        inRange(p.points, LIMITS.projectPoints)
+      )
+        this.ensureDay(p.approvedDate).taskPoints += p.points;
+    }
     for (const d of this.days.values()) this.finish(d);
 
     const ids = new Map<string, number>();
@@ -396,6 +409,7 @@ export class Ledger {
       habitPoints: 0,
       perfectBonus: 0,
       taskPoints: 0,
+      adjustments: 0,
       earned: 0,
       spent: 0,
       debits: 0,
@@ -419,6 +433,11 @@ export class Ledger {
       s.taskPoints += d.taskPoints;
       s.earned += d.earned;
       s.heldPoints += d.heldPoints;
+    }
+    for (const a of this.data.adjustments ?? []) {
+      if (a.date < from || a.date > to || a.date > this.today) continue;
+      s.adjustments += a.points;
+      s.earned += a.points;
     }
     for (const f of this.flows) {
       if (f.date < from || f.date > to) continue;
@@ -468,6 +487,77 @@ export class Ledger {
     return { done, missed, eligible, points };
   }
 
+  /** Consecutive practiced days. An unfinished today does not break the streak. */
+  streaks() {
+    return this.walkStreak(
+      (date) => this.eligibleCount(date) > 0,
+      (date) => this.day(date).done > 0,
+    );
+  }
+
+  habitStreak(h: Habit) {
+    return this.walkStreak(
+      (date) => isEligible(h, date) && this.countsOn(date),
+      (date) => this.cell(h, date) === 'done',
+    );
+  }
+
+  /** Perfect, partial, and unmarked days in a period, through today. */
+  dayMix(from: IsoDate, to: IsoDate) {
+    let perfect = 0,
+      partial = 0,
+      none = 0;
+    let m = monthOf(from);
+    const endMonth = monthOf(to);
+    while (m <= endMonth) {
+      for (const date of monthDays(m)) {
+        if (date < from || date > to || date > this.today) continue;
+        if (!this.openOn(date) || this.eligibleCount(date) === 0) continue;
+        const d = this.day(date);
+        if (d.perfect) perfect++;
+        else if (d.done > 0) partial++;
+        else none++;
+      }
+      m = addMonths(m, 1);
+    }
+    return { perfect, partial, none };
+  }
+
+  practicedInLast(days: number, asOf = this.today) {
+    let n = 0;
+    for (let i = 0; i < days; i++) {
+      const date = addDays(asOf, -i);
+      if (this.openOn(date) && this.day(date).done > 0) n++;
+    }
+    return n;
+  }
+
+  private walkStreak(active: (date: IsoDate) => boolean, hit: (date: IsoDate) => boolean) {
+    const from = this.firstTrackedDate();
+    if (!from || from > this.today) return { current: 0, best: 0 };
+    let run = 0,
+      best = 0;
+    for (let date = from; date <= this.today; date = addDays(date, 1)) {
+      if (!this.openOn(date) || !active(date)) continue;
+      if (hit(date)) {
+        run++;
+        if (run > best) best = run;
+      } else if (date < this.today) run = 0;
+    }
+    return { current: run, best };
+  }
+
+  private firstTrackedDate(): IsoDate | null {
+    let min: IsoDate | null = null;
+    for (const h of this.validHabits) {
+      if (!h.startDate) continue;
+      if (!min || h.startDate < min) min = h.startDate;
+    }
+    const opening = this.data.settings.openingDate;
+    if (this.data.settings.profile === 'personal' && opening && (!min || opening > min)) min = opening;
+    return min;
+  }
+
   taskTotals() {
     let approved = 0,
       pending = 0;
@@ -515,7 +605,7 @@ export function describeChange(
 }
 
 export interface LogEntry {
-  kind: 'habit' | 'perfect' | 'task' | 'debit' | 'refund';
+  kind: 'habit' | 'perfect' | 'task' | 'debit' | 'refund' | 'adjust';
   label: string;
   points: number;
   detail?: string;
@@ -576,6 +666,15 @@ export function dailyLog(l: Ledger): LogDay[] {
       detail:
         f.kind === 'debit' ? `Reward approved by ${f.purchase.approvedBy}` : `Refund: ${f.purchase.reason}`,
     });
+  for (const a of l.data.adjustments ?? []) {
+    if (a.date > l.today) continue;
+    push(a.date, {
+      kind: 'adjust',
+      label: a.points > 0 ? 'Points added' : 'Points removed',
+      points: a.points,
+      detail: `${a.reason} · ${a.actor}`,
+    });
+  }
   let balance = 0;
   return [...byDate.keys()].sort().map((date) => {
     const entries = byDate.get(date)!;
@@ -583,8 +682,10 @@ export function dailyLog(l: Ledger): LogDay[] {
     const spent = entries
       .filter((e) => e.kind === 'debit' || e.kind === 'refund')
       .reduce((s, e) => s - e.points, 0);
-    const net = day.earned - spent;
+    const adjusted = entries.filter((e) => e.kind === 'adjust').reduce((s, e) => s + e.points, 0);
+    const earned = day.earned + adjusted;
+    const net = earned - spent;
     balance += net;
-    return { date, entries, earned: day.earned, spent, net, balance, day };
+    return { date, entries, earned, spent, net, balance, day };
   });
 }

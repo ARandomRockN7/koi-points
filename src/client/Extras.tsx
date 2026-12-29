@@ -1,8 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
-import { CHANGELOG, type Release } from './changelog';
 import { CategoryIcon, Icon, type IconName } from './icons';
 import { Empty, Modal, useApp } from './ui';
 
@@ -20,7 +18,7 @@ export const QUICK_TITLE: Record<QuickKind, string> = {
 };
 
 const REVIEWER: [QuickKind, IconName, string, string][] = [
-  ['habit', 'habits', 'Habit', 'Repeats every day'],
+  ['habit', 'habits', 'Habit', 'Add a new habit'],
   ['task', 'task', 'Bonus task', 'A one-time job'],
   ['reward', 'rewards', 'Reward', 'Something to earn'],
 ];
@@ -81,6 +79,7 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
 
 export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => void }) {
   const { state, ledger, run, busy, requestReward } = useApp();
+  const [page, setPage] = useState(0);
   if (kind === 'update') {
     const tasks = state.data.bonusTasks.filter((t) =>
       ['Not started', 'In progress', 'Done'].includes(t.status),
@@ -125,104 +124,59 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
   const rewards = state.data.rewards
     .filter((r) => r.availability === 'Available')
     .sort((a, b) => a.cost - b.cost);
+  const pages = Math.max(1, Math.ceil(rewards.length / 6));
+  const shown = rewards.slice(page * 6, page * 6 + 6);
   if (!rewards.length) return <Empty title="No rewards available" />;
   return (
-    <div className="choice-list">
-      {rewards.map((r) => {
-        const goal = state.data.settings.selectedRewardId === r.id;
-        return (
-          <button
-            key={r.id}
-            className="choice-tile"
-            disabled={kind === 'goal' && (busy || goal)}
-            onClick={async () => {
-              if (kind === 'request') {
-                onDone();
-                requestReward(r.id);
-              } else if (await run('goal.select', { rewardId: r.id })) onDone();
-            }}
-          >
-            <CategoryIcon category={r.category} name={r.name} />
-            <span>
-              <strong>{r.name}</strong>
-              <small>
-                {fmt(r.cost)} pts{goal ? ' · Current goal' : ''}
-              </small>
-            </span>
+    <div className="stack">
+      <div className="choice-list">
+        {shown.map((r) => {
+          const goal = state.data.settings.selectedRewardId === r.id;
+          return (
+            <button
+              key={r.id}
+              className="choice-tile"
+              disabled={kind === 'goal' && (busy || goal)}
+              onClick={async () => {
+                if (kind === 'request') {
+                  onDone();
+                  requestReward(r.id);
+                } else if (await run('goal.select', { rewardId: r.id })) onDone();
+              }}
+            >
+              <CategoryIcon category={r.category} name={r.name} />
+              <span>
+                <strong>{r.name}</strong>
+                <small>
+                  {fmt(r.cost)} pts{goal ? ' · Current goal' : ''}
+                </small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {pages > 1 && (
+        <div className="pager">
+          <button className="btn small" disabled={page === 0} onClick={() => setPage(page - 1)}>
+            Previous
           </button>
-        );
-      })}
+          <span>
+            Page {page + 1} of {pages}
+          </span>
+          <button className="btn small" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-const SEEN = 'khoi:seen-version';
-const seenListeners = new Set<() => void>();
-let seen = (() => {
-  try {
-    return localStorage.getItem(SEEN);
-  } catch {
-    return null;
-  }
-})();
-function markSeen() {
-  seen = APP_VERSION;
-  try {
-    localStorage.setItem(SEEN, APP_VERSION);
-  } catch {}
-  seenListeners.forEach((l) => l());
-}
-const subscribeSeen = (l: () => void) => {
-  seenListeners.add(l);
-  return () => seenListeners.delete(l);
-};
-
-function Changes({ r }: { r: Release }) {
-  return (
-    <ul className="changes">
-      {r.changes.map((c) => (
-        <li key={c.text}>
-          <span className={`chip kind-${c.kind.toLowerCase()}`}>{c.kind}</span> {c.text}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function VersionBadge() {
-  const [open, setOpen] = useState(false);
-  const fresh = useSyncExternalStore(subscribeSeen, () => seen !== APP_VERSION);
-  const latest = CHANGELOG[0];
   return (
-    <>
-      <button
-        className="version"
-        onClick={() => {
-          setOpen(true);
-          markSeen();
-        }}
-        aria-label={`Version ${APP_VERSION}, see what’s new`}
-      >
-        {APP_VERSION}
-        {fresh && (
-          <span className="version-new">
-            <span className="dot" aria-hidden /> New
-          </span>
-        )}
-      </button>
-      {open &&
-        createPortal(
-          <Modal title="What’s new" plain onClose={() => setOpen(false)}>
-            <section className="release">
-              <h3>
-                Version {latest.version} <small className="muted">{formatDate(latest.date)}</small>
-              </h3>
-              <Changes r={latest} />
-            </section>
-          </Modal>,
-          document.body,
-        )}
-    </>
+    <span className="version" aria-label={`Version ${APP_VERSION}`}>
+      {APP_VERSION}
+    </span>
   );
 }
 

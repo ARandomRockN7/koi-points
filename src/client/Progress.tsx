@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   addDays,
   addMonths,
@@ -10,6 +10,8 @@ import {
   monthOf,
   parts,
   weekday,
+  weekIndex,
+  WEEK_FROM_MONDAY,
   WEEKDAYS,
 } from '../domain/dates';
 import { enterMeeting, exitMeeting, meetingAvailable, resolveReview, weekStart } from '../domain/review';
@@ -34,6 +36,7 @@ export function Progress() {
   const { review, setReview, today, ledger, state } = useApp();
   const opening = state.data.settings.openingDate;
   const trackingStarted = !opening || today >= opening;
+  const hasAdjustments = (state.data.adjustments ?? []).some((a) => a.date <= today);
   const r = resolveReview(review, today);
   const [picking, setPicking] = useState(false);
   const step = (n: number) =>
@@ -56,139 +59,139 @@ export function Progress() {
         <h1>Progress</h1>
       </div>
 
-      {opening && today < opening && (
-        <p className="alert info">
-          Khoi’s tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
-        </p>
-      )}
-      <div className="toolbar">
-        <Tabs
-          label="Review period"
-          value={r.view}
-          options={views}
-          onChange={(v) => {
-            setPicking(false);
-            setReview({ ...review, view: v });
-          }}
-        />
-        {!r.meeting && (
-          <div className="period">
-            <button className="btn icon" aria-label={`Previous ${r.view}`} onClick={() => step(-1)}>
-              <Icon name="left" size={18} />
-            </button>
-            <button
-              className="btn period-label"
-              aria-expanded={picking}
-              aria-controls="period-picker"
-              onClick={() => setPicking(!picking)}
-            >
-              {label}
-              <Icon name="down" size={14} />
-            </button>
-            <button className="btn icon" aria-label={`Next ${r.view}`} onClick={() => step(1)}>
-              <Icon name="right" size={18} />
-            </button>
-            {!r.following && (
-              <button
-                className="btn"
-                onClick={() =>
-                  setReview(r.view === 'week' ? { ...review, week: null } : { ...review, month: null })
-                }
-              >
-                Current {r.view}
-              </button>
-            )}
-          </div>
-        )}
-        {trackingStarted &&
-          meetingAvailable(today) &&
-          (r.meeting ? (
-            <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
-              Exit December meeting
-            </button>
-          ) : (
-            <button className="btn" onClick={() => setReview(enterMeeting(review, today))}>
-              December meeting
-            </button>
-          ))}
-      </div>
-      {picking && !r.meeting && (
-        <div className="period-picker row" id="period-picker">
-          {r.view === 'week' ? (
-            <input
-              type="date"
-              aria-label="Week of"
-              value={r.week}
-              onChange={(e) =>
-                isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
-              }
+      {(trackingStarted || hasAdjustments) && (
+        <>
+          <div className="toolbar">
+            <Tabs
+              label="Review period"
+              value={r.view}
+              options={views}
+              onChange={(v) => {
+                setPicking(false);
+                setReview({ ...review, view: v });
+              }}
             />
-          ) : (
-            <>
-              {r.view === 'month' && (
-                <select
-                  aria-label="Month"
-                  value={Number(r.month.slice(5))}
-                  onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+            {!r.meeting && (
+              <div className="period">
+                <button className="btn icon" aria-label={`Previous ${r.view}`} onClick={() => step(-1)}>
+                  <Icon name="left" size={18} />
+                </button>
+                <button
+                  className="btn period-label"
+                  aria-expanded={picking}
+                  aria-controls="period-picker"
+                  onClick={() => setPicking(!picking)}
                 >
-                  {MONTHS.map((m, i) => (
-                    <option key={m} value={i + 1}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  {label}
+                  <Icon name="down" size={14} />
+                </button>
+                <button className="btn icon" aria-label={`Next ${r.view}`} onClick={() => step(1)}>
+                  <Icon name="right" size={18} />
+                </button>
+                {!r.following && (
+                  <button
+                    className="btn"
+                    onClick={() =>
+                      setReview(r.view === 'week' ? { ...review, week: null } : { ...review, month: null })
+                    }
+                  >
+                    Current {r.view}
+                  </button>
+                )}
+              </div>
+            )}
+            {trackingStarted &&
+              meetingAvailable(today) &&
+              (r.meeting ? (
+                <button className="btn gold" onClick={() => setReview(exitMeeting(review))}>
+                  Exit December meeting
+                </button>
+              ) : (
+                <button className="btn" onClick={() => setReview(enterMeeting(review, today))}>
+                  December meeting
+                </button>
+              ))}
+          </div>
+          {picking && !r.meeting && (
+            <div className="period-picker row" id="period-picker">
+              {r.view === 'week' ? (
+                <input
+                  type="date"
+                  aria-label="Week of"
+                  value={r.week}
+                  onChange={(e) =>
+                    isIsoDate(e.target.value) && setReview({ ...review, week: weekStart(e.target.value) })
+                  }
+                />
+              ) : (
+                <>
+                  {r.view === 'month' && (
+                    <select
+                      aria-label="Month"
+                      value={Number(r.month.slice(5))}
+                      onChange={(e) => pick(`${r.month.slice(0, 4)}-${e.target.value.padStart(2, '0')}`)}
+                    >
+                      {MONTHS.map((m, i) => (
+                        <option key={m} value={i + 1}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    type="number"
+                    aria-label="Year"
+                    className="year-input"
+                    min={2000}
+                    max={2200}
+                    key={r.year}
+                    defaultValue={r.year}
+                    onBlur={(e) => {
+                      const y = Number(e.target.value);
+                      if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
+                        pick(`${y}${r.month.slice(4)}`);
+                    }}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                  />
+                </>
               )}
-              <input
-                type="number"
-                aria-label="Year"
-                className="year-input"
-                min={2000}
-                max={2200}
-                key={r.year}
-                defaultValue={r.year}
-                onBlur={(e) => {
-                  const y = Number(e.target.value);
-                  if (Number.isInteger(y) && y >= 2000 && y <= 2200 && y !== r.year)
-                    pick(`${y}${r.month.slice(4)}`);
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-              />
-            </>
+            </div>
           )}
-        </div>
-      )}
-      {r.meeting && (
-        <p className="alert info">
-          December 2026 meeting view. Your previous period comes back when you exit.
-        </p>
-      )}
+          {r.meeting && (
+            <p className="alert info">
+              December 2026 meeting view. Your previous period comes back when you exit.
+            </p>
+          )}
 
-      {r.view === 'week' ? (
-        <WeekView week={r.week} />
-      ) : r.view === 'month' ? (
-        <MonthView month={r.month} />
-      ) : (
-        <YearView year={r.year} meeting={r.meeting} />
+          {r.view === 'week' ? (
+            <WeekView week={r.week} />
+          ) : r.view === 'month' ? (
+            <MonthView month={r.month} />
+          ) : (
+            <YearView year={r.year} meeting={r.meeting} />
+          )}
+        </>
+      )}
+      {!trackingStarted && !hasAdjustments && (
+        <Empty title={`Tracking starts ${formatDate(opening!, 'long')}`}>
+          Days before that are not part of the record. The calendar and each day’s marks will show up here
+          once tracking begins.
+        </Empty>
       )}
     </div>
   );
 }
 
 function PracticeTotals() {
-  const { ledger, today } = useApp();
-  const t = useMemo(() => {
-    let recent = 0;
-    for (let i = 0; i < 7; i++) if (ledger.day(addDays(today, -i)).done > 0) recent++;
-    const weeks = new Map<string, number>();
-    for (const d of ledger.days.values())
-      if (d.done) weeks.set(weekStart(d.date), (weeks.get(weekStart(d.date)) ?? 0) + d.done);
-    return { recent, best: Math.max(0, ...weeks.values()) };
-  }, [ledger, today]);
-  if (!t.best) return null;
+  const { ledger } = useApp();
+  const streak = ledger.streaks();
+  if (!streak.best) return null;
   return (
     <p className="practice-totals small">
-      <span>Practiced {t.recent} of the last 7 days</span>
-      <span>Best week: {fmt(t.best)} habits</span>
+      <span>
+        Best streak: {fmt(streak.best)} {streak.best === 1 ? 'day' : 'days'}
+      </span>
+      <span>Practiced {ledger.practicedInLast(7)} of the last 7 days</span>
     </p>
   );
 }
@@ -198,6 +201,7 @@ function Breakdown({ s }: { s: PeriodSummary }) {
     { key: 'habits', label: 'Habits', value: s.habitPoints },
     { key: 'perfect', label: 'Perfect days', value: s.perfectBonus },
     { key: 'tasks', label: 'Bonus tasks', value: s.taskPoints },
+    { key: 'adjust', label: 'Adjustments', value: s.adjustments },
   ];
   return (
     <div className="breakdown">
@@ -214,7 +218,7 @@ function Breakdown({ s }: { s: PeriodSummary }) {
         {partsOf.map((p) => (
           <li key={p.key}>
             <span className={`swatch seg-${p.key}`} aria-hidden />
-            {p.label} <strong>{fmt(p.value)}</strong>
+            {p.label} <strong>{p.key === 'adjust' ? signed(p.value) : fmt(p.value)}</strong>
           </li>
         ))}
         {s.refunds > 0 && (
@@ -227,7 +231,22 @@ function Breakdown({ s }: { s: PeriodSummary }) {
   );
 }
 
-function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compare?: string }) {
+function Summary({
+  s,
+  label,
+  compare,
+  from,
+  to,
+}: {
+  s: PeriodSummary;
+  label: string;
+  compare?: string;
+  from: string;
+  to: string;
+}) {
+  const { ledger } = useApp();
+  const streak = ledger.streaks();
+  const mix = ledger.dayMix(from, to);
   return (
     <Panel title={label} className="period-panel">
       <div data-testid="period-stats" className="stack-sm">
@@ -243,23 +262,48 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
             <span>completion</span>
           </div>
         </div>
+        <dl className="tiles glance-stats" data-testid="progress-glance">
+          <div>
+            <dt>Day streak</dt>
+            <dd data-testid="day-streak">{fmt(streak.current)}</dd>
+          </div>
+          <div>
+            <dt>Perfect days</dt>
+            <dd data-testid="perfect-days">{fmt(s.perfectDays)}</dd>
+          </div>
+          <div>
+            <dt>Days marked</dt>
+            <dd data-testid="days-marked">{fmt(s.days)}</dd>
+          </div>
+        </dl>
         {compare && <p className="small muted">{compare}</p>}
+      </div>
+      <details className="quiet-note">
+        <summary>More numbers</summary>
         <div className="stats">
-          <Stat label="Days marked" value={fmt(s.days)} />
           <Stat label="Habits completed" value={fmt(s.done)} />
+          <Stat label="Best streak" value={fmt(streak.best)} />
           <Stat label="Net spent" value={fmt(s.spent)} />
         </div>
-      </div>
-      <Breakdown s={s} />
-      <p className="small muted">
-        {s.completion === null
-          ? 'No days have been marked in this period yet, so there is no completion rate.'
-          : `Completion is ${fmt(s.done)} done out of ${fmt(s.eligible)} habits on days with at least one mark.`}{' '}
-        {s.missed > 0 && `${fmt(s.missed)} missed. `}
-        {s.untrackedDays > 0 &&
-          `${s.untrackedDays} ${s.untrackedDays === 1 ? 'day has' : 'days have'} no marks.`}
-      </p>
-      <PracticeTotals />
+        {(mix.perfect > 0 || mix.partial > 0 || mix.none > 0) && (
+          <p className="small muted" data-testid="day-mix">
+            This period: {fmt(mix.perfect)} perfect, {fmt(mix.partial)} partial, {fmt(mix.none)} with no
+            habits done.
+          </p>
+        )}
+        <Breakdown s={s} />
+        {(s.missed > 0 || s.untrackedDays > 0 || s.completion !== null) && (
+          <p className="small muted">
+            {s.completion === null
+              ? 'No days have been marked in this period yet, so there is no completion rate.'
+              : `Completion is ${fmt(s.done)} done out of ${fmt(s.eligible)} habits on days with at least one mark.`}{' '}
+            {s.missed > 0 && `${fmt(s.missed)} missed. `}
+            {s.untrackedDays > 0 &&
+              `${s.untrackedDays} ${s.untrackedDays === 1 ? 'day has' : 'days have'} no marks.`}
+          </p>
+        )}
+        <PracticeTotals />
+      </details>
     </Panel>
   );
 }
@@ -355,12 +399,12 @@ function Calendar({ month, children }: { month: string; children: (d: string) =>
   const days = monthDays(month);
   return (
     <div className="calendar">
-      {WEEKDAYS.map((w) => (
+      {WEEK_FROM_MONDAY.map((w) => (
         <span key={w} className="cal-head" aria-hidden>
           {w.slice(0, 2)}
         </span>
       ))}
-      {Array.from({ length: weekday(days[0]) }, (_, i) => (
+      {Array.from({ length: weekIndex(days[0]) }, (_, i) => (
         <span key={`pad${i}`} />
       ))}
       {days.map((d) => (
@@ -390,8 +434,8 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
             </dd>
           </div>
           <div>
-            <dt>Missed</dt>
-            <dd>{t.missed}</dd>
+            <dt>Day streak</dt>
+            <dd>{ledger.habitStreak(h).current}</dd>
           </div>
           <div>
             <dt>Points earned</dt>
@@ -422,10 +466,13 @@ function WeekView({ week }: { week: string }) {
   const [habit, setHabit] = useState<string | null>(null);
   return (
     <>
-      <Summary s={s} label={`Week of ${formatDate(week)}`} />
+      <Summary s={s} label={`Week of ${formatDate(week)}`} from={days[0]} to={days[6]} />
       <Panel title="Habit by day">
         {filter}
-        <Legend />
+        <details className="quiet-note">
+          <summary>What the marks mean</summary>
+          <Legend />
+        </details>
         {habits.length === 0 ? (
           <Empty title="No habits in this week">Habits appear here from their start date.</Empty>
         ) : (
@@ -467,9 +514,7 @@ function MonthView({ month }: { month: string }) {
   const { ledger, date, openDay, progressHabit, clearProgressHabit } = useApp();
   const days = monthDays(month);
   const s = ledger.month(month);
-  const [mode, setMode] = useSession<'calendar' | 'grid' | 'list'>('progress-layout', () =>
-    window.innerWidth < 700 ? 'calendar' : 'grid',
-  );
+  const [mode, setMode] = useSession<'calendar' | 'grid' | 'list'>('progress-layout', 'calendar');
   const [cell, setCell] = useState<CellRef | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const [habit, setHabit] = useState<string | null>(progressHabit);
@@ -522,7 +567,7 @@ function MonthView({ month }: { month: string }) {
 
   return (
     <>
-      <Summary s={s} label={formatMonth(month)} compare={compare} />
+      <Summary s={s} label={formatMonth(month)} compare={compare} from={days[0]} to={days[days.length - 1]} />
       <Panel
         title="Habit by day"
         action={
@@ -540,21 +585,6 @@ function MonthView({ month }: { month: string }) {
         }
       >
         {filter}
-        {mode === 'calendar' ? (
-          <ul className="legend" aria-label="Legend">
-            <li>
-              <span className="cal-key tracked" aria-hidden /> Habits done
-            </li>
-            <li>
-              <Icon name="star" size={14} /> Perfect day
-            </li>
-            <li>
-              <span className="cal-key untracked" aria-hidden /> Not tracked
-            </li>
-          </ul>
-        ) : (
-          <Legend />
-        )}
         {habits.length === 0 ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
         ) : mode === 'calendar' ? (
@@ -664,34 +694,59 @@ function MonthView({ month }: { month: string }) {
                 );
               })}
             </ul>
-            <ol className="day-list">
-              {days.map((d) => {
-                const x = ledger.day(d);
-                return (
-                  <li key={d}>
-                    <details>
-                      <summary>
-                        <span>
-                          {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
-                        </span>
-                        <span className="small">
-                          {x.eligible === 0
-                            ? 'No habits'
-                            : d > ledger.today
-                              ? 'Upcoming'
-                              : x.recorded
-                                ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
-                                : 'Not tracked'}
-                        </span>
-                      </summary>
-                      {dayList(d)}
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
+            <details className="quiet-note">
+              <summary>Each day this month</summary>
+              <ol className="day-list">
+                {days.map((d) => {
+                  const x = ledger.day(d);
+                  return (
+                    <li key={d}>
+                      <details>
+                        <summary>
+                          <span>
+                            {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
+                          </span>
+                          <span className="small">
+                            {x.eligible === 0
+                              ? 'No habits'
+                              : d > ledger.today
+                                ? 'Upcoming'
+                                : x.recorded
+                                  ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
+                                  : 'Not tracked'}
+                          </span>
+                        </summary>
+                        {dayList(d)}
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
           </div>
         )}
+        {habits.length > 0 &&
+          (mode === 'calendar' ? (
+            <details className="quiet-note">
+              <summary>What the calendar colors mean</summary>
+              <ul className="legend" aria-label="Legend">
+                <li>
+                  <span className="cal-key tracked" aria-hidden /> Habits done
+                </li>
+                <li>
+                  <Icon name="star" size={14} /> Perfect day
+                </li>
+                <li>
+                  <span className="cal-key untracked" aria-hidden /> Not tracked
+                </li>
+              </ul>
+            </details>
+          ) : (
+            <details className="quiet-note">
+              <summary>What the marks mean</summary>
+              <Legend />
+            </details>
+          ))}
       </Panel>
       <Panel
         title={formatDate(detailDay, 'long')}
@@ -710,10 +765,16 @@ function MonthView({ month }: { month: string }) {
                 ? 'Nothing was marked on this day.'
                 : 'No habits were scheduled.'}
         </p>
-        {mode === 'calendar' && habits.length > 0 && dayList(detailDay)}
+        {mode === 'calendar' && habits.length > 0 && (
+          <details className="quiet-note">
+            <summary>Habits that day</summary>
+            {dayList(detailDay)}
+          </details>
+        )}
       </Panel>
       {mode === 'calendar' && habits.length > 0 && (
-        <Panel title="Each habit">
+        <details className="panel quiet-list">
+          <summary>Each habit this month</summary>
           <ul className="plain divided">
             {habits.map((h) => {
               const t = ledger.habitTotals(h, days);
@@ -727,11 +788,87 @@ function MonthView({ month }: { month: string }) {
               );
             })}
           </ul>
-        </Panel>
+        </details>
       )}
       {habit && <HabitSheet id={habit} month={month} onClose={() => setHabit(null)} />}
       {cell && <CellModal cell={cell} onClose={() => setCell(null)} />}
     </>
+  );
+}
+
+function YearMonths({
+  months,
+  name,
+  change,
+  open,
+}: {
+  months: {
+    month: string;
+    earned: number;
+    days: number;
+    done: number;
+    habitPoints: number;
+    perfectBonus: number;
+    taskPoints: number;
+    spent: number;
+    completion: number | null;
+    untrackedDays: number;
+  }[];
+  name: (month: string) => string;
+  change: (month: { month: string; earned: number }) => string;
+  open: (month: string) => void;
+}) {
+  const active = months.filter((m) => m.days > 0 || m.earned > 0 || m.spent > 0);
+  const quiet = months.filter((m) => !active.includes(m));
+  const list = (items: typeof months) => (
+    <ul className="plain month-cards">
+      {items.map((m) => (
+        <li key={m.month}>
+          <details>
+            <summary>
+              <strong>{name(m.month)}</strong>
+              <span>{fmt(m.earned)} pts</span>
+            </summary>
+            <dl className="kv">
+              {(
+                [
+                  ['Days', m.days],
+                  ['Done', fmt(m.done)],
+                  ['Habits', fmt(m.habitPoints)],
+                  ['Perfect', fmt(m.perfectBonus)],
+                  ['Bonus', fmt(m.taskPoints)],
+                  ['Change', change(m)],
+                  ['Spent', fmt(m.spent)],
+                  ['Completion', m.completion === null ? 'No data' : percent(m.completion)],
+                  ['Untracked', m.untrackedDays],
+                ] as const
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <button className="btn small" onClick={() => open(m.month)}>
+              Open {name(m.month)}
+            </button>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="stack-sm">
+      {active.length > 0 ? list(active) : <p className="small muted">No month has marks yet.</p>}
+      {quiet.length > 0 && (
+        <details>
+          <summary>
+            {quiet.length} {quiet.length === 1 ? 'month' : 'months'} with no marks
+          </summary>
+          {list(quiet)}
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -748,14 +885,19 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
     setReview({ ...review, view: 'month', month: meeting ? review.month : month });
   const sel = months.find((m) => m.month === picked) ?? [...months].reverse().find((m) => m.earned > 0);
   const name = (m: string) => MONTHS[Number(m.slice(5)) - 1];
-  const change = (m: (typeof months)[number]) => {
+  const change = (m: { month: string; earned: number }) => {
     const before = ledger.month(addMonths(m.month, -1));
     return before.earned || m.earned ? signed(m.earned - before.earned) : '—';
   };
 
   return (
     <>
-      <Summary s={total} label={meeting ? 'December 2026 total' : `${year} total`} />
+      <Summary
+        s={total}
+        label={meeting ? 'December 2026 total' : `${year} total`}
+        from={meeting ? '2026-12-01' : `${year}-01-01`}
+        to={meeting ? '2026-12-31' : `${year}-12-31`}
+      />
       <Panel title="Points earned by month">
         {total.earned === 0 ? (
           <Empty title={`No points earned in ${year}`}>
@@ -786,10 +928,13 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
                     className={`chart-col ${narrow && sel?.month === m.month ? 'sel' : ''}`}
                     onClick={() => (narrow ? setPicked(m.month) : open(m.month))}
                     aria-pressed={narrow ? sel?.month === m.month : undefined}
-                    aria-label={`${formatMonth(m.month)}: ${fmt(m.earned)} points`}
+                    aria-label={`${formatMonth(m.month)}: ${signed(m.earned)} points`}
                   >
-                    <span className="chart-val">{m.earned ? fmt(m.earned) : ''}</span>
-                    <span className="chart-bar" style={{ height: `${(m.earned / tick) * 100}%` }} />
+                    <span className="chart-val">{m.earned ? signed(m.earned) : ''}</span>
+                    <span
+                      className="chart-bar"
+                      style={{ height: `${(Math.max(0, m.earned) / tick) * 100}%` }}
+                    />
                     <span className="chart-label">{name(m.month).slice(0, narrow ? 1 : 3)}</span>
                   </button>
                 ))}
@@ -800,41 +945,7 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
       </Panel>
       <Panel title="Month by month">
         {narrow ? (
-          <ul className="plain month-cards">
-            {months.map((m) => (
-              <li key={m.month}>
-                <details>
-                  <summary>
-                    <strong>{name(m.month)}</strong>
-                    <span>{fmt(m.earned)} pts</span>
-                  </summary>
-                  <dl className="kv">
-                    {(
-                      [
-                        ['Days', m.days],
-                        ['Done', fmt(m.done)],
-                        ['Habits', fmt(m.habitPoints)],
-                        ['Perfect', fmt(m.perfectBonus)],
-                        ['Bonus', fmt(m.taskPoints)],
-                        ['Change', change(m)],
-                        ['Spent', fmt(m.spent)],
-                        ['Completion', m.completion === null ? 'No data' : percent(m.completion)],
-                        ['Untracked', m.untrackedDays],
-                      ] as const
-                    ).map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <button className="btn small" onClick={() => open(m.month)}>
-                    Open {name(m.month)}
-                  </button>
-                </details>
-              </li>
-            ))}
-          </ul>
+          <YearMonths months={months} name={name} change={change} open={open} />
         ) : (
           <div className="table-scroll">
             <table className="data">

@@ -220,8 +220,11 @@ CREATE TABLE projects (
   id TEXT NOT NULL,
   name TEXT NOT NULL,
   goal TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL CHECK (status IN ('Open', 'Done')),
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Waiting', 'Done')),
   created_by TEXT NOT NULL,
+  points INTEGER NOT NULL DEFAULT 0,
+  approved_by TEXT,
+  approved_date TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -233,6 +236,8 @@ CREATE TABLE project_events (
   body TEXT NOT NULL,
   author TEXT NOT NULL,
   created_at TEXT NOT NULL,
+  proof_id TEXT,
+  proof_kind TEXT,
   PRIMARY KEY (workspace, id)
 );
 CREATE INDEX project_events_project ON project_events (workspace, project_id, created_at);
@@ -254,6 +259,17 @@ CREATE TABLE core_marks (
   status TEXT NOT NULL CHECK (status IN ('Done')),
   updated_at TEXT NOT NULL,
   PRIMARY KEY (workspace, date, core_id)
+);
+
+CREATE TABLE adjustments (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  points INTEGER NOT NULL CHECK (points <> 0),
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (workspace, id)
 );
 
 CREATE TABLE integration_links (

@@ -14,10 +14,21 @@ import {
   initialReview,
   meetingAvailable,
   resolveReview,
+  weekStart,
 } from '../src/domain/review';
 import { dailyLog, funding, Ledger } from '../src/domain/scoring';
 import { Workspace } from '../src/server/workspace';
-import { balance, learner, makeWorkspace, mark, normalize, rawSnapshot, run, TEST_CLOCK } from './helpers';
+import {
+  balance,
+  learner,
+  makeWorkspace,
+  mark,
+  normalize,
+  rawSnapshot,
+  reviewer,
+  run,
+  TEST_CLOCK,
+} from './helpers';
 
 const starters = ['G001', 'G002', 'G003', 'G004', 'G005', 'G006', 'G007', 'G008'];
 const clockAt = (d: string) => fixedClock(`${d}T20:00:00Z`);
@@ -216,6 +227,13 @@ describe('dates and reviews', () => {
     expect(w.repo.checkin('2031-01-01', 'G001')!.entryId).toBe('L13261');
   });
 
+  it('starts each week on Monday', () => {
+    expect(weekStart('2026-12-28')).toBe('2026-12-28');
+    expect(weekStart('2027-01-01')).toBe('2026-12-28');
+    expect(weekStart('2027-01-03')).toBe('2026-12-28');
+    expect(resolveReview(initialReview, '2027-01-01').week).toBe('2026-12-28');
+  });
+
   it('keeps the December meeting one-time', () => {
     const s = { ...initialReview, month: '2026-10' };
     const m = enterMeeting(s, '2026-12-15');
@@ -224,6 +242,41 @@ describe('dates and reviews', () => {
     expect(resolveReview(m, '2027-01-01')).toMatchObject({ month: '2026-10', meeting: false });
     expect(meetingAvailable('2027-12-10')).toBe(false);
     expect(resolveReview(initialReview, '2027-03-04').month).toBe('2027-03');
+  });
+
+  it('records reviewer point adjustments in the balance, log, and period totals', () => {
+    const w = makeWorkspace('personal');
+    const before = balance(w);
+    expect(() => run(w, 'points.adjust', { direction: 'add', amount: 15, reason: '' })).toThrow(/Reason/);
+    expect(() =>
+      run(w, 'points.adjust', { direction: 'add', amount: 15, reason: 'Helped' }, learner),
+    ).toThrow(/reviewer/);
+    run(w, 'points.adjust', { direction: 'add', amount: 15, reason: 'Helped with dinner' });
+    expect(balance(w)).toBe(before + 15);
+    expect(() =>
+      w.execute(
+        {
+          type: 'points.adjust',
+          requestId: 'sub-1',
+          direction: 'subtract',
+          amount: 5,
+          reason: 'Missed expectation',
+        },
+        reviewer,
+      ),
+    ).toThrow(/Confirm/);
+    run(w, 'points.adjust', { direction: 'subtract', amount: 5, reason: 'Missed expectation' });
+    expect(balance(w)).toBe(before + 10);
+    const log = dailyLog(w.ledger());
+    const day = log.find((d) => d.date === w.today())!;
+    expect(
+      day.entries.some((e) => e.kind === 'adjust' && e.points === 15 && e.detail?.includes('Helped')),
+    ).toBe(true);
+    expect(
+      day.entries.some((e) => e.kind === 'adjust' && e.points === -5 && e.detail?.includes('Reviewer')),
+    ).toBe(true);
+    expect(day.balance).toBe(balance(w));
+    expect(w.ledger().month(w.today().slice(0, 7)).adjustments).toBe(10);
   });
 
   it('builds a daily log that ends at the balance', () => {
@@ -317,6 +370,22 @@ describe('import and persistence', () => {
     expect(new Ledger(practice, '2026-12-05').wallet.available).toBe(practiceBefore);
   });
 
+  it('counts a practiced-day streak and leaves an unfinished today open', () => {
+    const w = makeWorkspace('practice');
+    const today = w.today();
+    const before = w.ledger().streaks();
+    expect(before.best).toBeGreaterThanOrEqual(before.current);
+    for (const h of w.ledger().eligibleHabits(today)) mark(w, today, h.id, 'Done');
+    const after = w.ledger().streaks();
+    expect(after.current).toBeGreaterThanOrEqual(1);
+    expect(after.best).toBeGreaterThanOrEqual(after.current);
+    const mix = w.ledger().dayMix(today, today);
+    expect(mix.perfect).toBe(1);
+    expect(w.ledger().practicedInLast(7)).toBeGreaterThan(0);
+    const reading = w.ledger().habits.get('G001')!;
+    expect(w.ledger().habitStreak(reading).current).toBeGreaterThanOrEqual(1);
+  });
+
   it('holds a day’s points until its core tasks are done', () => {
     const w = makeWorkspace('practice');
     const id = run(w, 'core.save', {
@@ -336,6 +405,24 @@ describe('import and persistence', () => {
     expect(released.heldPoints).toBe(0);
     expect(released.earned).toBe(held.heldPoints);
     expect(() => run(w, 'core.save', { name: 'Nope', startDate: '2026-12-05' }, learner)).toThrow(/reviewer/);
+  });
+
+  it('lets Khoi add a project, check it, and ask for points', () => {
+    const w = makeWorkspace('personal');
+    const id = run(w, 'project.save', { name: 'Bird feeder', goal: 'Build it', points: 40 }, learner).id!;
+    expect(() => run(w, 'project.request', { id }, learner)).toThrow(/photo or video/);
+    run(
+      w,
+      'project.log',
+      { id, body: 'Cut the first piece.', date: '2026-12-05', proofId: 'abc123', proofKind: 'photo' },
+      learner,
+    );
+    run(w, 'project.request', { id }, learner);
+    expect(w.repo.projects().find((p) => p.id === id)?.status).toBe('Waiting');
+    const before = w.ledger().wallet.available;
+    run(w, 'project.approve', { id, confirmed: true });
+    expect(w.ledger().wallet.available).toBe(before + 40);
+    expect(w.repo.projects().find((p) => p.id === id)?.status).toBe('Done');
   });
 });
 

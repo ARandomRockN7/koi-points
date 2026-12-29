@@ -1,12 +1,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { addDays, diffDays, formatDate, isIsoDate, parts, weekday, WEEKDAYS } from '../domain/dates';
+import {
+  addDays,
+  diffDays,
+  formatDate,
+  isIsoDate,
+  parts,
+  weekday,
+  WEEKDAYS,
+  weekIndex,
+} from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
 import { fmt, funding, goalReward, percent } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
 export const weekOf = (d: string) => {
-  const start = addDays(d, -weekday(d));
+  const start = addDays(d, -weekIndex(d));
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 };
 
@@ -192,14 +201,13 @@ function DateHead() {
 }
 
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const { ledger, date, today, canMark, isReviewer, go, focusHabit, state } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
   const opening = state.data.settings.openingDate;
   const beforeStart = !!opening && date < opening;
   const future = date > today || beforeStart;
   const first = useRef(true);
-  const [hideDone, setHideDone] = useState(false);
   const [pointsOpen, setPointsOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const was = useRef({ date, perfect: day.perfect });
@@ -232,16 +240,12 @@ export function Today() {
   }, [date, focusHabit]);
 
   const left = day.eligible - day.done - day.missed;
+  const streak = ledger.streaks();
   const tasks = state.data.bonusTasks.filter(
     (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
   );
-  const shown = hideDone ? habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done') : habits;
-  const addButton = isReviewer && (
-    <button className="btn primary" onClick={addHabit}>
-      + Add habit
-    </button>
-  );
-
+  const openHabits = habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done');
+  const doneHabits = habits.filter((h) => ledger.mark(date, h.id)?.status === 'Done');
   return (
     <div className="today-layout">
       <div className="today-main">
@@ -281,6 +285,11 @@ export function Today() {
             </span>
           </div>
           <Bar value={day.eligible ? day.done / day.eligible : 0} label="Habits done" />
+          {streak.current > 0 && !beforeStart && (
+            <p className="small streak-line" data-testid="today-streak">
+              {streak.current}-day streak
+            </p>
+          )}
           {day.perfect && !future ? (
             <>
               <p className="small perfect-note">
@@ -330,14 +339,17 @@ export function Today() {
         <CoreTasks date={date} future={future} beforeStart={beforeStart} />
 
         <div className="list-head">
-          <h2>Habits</h2>
+          <h2>
+            Habits
+            {habits.length > 0 && left > 0 && !future ? ` · ${left} left` : ''}
+          </h2>
           <button className="link small habits-jump" onClick={() => go('habits')}>
             Habit library
           </button>
         </div>
 
         {habits.length === 0 ? (
-          <Empty title="Nothing scheduled" action={addButton}>
+          <Empty title="Nothing scheduled">
             {beforeStart && opening
               ? 'Habits show up here when tracking starts.'
               : isReviewer
@@ -346,33 +358,40 @@ export function Today() {
           </Empty>
         ) : (
           <>
-            <ul className="habit-list" aria-label="Habits">
-              {shown.map((h) => (
-                <HabitRow
-                  key={h.id}
-                  habit={h}
-                  date={date}
-                  future={future}
-                  beforeStart={beforeStart}
-                  opening={opening}
-                  focused={focusHabit === h.id}
-                />
-              ))}
-            </ul>
-            {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
-          </>
-        )}
-
-        {habits.length > 0 && (
-          <div className="row list-actions">
-            {addButton}
-            {day.done > 0 && (
-              <label className="check small">
-                <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
-                <span>Hide completed</span>
-              </label>
+            {openHabits.length > 0 && (
+              <ul className="habit-list" aria-label="Habits">
+                {openHabits.map((h) => (
+                  <HabitRow
+                    key={h.id}
+                    habit={h}
+                    date={date}
+                    future={future}
+                    beforeStart={beforeStart}
+                    opening={opening}
+                    focused={focusHabit === h.id}
+                  />
+                ))}
+              </ul>
             )}
-          </div>
+            {doneHabits.length > 0 && (
+              <div className="done-group">
+                <p className="done-label">Done · {doneHabits.length}</p>
+                <ul className="habit-list" aria-label="Completed habits">
+                  {doneHabits.map((h) => (
+                    <HabitRow
+                      key={h.id}
+                      habit={h}
+                      date={date}
+                      future={future}
+                      beforeStart={beforeStart}
+                      opening={opening}
+                      focused={focusHabit === h.id}
+                    />
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
         )}
 
         {tasks.length > 0 && (
@@ -444,13 +463,13 @@ function PointValues({ date, onClose }: { date: string; onClose: () => void }) {
       </ul>
       {isReviewer && (
         <button
-          className="btn"
+          className="btn primary"
           onClick={() => {
             onClose();
             go('habits');
           }}
         >
-          Change points
+          Change point values
         </button>
       )}
     </Modal>

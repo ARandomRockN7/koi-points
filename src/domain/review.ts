@@ -1,4 +1,4 @@
-import { addDays, monthOf, weekday, type IsoDate } from './dates';
+import { addDays, monthOf, weekIndex, type IsoDate } from './dates';
 
 export const MEETING_MONTH = '2026-12';
 
@@ -15,7 +15,7 @@ export const initialReview: ReviewState = { month: null, view: 'month', meeting:
 
 export const meetingAvailable = (today: IsoDate) => monthOf(today) === MEETING_MONTH;
 
-export const weekStart = (d: IsoDate) => addDays(d, -weekday(d));
+export const weekStart = (d: IsoDate) => addDays(d, -weekIndex(d));
 
 export function resolveReview(state: ReviewState, today: IsoDate) {
   const meeting = state.meeting && meetingAvailable(today);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatDate } from '../domain/dates';
-import { fmt, funding, goalReward, percent } from '../domain/scoring';
+import { fmt, funding, goalReward } from '../domain/scoring';
 import { CategoryIcon, Icon } from './icons';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
 import { Wallet } from './Today';
@@ -87,20 +87,10 @@ function FeaturedGoal() {
         </div>
       </div>
       <Bar value={f.ratio} label={`${r.name} goal funding`} />
-      <dl className="kv">
-        <div>
-          <dt>Cost</dt>
-          <dd>{fmt(r.cost)}</dd>
-        </div>
-        <div>
-          <dt>Still needed</dt>
-          <dd>{fmt(f.needed)}</dd>
-        </div>
-        <div>
-          <dt>Funded</dt>
-          <dd>{percent(f.ratio)}</dd>
-        </div>
-      </dl>
+      <p className="cost">
+        {fmt(r.cost)} pts
+        {f.affordable ? ' · ready to request' : ` · ${fmt(f.needed)} more`}
+      </p>
       {canMark && r.availability === 'Available' && (
         <button
           className={`btn ${f.affordable ? 'gold' : ''}`}
@@ -120,6 +110,7 @@ export function Rewards() {
   const [menu, setMenu] = useState<Reward | null>(null);
   const [tab, setTab] = useState<'catalog' | 'mine'>(focusReward ? 'mine' : 'catalog');
   const [cat, setCat] = useSession('reward-cat', '');
+  const [page, setPage] = useState(0);
   const avail = ledger.wallet.available;
   const visible = state.data.rewards.filter((r) => isReviewer || r.availability !== 'Retired');
   const cats = [...new Set(visible.map((r) => r.category || 'General'))].sort();
@@ -152,23 +143,17 @@ export function Rewards() {
         <CategoryIcon category={r.category} name={r.name} />
         <div className="reward-info">
           <h3>{r.name}</h3>
-          <p className="cost">{fmt(r.cost)} pts</p>
+          <p className="cost">
+            {fmt(r.cost)} pts
+            {live && ledger.wallet.usable && !f.affordable ? ` · ${fmt(f.needed)} more` : ''}
+          </p>
           {(goal || !live) && (
             <div className="reward-top">
               {goal && <span className="chip gold">Goal</span>}
               {!live && <span className="chip alt">{r.availability}</span>}
             </div>
           )}
-          {r.notes && <p className="small muted">{r.notes}</p>}
         </div>
-        {live && ledger.wallet.usable && !f.affordable && (
-          <div className="reward-fund">
-            <Bar value={f.ratio} label={`${r.name} funding`} />
-            <p className="small">
-              {fmt(f.needed)} more needed · {percent(f.ratio)}
-            </p>
-          </div>
-        )}
         <div className="row reward-actions">
           {canMark && live && ledger.wallet.usable && (
             <button
@@ -179,16 +164,12 @@ export function Rewards() {
               Request
             </button>
           )}
-          {canMark && !goal && live && (
-            <button
-              className="link small set-goal"
-              disabled={busy}
-              onClick={() => run('goal.select', { rewardId: r.id })}
-            >
-              Set as goal
+          {isReviewer && (
+            <button className="btn small" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+              Edit
             </button>
           )}
-          {isReviewer && (
+          {(canMark || isReviewer) && (
             <button
               className="more-btn"
               aria-label={`More for ${r.name}`}
@@ -209,11 +190,6 @@ export function Rewards() {
         <div>
           <h1>Rewards</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={() => setEditing('new')}>
-            + Add reward
-          </button>
-        )}
       </div>
       <Wallet compact />
       <Tabs
@@ -233,26 +209,65 @@ export function Rewards() {
         <>
           <FeaturedGoal />
           <CategoryFilter cats={cats} value={active} onChange={setCat} />
-          {groups.map((g) => (
-            <section key={g.title} className="stack-sm">
-              <h2>{g.title}</h2>
-              <ul className="reward-grid">{g.items.map(card)}</ul>
-            </section>
-          ))}
+          {(() => {
+            const items = groups.flatMap((g) => g.items);
+            const pages = Math.max(1, Math.ceil(items.length / 6));
+            const safe = Math.min(page, pages - 1);
+            const shown = items.slice(safe * 6, safe * 6 + 6);
+            return (
+              <>
+                <ul className="reward-grid">{shown.map(card)}</ul>
+                {pages > 1 && (
+                  <div className="pager">
+                    <button className="btn small" disabled={safe === 0} onClick={() => setPage(safe - 1)}>
+                      Previous
+                    </button>
+                    <span>
+                      Page {safe + 1} of {pages}
+                    </span>
+                    <button
+                      className="btn small"
+                      disabled={safe >= pages - 1}
+                      onClick={() => setPage(safe + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </>
       )}
       {menu && (
         <Modal title={menu.name} onClose={() => setMenu(null)}>
+          <p className="cost">{fmt(menu.cost)} pts</p>
+          {menu.notes && <p className="muted">{menu.notes}</p>}
           <div className="menu-list">
-            <button
-              aria-label={`Edit ${menu.name}`}
-              onClick={() => {
-                setEditing(menu);
-                setMenu(null);
-              }}
-            >
-              Edit reward
-            </button>
+            {canMark &&
+              menu.availability === 'Available' &&
+              state.data.settings.selectedRewardId !== menu.id && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    void run('goal.select', { rewardId: menu.id });
+                    setMenu(null);
+                  }}
+                >
+                  Set as goal
+                </button>
+              )}
+            {isReviewer && (
+              <button
+                aria-label={`Edit ${menu.name}`}
+                onClick={() => {
+                  setEditing(menu);
+                  setMenu(null);
+                }}
+              >
+                Edit reward
+              </button>
+            )}
           </div>
         </Modal>
       )}
@@ -361,7 +376,7 @@ export function PurchaseTimeline({ focus }: { focus?: string | null }) {
       ) : (
         <ul className="plain divided">
           {list.map((p) => (
-            <PurchaseItem key={p.key} p={p} focused={p.key === focus} />
+            <PurchaseItem key={p.key} p={p} compact focused={p.key === focus} />
           ))}
         </ul>
       )}
@@ -376,11 +391,13 @@ export function PurchaseItem({
   actions,
   focused,
   extra,
+  compact,
 }: {
   p: Purchase;
   actions?: React.ReactNode;
   focused?: boolean;
   extra?: React.ReactNode;
+  compact?: boolean;
 }) {
   const { ledger, state, canMark, run, busy, isReviewer } = useApp();
   const step = ['Requested', 'Approved', 'Fulfilled'].indexOf(p.status ?? '');
@@ -403,14 +420,15 @@ export function PurchaseItem({
           {STATUS_LABEL[p.status ?? ''] ?? p.status ?? 'Unknown'}
         </span>
       </div>
-      {step >= 0 && <Steps steps={PURCHASE_STEPS} at={step} label="Request progress" />}
+      {step >= 0 && !compact && <Steps steps={PURCHASE_STEPS} at={step} label="Request progress" />}
       {extra}
       {(a.blocking || a.warning) && <p className="alert error small">{a.blocking ?? a.warning}</p>}
       {p.reason && <p className="small">Refund reason: {p.reason}</p>}
-      {p.notes && <p className="small muted">{p.notes}</p>}
+      {p.notes && !compact && <p className="small muted">{p.notes}</p>}
       <details>
         <summary className="small">History</summary>
         {!isReviewer && <p className="small muted">Request ID {p.id ?? 'unknown'}</p>}
+        {p.notes && compact && <p className="small muted">{p.notes}</p>}
         <ol className="timeline">
           {history.map((h) => (
             <li key={h.seq}>

@@ -25,7 +25,7 @@ import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
 import { Plans } from './Plans';
 import { Today, Wallet } from './Today';
-import { AppCtx, Avatar, Modal, profileName, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Avatar, Modal, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -92,19 +92,23 @@ interface WsInfo {
 }
 
 function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const learner = user.role === 'learner';
   const [list, setList] = useState<WsInfo[] | null>(null);
   const [integrations, setIntegrations] = useState<string[]>([]);
-  const [profile, setProfile] = useState<Profile | null>(() => {
+  const [profile, setProfile] = useState<Profile>(() => {
     if (new URLSearchParams(location.search).has('ticktick')) {
       sessionStorage.setItem('khoi:profile', 'personal');
       sessionStorage.setItem('khoi:personal:family-tab', JSON.stringify('settings'));
       return 'personal';
     }
+    if (user.role === 'learner') {
+      sessionStorage.setItem('khoi:profile', 'personal');
+      return 'personal';
+    }
     const p = sessionStorage.getItem('khoi:profile');
-    return isProfile(p) ? p : null;
+    return isProfile(p) ? p : 'personal';
   });
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       setError(null);
@@ -118,11 +122,9 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
   useEffect(() => {
     load();
   }, [load]);
-  const choose = (p: Profile | null) => {
-    if (p) sessionStorage.setItem('khoi:profile', p);
-    else sessionStorage.removeItem('khoi:profile');
+  const choose = (p: Profile) => {
+    sessionStorage.setItem('khoi:profile', p);
     setProfile(p);
-    if (!p) load();
   };
   const signOut = async () => {
     sessionStorage.clear();
@@ -130,88 +132,21 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
     onSignOut();
   };
 
-  if (profile)
-    return (
-      <Workspace
-        key={profile}
-        user={user}
-        profile={profile}
-        ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-        onSwitch={() => choose(null)}
-        onSignOut={signOut}
-      />
-    );
   if (error && !list) return <FullMessage title="Couldn’t load workspaces" text={error} retry={load} />;
   if (!list) return <FullMessage title="Loading…" />;
 
-  const setup = async (p: Profile) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`workspaces/${p}/setup`, {});
-      choose(p);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <main className="center-screen">
-      <div className="chooser">
-        <h1>Hi, {user.name}</h1>
-        <p>Choose a workspace.</p>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="chooser-grid">
-          {list.map((w) => (
-            <section key={w.profile} className={`panel choice ${w.profile}`}>
-              <div className="panel-body">
-                <h2>{w.profile === 'personal' ? 'Khoi' : 'Practice'}</h2>
-                <p>
-                  {w.profile === 'personal'
-                    ? 'Khoi’s real habits, points and rewards.'
-                    : 'Sample activity from fall 2026 to explore safely. It never touches Khoi’s record.'}
-                </p>
-                {w.initialized ? (
-                  <button className="btn primary" onClick={() => choose(w.profile)}>
-                    Open {profileName(w.profile)}
-                  </button>
-                ) : user.role === 'reviewer' ? (
-                  w.handoff ? (
-                    <div className="row">
-                      <button className="btn primary" disabled={busy} onClick={() => setup(w.profile)}>
-                        Set up {profileName(w.profile)}
-                      </button>
-                      <button className="link small" onClick={() => choose(w.profile)}>
-                        Restore or import a file
-                      </button>
-                    </div>
-                  ) : (
-                    <button className="btn primary" onClick={() => choose(w.profile)}>
-                      Import data for {profileName(w.profile)}
-                    </button>
-                  )
-                ) : (
-                  <p className="muted">A family reviewer needs to set this up first.</p>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-        <div className="row">
-          <button className="btn ghost" onClick={signOut}>
-            Sign out
-          </button>
-          <ThemeToggle />
-          <VersionBadge />
-        </div>
-      </div>
-    </main>
+    <Workspace
+      key={profile}
+      user={user}
+      profile={profile}
+      ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
+      onSwitch={() => {
+        if (learner) return;
+        choose(profile === 'personal' ? 'practice' : 'personal');
+      }}
+      onSignOut={signOut}
+    />
   );
 }
 
@@ -233,7 +168,7 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
 const MORE: { view: View; label: string; icon: IconName; blurb: string }[] = [
   { view: 'plans', label: 'Plans', icon: 'target', blurb: 'Goals, projects, and core tasks' },
   { view: 'habits', label: 'Habits', icon: 'habits', blurb: 'What each habit is worth' },
-  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and settings' },
+  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and account' },
 ];
 
 function readView(): View {
@@ -303,8 +238,10 @@ function Workspace({
       setLoadError(null);
       setOnline(true);
       setDateRaw((d) => {
+        const opening = s.data.settings.openingDate;
+        const stored = sessionStorage.getItem(`khoi:${profile}:date`);
+        if (!stored) return opening && opening <= s.today ? opening : s.today;
         if (!d) {
-          const opening = s.data.settings.openingDate;
           return opening && opening <= s.today ? opening : s.today;
         }
         if (before && before !== s.today && d === before) {
@@ -319,6 +256,12 @@ function Workspace({
     }
   }, [profile, setState]);
 
+  useEffect(() => {
+    if (!state) return;
+    if (sessionStorage.getItem(`khoi:${profile}:date`)) return;
+    const opening = state.data.settings.openingDate;
+    setDateRaw(opening && opening <= state.today ? opening : state.today);
+  }, [state, profile]);
   useEffect(() => {
     load();
     const onHash = () => setView(readView());
@@ -603,6 +546,7 @@ function Workspace({
   const pending =
     state.data.purchases.filter((p) => p.status === 'Requested').length +
     state.data.bonusTasks.filter((t) => t.status === 'Done').length +
+    state.data.projects.filter((p) => p.status === 'Waiting').length +
     tickTickIssues(tickTickStatus).length;
 
   return (
@@ -620,17 +564,20 @@ function Workspace({
       <header className={`topbar ${profile}`}>
         <div className="topbar-inner">
           <span className="brand">Khoi’s points</span>
-          <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
-            {profile === 'practice' ? (
-              <>
-                PRACTICE<span className="ws-extra"> · sample data</span>
-              </>
-            ) : (
-              'Khoi'
-            )}
-            <span aria-hidden> ▾</span>
-            <span className="sr-only">, switch workspace</span>
-          </button>
+          {user.role === 'learner' ? (
+            <span className="ws-switch personal">Khoi</span>
+          ) : (
+            <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
+              {profile === 'practice' ? (
+                <>
+                  PRACTICE<span className="ws-extra"> · sample data</span>
+                </>
+              ) : (
+                'Khoi'
+              )}
+              <span className="sr-only">, switch to {profile === 'practice' ? 'Khoi' : 'practice'}</span>
+            </button>
+          )}
           {initialized && (
             <button
               className="top-balance"
@@ -647,7 +594,7 @@ function Workspace({
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
             <ThemeToggle />
             <button
-              className="account-chip"
+              className="account-chip account-chip-phone"
               aria-label={`Your account, ${user.name}`}
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
@@ -722,10 +669,21 @@ function Workspace({
           </a>
         ))}
         <div className="nav-user">
+          <button
+            className="account-chip"
+            aria-label={`Your account, ${user.name}`}
+            aria-haspopup="dialog"
+            onClick={() => setSheet('account')}
+          >
+            <Avatar name={user.name} />
+            <span className="account-chip-text">
+              <strong>{user.name}</strong>
+              <small>{ROLE_LABEL[user.role]}</small>
+            </span>
+          </button>
           <button className="link" onClick={onSignOut}>
             Sign out
           </button>
-          <VersionBadge />
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1} key={view}>
@@ -769,7 +727,7 @@ function Workspace({
       {adding && (
         <Modal title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
           {adding === 'habit' ? (
-            <HabitForm onDone={() => setAdding(null)} />
+            <HabitForm short onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
             <TaskForm onDone={() => setAdding(null)} />
           ) : adding === 'reward' ? (
@@ -798,11 +756,12 @@ function Workspace({
                 <Icon name={n.icon} />
                 <span>
                   <strong>{n.label}</strong>
-                  <small>{n.blurb}</small>
+                  <small>
+                    {n.view === 'family' && isReviewer ? 'Requests, bonus tasks, and settings' : n.blurb}
+                  </small>
                 </span>
-                {n.view === 'family' && isReviewer && pending > 0 && (
-                  <span className="badge">{pending}</span>
-                )}
+                {n.view === 'family' && isReviewer && pending > 0 && <span className="badge">{pending}</span>}
+                <Icon name="right" size={16} />
               </button>
             ))}
           </div>
@@ -830,14 +789,16 @@ function Workspace({
                 Habit library
               </button>
             )}
-            <button
-              onClick={() => {
-                setSheet(null);
-                onSwitch();
-              }}
-            >
-              Switch workspace
-            </button>
+            {user.role !== 'learner' && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  onSwitch();
+                }}
+              >
+                {profile === 'practice' ? 'Open Khoi’s record' : 'Open practice sample'}
+              </button>
+            )}
             <button onClick={onSignOut}>Sign out</button>
           </div>
         </Modal>

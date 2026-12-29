@@ -17,7 +17,6 @@ import {
   num,
   Panel,
   Presets,
-  Steps,
   Tabs,
   useApp,
   useForm,
@@ -25,10 +24,12 @@ import {
 } from './ui';
 
 type Section = 'queue' | 'tasks' | 'people' | 'settings';
+type LearnerSection = 'queue' | 'tasks' | 'account';
 
 export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
   const { isReviewer, state, ledger, ticktick } = useApp();
   const [section, setSection] = useSession<Section>('family-tab', 'queue');
+  const [learnerSection, setLearnerSection] = useSession<LearnerSection>('khoi-review-tab', 'queue');
   if (setupOnly)
     return (
       <div className="stack">
@@ -88,21 +89,35 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
             </>
           )}
           {section === 'settings' && (
-            <>
+            <div className="settings-stack">
               <Settings />
               {ticktick && <TickTickPanel />}
               <DataTools />
               <Activity />
-            </>
+            </div>
           )}
         </>
       ) : (
         <>
-          <Queue />
-          <Tasks />
-          {ticktick && <TickTickPanel />}
-          <MyAccount onSignOut={onSignOut} />
-          <Activity />
+          <Tabs
+            label="Review sections"
+            value={learnerSection}
+            onChange={setLearnerSection}
+            options={[
+              { value: 'queue', label: 'Requests' },
+              { value: 'tasks', label: 'Bonus tasks' },
+              { value: 'account', label: 'Account' },
+            ]}
+          />
+          {learnerSection === 'queue' && <Queue />}
+          {learnerSection === 'tasks' && <Tasks />}
+          {learnerSection === 'account' && (
+            <>
+              {ticktick && <TickTickPanel />}
+              <MyAccount onSignOut={onSignOut} />
+              <Activity />
+            </>
+          )}
         </>
       )}
     </div>
@@ -117,14 +132,15 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
 };
 
 function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: () => void }) {
-  const { state, ledger, tickTickStatus, setState, notify } = useApp();
+  const { state, ledger, tickTickStatus, setState, notify, run } = useApp();
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
   const requests = state.data.purchases.filter((p) => p.status === 'Requested');
   const tasks = state.data.bonusTasks.filter((t) => t.status === 'Done');
   const issues = tickTickIssues(tickTickStatus);
-  const count = requests.length + tasks.length + flagged.length + issues.length;
+  const projects = state.data.projects.filter((p) => p.status === 'Waiting');
+  const count = requests.length + tasks.length + projects.length + flagged.length + issues.length;
   const dismiss = async (id: string) => {
     try {
       const r = await api(`${TICKTICK_API}/dismiss`, { id });
@@ -177,6 +193,7 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
             <PurchaseItem
               key={p.key}
               p={p}
+              compact
               extra={
                 <p className="small muted">
                   Requested by {p.requestedBy ?? 'someone'}
@@ -199,6 +216,26 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
               }
             />
           ))}
+          {projects.map((p) => (
+            <li key={p.id} className="purchase">
+              <div className="purchase-head">
+                <div>
+                  <strong>{p.name}</strong>
+                  <small className="muted"> Project · {fmt(p.points)} pts</small>
+                </div>
+                <span className="status s-Done">Waiting for approval</span>
+              </div>
+              <div className="row">
+                <button
+                  className="btn small primary"
+                  onClick={() => run('project.approve', { id: p.id, confirmed: true })}
+                  aria-label={`Approve ${p.name}`}
+                >
+                  Approve points
+                </button>
+              </div>
+            </li>
+          ))}
           {tasks.map((t) => (
             <li key={t.id} className="purchase">
               <div className="purchase-head">
@@ -211,7 +248,12 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
                 </div>
                 <span className="status s-Done">Waiting for approval</span>
               </div>
-              {t.definition && <p className="small">{t.definition}</p>}
+              {t.definition && (
+                <details className="quiet-note">
+                  <summary>Details</summary>
+                  <p className="small">{t.definition}</p>
+                </details>
+              )}
               {usable && <p className="small muted">Balance after approval: {fmt(bal + t.points)}</p>}
               <div className="row">
                 <button
@@ -253,6 +295,12 @@ function Queue() {
   ];
   const done = ps.filter((p) => p.status === 'Fulfilled');
   const refunded = ps.filter((p) => p.status === 'Refunded');
+  const approved = ps.filter((p) => p.status === 'Approved');
+  if (isReviewer && approved.length === 0 && done.length === 0 && refunded.length === 0) return null;
+  const learnerIdle =
+    !isReviewer && groups.every((g) => g.items.length === 0) && done.length === 0 && refunded.length === 0;
+  if (learnerIdle)
+    return <Empty title="No requests yet">Reward requests will show up here after you ask for one.</Empty>;
   const btn = (p: Purchase, kind: PurchaseKind, label: string, cls = '') => (
     <button
       className={`btn small ${cls}`}
@@ -264,47 +312,53 @@ function Queue() {
   );
   return (
     <Panel title={isReviewer ? 'Approved rewards' : 'My requests'}>
-      {groups.map((g) => (
-        <div key={g.title} className="queue-group">
-          <h3>
-            {g.title} ({g.items.length})
-          </h3>
-          {g.items.length === 0 ? (
-            <p className="small muted">Nothing here.</p>
-          ) : (
-            <ul className="plain divided">
-              {g.items.map((p) => (
-                <PurchaseItem
-                  key={p.key}
-                  p={p}
-                  actions={
-                    isReviewer ? (
-                      <>
-                        {btn(p, 'fulfill', 'Mark delivered', 'primary')}
-                        {btn(p, 'refund', 'Refund')}
-                      </>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-      <details>
-        <summary>
-          Delivered ({done.length}) and refunded ({refunded.length})
-        </summary>
-        <ul className="plain divided">
-          {[...done, ...refunded].map((p) => (
-            <PurchaseItem
-              key={p.key}
-              p={p}
-              actions={isReviewer && p.status === 'Fulfilled' ? btn(p, 'refund', 'Refund') : undefined}
-            />
-          ))}
-        </ul>
-      </details>
+      {groups
+        .filter((g) => g.items.length > 0 || isReviewer)
+        .map((g) => (
+          <div key={g.title} className="queue-group">
+            <h3>
+              {g.title} ({g.items.length})
+            </h3>
+            {g.items.length === 0 ? (
+              <p className="small muted">Nothing here.</p>
+            ) : (
+              <ul className="plain divided">
+                {g.items.map((p) => (
+                  <PurchaseItem
+                    key={p.key}
+                    p={p}
+                    compact
+                    actions={
+                      isReviewer ? (
+                        <>
+                          {btn(p, 'fulfill', 'Mark delivered', 'primary')}
+                          {btn(p, 'refund', 'Refund')}
+                        </>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      {(done.length > 0 || refunded.length > 0) && (
+        <details>
+          <summary>
+            Delivered ({done.length}) and refunded ({refunded.length})
+          </summary>
+          <ul className="plain divided">
+            {[...done, ...refunded].map((p) => (
+              <PurchaseItem
+                key={p.key}
+                p={p}
+                compact
+                actions={isReviewer && p.status === 'Fulfilled' ? btn(p, 'refund', 'Refund') : undefined}
+              />
+            ))}
+          </ul>
+        </details>
+      )}
       {action && (
         <Modal title={PURCHASE_TITLE[action.kind]} onClose={() => setAction(null)}>
           <PurchaseAction {...action} onDone={() => setAction(null)} />
@@ -578,7 +632,6 @@ function TaskHistory({ t }: { t: BonusTask }) {
 }
 
 type TaskKind = 'approve' | 'reverse' | 'cancel';
-const TASK_STEPS = ['Not started', 'In progress', 'Done', 'Approved'];
 
 function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClose: () => void }) {
   const { run } = useApp();
@@ -611,7 +664,6 @@ function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClos
 function Tasks() {
   const { state, ledger, isReviewer, canMark, run, busy } = useApp();
   const totals = ledger.taskTotals();
-  const [adding, setAdding] = useState(false);
   const [act, setAct] = useState<{ t: BonusTask; kind: TaskKind } | null>(null);
   const tasks = [...state.data.bonusTasks].reverse();
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
@@ -631,12 +683,14 @@ function Tasks() {
           {t.status === 'Done' ? 'Waiting for approval' : t.status}
         </span>
       </div>
-      {t.status !== 'Cancelled' && (
-        <Steps steps={TASK_STEPS} at={TASK_STEPS.indexOf(t.status)} label="Task progress" />
+      {(t.definition || t.notes || t.approvedBy) && (
+        <details className="quiet-note">
+          <summary>Details</summary>
+          {t.definition && <p className="small">{t.definition}</p>}
+          {t.approvedBy && <p className="small muted">Approved by {t.approvedBy}</p>}
+          {t.notes && <p className="small muted">{t.notes}</p>}
+        </details>
       )}
-      {t.definition && <p className="small">{t.definition}</p>}
-      {t.approvedBy && <p className="small muted">Approved by {t.approvedBy}</p>}
-      {t.notes && <p className="small muted">{t.notes}</p>}
       <div className="row">
         {canMark && (t.status === 'Not started' || t.status === 'In progress') && (
           <>
@@ -691,16 +745,7 @@ function Tasks() {
     </li>
   );
   return (
-    <Panel
-      title="Bonus tasks"
-      action={
-        isReviewer && (
-          <button className="btn small primary" onClick={() => setAdding(true)}>
-            + Add task
-          </button>
-        )
-      }
-    >
+    <Panel title="Bonus tasks">
       <dl className="kv">
         <div>
           <dt>Approved points</dt>
@@ -727,11 +772,6 @@ function Tasks() {
             </details>
           )}
         </>
-      )}
-      {adding && (
-        <Modal title="Add a bonus task" onClose={() => setAdding(false)}>
-          <TaskForm onDone={() => setAdding(false)} />
-        </Modal>
       )}
       {act && <TaskAction {...act} onClose={() => setAct(null)} />}
     </Panel>
@@ -794,7 +834,10 @@ function Settings() {
   return (
     <Panel title="Settings">
       <details>
-        <summary>Household time zone: {state.data.settings.timeZone}</summary>
+        <summary>
+          <span>Household time zone</span>
+          <span className="setting-value">{state.data.settings.timeZone}</span>
+        </summary>
         <CommandForm submit="Save time zone" onSubmit={() => run('settings.update', { timeZone: tz })}>
           <Field label="Time zone">
             <input list="zones" value={tz} onChange={(e) => setTz(e.target.value)} />
@@ -807,7 +850,10 @@ function Settings() {
         </CommandForm>
       </details>
       <details>
-        <summary>Perfect-day bonus: {fmt(perfectRateOn(state.data, today))} pts</summary>
+        <summary>
+          <span>Perfect-day bonus</span>
+          <span className="setting-value">{fmt(perfectRateOn(state.data, today))} pts</span>
+        </summary>
         <ul className="plain small">
           {state.data.perfectRates.map((r) => (
             <li key={r.startDate}>

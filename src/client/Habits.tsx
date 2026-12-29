@@ -44,7 +44,7 @@ export function LaterRate({
   );
 }
 
-export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit }) {
+export function HabitForm({ onDone, habit, short }: { onDone: () => void; habit?: Habit; short?: boolean }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
   const { v, setV, bind } = useForm({
@@ -83,7 +83,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
       }
     >
       <Categories />
-      {!habit && (
+      {!habit && !short && (
         <div className="chips wrap" role="group" aria-label="Suggestions">
           {SUGGESTIONS.filter((s) => !state.data.habits.some((h) => h.name === s.name)).map((s) => (
             <button
@@ -111,15 +111,27 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
         current={v.points}
         onPick={(points) => setV((x) => ({ ...x, points }))}
       />
-      <div className="grid2">
-        <Field label="Start date">
-          <input type="date" min={today} required={!draft} {...bind('startDate')} />
-        </Field>
-        <Field label="Category" hint="Pick one or type a new one.">
-          <input list="habit-categories" maxLength={60} {...bind('category')} />
-        </Field>
-      </div>
+      {!short && (
+        <div className="grid2">
+          <Field label="Start date">
+            <input type="date" min={today} required={!draft} {...bind('startDate')} />
+          </Field>
+          <Field label="Category" hint="Pick one or type a new one.">
+            <input list="habit-categories" maxLength={60} {...bind('category')} />
+          </Field>
+        </div>
+      )}
       <MoreOptions>
+        {short && (
+          <>
+            <Field label="Start date">
+              <input type="date" min={today} required={!draft} {...bind('startDate')} />
+            </Field>
+            <Field label="Category" hint="Pick one or type a new one.">
+              <input list="habit-categories" maxLength={60} {...bind('category')} />
+            </Field>
+          </>
+        )}
         <Field label="Type" hint="Both repeat every day.">
           <select {...bind('habitType')}>
             {HABIT_TYPES.map((t) => (
@@ -159,7 +171,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
 }
 
 export function Habits() {
-  const { state, today, isReviewer, addHabit, go } = useApp();
+  const { state, today, isReviewer, go } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
@@ -176,11 +188,6 @@ export function Habits() {
           </button>
           <h1>Habit library</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={addHabit}>
-            + Add habit
-          </button>
-        )}
       </div>
       {groups.map(({ g, items }) => {
         if ((g === 'draft' || g === 'archived' || g === 'upcoming') && !items.length) return null;
@@ -217,13 +224,22 @@ export function Habits() {
                     </div>
                   </div>
                   {isReviewer && (
-                    <button
-                      className="btn small"
-                      onClick={() => setEditing(h.id)}
-                      aria-label={`Edit ${h.name}`}
-                    >
-                      Edit
-                    </button>
+                    <span className="row">
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Change points for ${h.name}`}
+                      >
+                        Change points
+                      </button>
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Edit ${h.name}`}
+                      >
+                        Edit
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}
