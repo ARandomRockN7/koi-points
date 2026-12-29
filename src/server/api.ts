@@ -6,6 +6,7 @@ import { ROLES, type Backend, type Member, type Role, type Session } from './bac
 import { checkinsCsv, purchasesCsv } from './csv';
 import { familyStart } from '../domain/opening';
 import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
+import { emptyWorkspace } from './snapshot';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
 import { sha256 } from './repo';
@@ -392,6 +393,10 @@ export function createApi(opts: ApiOptions) {
           reviewer();
           return respond(200, await store.read(at, p, (w) => w.backup()));
         }
+        if (sub === 'export') {
+          reviewer();
+          return respond(200, await store.read(at, p, (w) => w.exportRecords()));
+        }
         if (sub === 'export/checkins.csv' || sub === 'export/purchases.csv') {
           reviewer();
           const csv = await store.read(at, p, (w) =>
@@ -431,6 +436,20 @@ export function createApi(opts: ApiOptions) {
           await store.write(at, p, (w) => {
             if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
             w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: opening(p) });
+          });
+          return respond(200, await state());
+        }
+        case 'start': {
+          reviewer();
+          const day = await today();
+          const n = emptyWorkspace(p, day);
+          await store.write(at, p, (w) => {
+            if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
+            w.applyImport(n, {
+              actor: user.display_name,
+              kind: 'start',
+              openingDate: p === 'practice' ? day : opening(p),
+            });
           });
           return respond(200, await state());
         }
@@ -490,9 +509,18 @@ export function createApi(opts: ApiOptions) {
         case 'reset': {
           reviewer();
           confirmed(b);
-          if (p !== 'practice') err('Only the practice workspace can be reset.', 'forbidden', 403);
-          const n = await seeds.snapshot(at, 'practice', await today());
-          await store.write(at, p, (w) => w.resetPractice(n, user.display_name, PRACTICE_OPENING_DATE));
+          if (p !== 'practice') err('Only the testing workspace can be reset.', 'forbidden', 403);
+          const day = await today();
+          let n;
+          let openingDate = PRACTICE_OPENING_DATE;
+          try {
+            n = await seeds.snapshot(at, 'practice', day);
+          } catch (e) {
+            if (!(e instanceof DomainError) || e.code !== 'handoff_missing') throw e;
+            n = emptyWorkspace('practice', day);
+            openingDate = day;
+          }
+          await store.write(at, p, (w) => w.resetPractice(n, user.display_name, openingDate));
           return respond(200, await state());
         }
       }

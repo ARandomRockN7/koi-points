@@ -501,6 +501,33 @@ input[type='checkbox'] {
   border-color: var(--gold);
   color: #2a1c00;
 }
+.ws-mode {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--brand-surface-2);
+}
+.ws-mode button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ws-mode button.on {
+  background: #fff;
+  color: #14284b;
+}
+.ws-mode.practice button.on {
+  background: var(--gold);
+  color: #2a1c00;
+}
+.settings-title {
+  margin: 0;
+}
 .top-balance {
   margin-left: auto;
   border: 0;
@@ -2075,6 +2102,18 @@ button,
 .more-options[open] > summary {
   margin-bottom: 8px;
 }
+@media (min-width: 761px) {
+  .more-options[open] > .more-options-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .more-options[open] > .more-options-fields > .check,
+  .more-options[open] > .more-options-fields > .grid2,
+  .more-options[open] > .more-options-fields > .field:has(textarea) {
+    grid-column: 1 / -1;
+  }
+}
 .more-btn {
   display: inline-flex;
   align-items: center;
@@ -3593,6 +3632,9 @@ button,
   }
   .ws-switch {
     padding: 4px 9px;
+  }
+  .ws-mode button {
+    padding: 4px 8px;
   }
   .top-balance {
     padding: 6px 4px;

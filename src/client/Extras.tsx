@@ -17,15 +17,15 @@ export const QUICK_TITLE: Record<QuickKind, string> = {
   goal: 'Choose a goal',
 };
 
-const REVIEWER: [QuickKind, IconName, string, string][] = [
-  ['habit', 'habits', 'Habit', 'Add a new habit'],
-  ['task', 'task', 'Bonus task', 'A one-time job'],
-  ['reward', 'rewards', 'Reward', 'Something to earn'],
+const REVIEWER: [QuickKind, IconName, string][] = [
+  ['habit', 'habits', 'Habit'],
+  ['task', 'task', 'Bonus task'],
+  ['reward', 'rewards', 'Reward'],
 ];
-const LEARNER: [QuickKind, IconName, string, string][] = [
-  ['request', 'rewards', 'Request a reward', 'Ask for something you earned'],
-  ['update', 'task', 'Update a bonus task', 'Show how a one-time job is going'],
-  ['goal', 'target', 'Choose a goal', 'Pick what you’re saving for'],
+const LEARNER: [QuickKind, IconName, string][] = [
+  ['request', 'rewards', 'Request a reward'],
+  ['update', 'task', 'Update a bonus task'],
+  ['goal', 'target', 'Choose a goal'],
 ];
 
 export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
@@ -49,12 +49,11 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
         createPortal(
           <Modal title="What would you like to do?" onClose={() => setOpen(false)}>
             <div className="choice-list">
-              {(isReviewer ? REVIEWER : LEARNER).map(([k, icon, name, hint]) => (
+              {(isReviewer ? REVIEWER : LEARNER).map(([k, icon, name]) => (
                 <button
                   key={k}
                   className="choice-tile"
                   aria-label={name}
-                  aria-describedby={`quick-${k}`}
                   onClick={() => {
                     setOpen(false);
                     onPick(k);
@@ -65,7 +64,6 @@ export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
                   </span>
                   <span>
                     <strong>{name}</strong>
-                    <small id={`quick-${k}`}>{hint}</small>
                   </span>
                 </button>
               ))}

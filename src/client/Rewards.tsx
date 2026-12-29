@@ -17,6 +17,7 @@ import {
   Presets,
   Steps,
   Tabs,
+  TITLE_FIELD,
   useApp,
   useForm,
   useSession,
@@ -60,11 +61,11 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
           <dd>{fmt(bal - r.cost)}</dd>
         </div>
       </dl>
-      <p className="small muted">
-        {f.affordable
-          ? 'Points are spent only when a family reviewer approves.'
-          : `You need ${fmt(f.needed)} more points. You can still ask, and a family reviewer will decide. Points are spent only when a request is approved.`}
-      </p>
+      {!f.affordable && (
+        <p className="small muted">
+          You need {fmt(f.needed)} more points. You can still ask, and a family reviewer will decide.
+        </p>
+      )}
       <Field label="Note (optional)">
         <input maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
@@ -273,6 +274,7 @@ export function Rewards() {
       )}
       {editing && (
         <Modal
+          wide
           title={editing === 'new' ? 'Add a reward' : `Edit ${editing.name}`}
           onClose={() => setEditing(null)}
         >
@@ -299,8 +301,8 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
         onDone={onDone}
         onSubmit={() => run('reward.save', { id: reward?.id, ...v, cost: num(v.cost) })}
       >
-        <Field label="Name">
-          <input required maxLength={120} {...bind('name')} />
+        <Field label="Title">
+          <input required maxLength={120} {...TITLE_FIELD} {...bind('name')} />
         </Field>
         <Field label="Cost in points">
           <input type="number" min={1} max={1000000} required {...bind('cost')} />
@@ -319,7 +321,7 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
           </Field>
         </MoreOptions>
         {reward && (
-          <p className="small muted">Existing requests keep the name and price they were requested with.</p>
+          <p className="small muted">Existing requests keep the title and price they were requested with.</p>
         )}
       </CommandForm>
       {reward && reward.availability !== 'Retired' && (

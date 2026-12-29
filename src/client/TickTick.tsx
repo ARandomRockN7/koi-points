@@ -452,8 +452,15 @@ function LinkForm({ call, onDone }: { call: Call; onDone: () => void }) {
           ))}
         </select>
       </Field>
-      <Field label="Bonus task name" hint="Viewers can see this name.">
-        <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+      <Field label="Title" hint="Viewers can see this title.">
+        <input
+          required
+          maxLength={120}
+          name="title"
+          autoComplete="off"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
       </Field>
       <Field label="Points">
         <input

@@ -4,7 +4,7 @@ import { fmt } from '../domain/scoring';
 import { api, download, request, type AppState } from './api';
 import { CommandForm, Field, Modal, Panel, profileName, useApp } from './ui';
 
-type Preview = { kind: 'import' | 'restore'; stageId: string; preview: any };
+type Preview = { kind: 'restore'; stageId: string; preview: any };
 
 const LABEL: Record<string, string> = {
   habits: 'Habits',
@@ -17,12 +17,7 @@ const LABEL: Record<string, string> = {
 
 const pts = (n: number | null) => (n == null ? 'On hold' : `${fmt(n)} pts`);
 
-async function sha256(buf: ArrayBuffer) {
-  const d = await crypto.subtle.digest('SHA-256', buf);
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export function DataTools() {
+export function DataTools({ setup }: { setup?: boolean }) {
   const { profile, state, setState, notify, run, today, lastError, ledger, openDay } = useApp();
   const [qLimit, setQLimit] = useState(50);
   const base = `workspaces/${profile}`;
@@ -54,39 +49,20 @@ export function DataTools() {
     }
   };
 
-  const pick = (kind: 'import' | 'restore') => async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const pickRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     await attempt(async () => {
       if (file.size > 30 * 1024 * 1024) throw new Error('That file is too large.');
       const buf = await file.arrayBuffer();
-      const json = () => {
-        try {
-          return JSON.parse(new TextDecoder().decode(buf));
-        } catch {
-          throw new Error('That file is not valid JSON.');
-        }
-      };
-      if (kind === 'restore') {
-        setPreview({ kind, ...(await api<Omit<Preview, 'kind'>>(`${base}/restore/preview`, json())) });
-        return;
+      let json: unknown;
+      try {
+        json = JSON.parse(new TextDecoder().decode(buf));
+      } catch {
+        throw new Error('That file is not valid JSON.');
       }
-      const sourceHash = await sha256(buf);
-      let payload: any;
-      if (file.name.toLowerCase().endsWith('.xlsx')) {
-        const { readV6Workbook } = await import('../shared/xlsx');
-        const x = readV6Workbook(new Uint8Array(buf), file.name);
-        payload = {
-          kind: 'xlsx',
-          name: file.name,
-          sourceHash,
-          snapshot: x.snapshot,
-          legacy: x.legacy,
-          rejected: x.rejected,
-        };
-      } else payload = { kind: 'json', name: file.name, sourceHash, snapshot: json() };
-      setPreview({ kind, ...(await api<Omit<Preview, 'kind'>>(`${base}/import/preview`, payload)) });
+      setPreview({ kind: 'restore', ...(await api<Omit<Preview, 'kind'>>(`${base}/restore/preview`, json)) });
     });
   };
 
@@ -98,20 +74,63 @@ export function DataTools() {
     notify(msg);
   };
 
+  const startLabel = profile === 'practice' ? 'Start Testing' : 'Start Live';
+
   return (
-    <Panel title="Data and backups">
+    <Panel title="Data">
       <div className="stack-sm">
-        {!initialized && handoff && (
-          <button
-            className="btn primary"
-            disabled={busy}
-            onClick={() => attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))}
-          >
-            Load the starting data
-          </button>
+        {!initialized && (
+          <div className="row">
+            {handoff && (
+              <button
+                className="btn primary"
+                disabled={busy}
+                onClick={() =>
+                  attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))
+                }
+              >
+                Load the starting data
+              </button>
+            )}
+            <button
+              className={`btn ${handoff ? '' : 'primary'}`}
+              disabled={busy}
+              onClick={() =>
+                attempt(async () =>
+                  finish(
+                    await api(`${base}/start`, {}),
+                    profile === 'practice' ? 'Testing is ready.' : 'Live is ready.',
+                  ),
+                )
+              }
+            >
+              {startLabel}
+            </button>
+          </div>
         )}
         {initialized && (
           <div className="row">
+            <button
+              className="btn primary"
+              disabled={busy}
+              onClick={() => get('export', `export-${today}.json`, 'application/json')}
+            >
+              Export workspace
+            </button>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv')}
+            >
+              Export check-ins
+            </button>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv')}
+            >
+              Export rewards
+            </button>
             <button
               className="btn"
               disabled={busy}
@@ -121,38 +140,18 @@ export function DataTools() {
             </button>
           </div>
         )}
-        <details>
-          <summary>Import, export, and restore</summary>
-          {initialized && (
-            <div className="row">
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() => get('export/checkins.csv', `checkins-${today}.csv`, 'text/csv')}
-              >
-                Export check-ins (CSV)
-              </button>
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() => get('export/purchases.csv', `rewards-${today}.csv`, 'text/csv')}
-              >
-                Export rewards (CSV)
-              </button>
-            </div>
-          )}
-          <div className="grid2">
-            <Field
-              label="Import a V6 workbook or snapshot"
-              hint=".xlsx or .json. You’ll see a preview first."
-            >
-              <input type="file" accept=".xlsx,.json" disabled={busy} onChange={pick('import')} />
-            </Field>
-            <Field label="Restore from a backup" hint="A backup file from this workspace.">
-              <input type="file" accept=".json" disabled={busy} onChange={pick('restore')} />
-            </Field>
-          </div>
-        </details>
+        {initialized && (
+          <Field label="Restore from a backup" hint="A backup file from this workspace.">
+            <input type="file" accept=".json" disabled={busy} onChange={pickRestore} />
+          </Field>
+        )}
+        {setup && !initialized && (
+          <p className="small muted">
+            {profile === 'practice'
+              ? 'Testing stays separate from the live family record.'
+              : 'Live holds Khoi’s family record.'}
+          </p>
+        )}
         {busy && (
           <p role="status" className="small muted">
             Working…
@@ -241,21 +240,17 @@ export function DataTools() {
           </details>
         )}
 
-        {profile === 'practice' && initialized && handoff && (
+        {profile === 'practice' && initialized && (
           <div>
             <button className="btn danger" onClick={() => setConfirm({ kind: 'reset' })}>
-              Reset practice workspace
+              Reset Testing workspace
             </button>
           </div>
         )}
       </div>
 
       {preview && (
-        <Modal
-          wide
-          title={preview.kind === 'import' ? 'Review import' : 'Review backup'}
-          onClose={() => setPreview(null)}
-        >
+        <Modal wide title="Review backup" onClose={() => setPreview(null)}>
           <PreviewBody
             p={preview}
             base={base}
@@ -268,15 +263,15 @@ export function DataTools() {
       )}
       {confirm && (
         <Modal
-          title={confirm.kind === 'reset' ? 'Reset practice workspace' : `Roll back ${confirm.name}`}
+          title={confirm.kind === 'reset' ? 'Reset Testing workspace' : `Roll back ${confirm.name}`}
           onClose={() => setConfirm(null)}
         >
           <CommandForm
             danger
-            submit={confirm.kind === 'reset' ? 'Reset practice' : 'Roll back'}
+            submit={confirm.kind === 'reset' ? 'Reset Testing' : 'Roll back'}
             confirm={
               confirm.kind === 'reset'
-                ? 'Replace all practice changes with the original sample data.'
+                ? 'Replace all Testing changes. Live data stays as it is.'
                 : 'Undo this import and every change made after it.'
             }
             onDone={() => setConfirm(null)}
@@ -286,7 +281,7 @@ export function DataTools() {
                   confirm.kind === 'reset'
                     ? await api(`${base}/reset`, { confirmed: true })
                     : await api(`${base}/import/rollback`, { id: confirm.id, confirmed: true });
-                finish(s, confirm.kind === 'reset' ? 'Practice workspace reset.' : 'Import rolled back.');
+                finish(s, confirm.kind === 'reset' ? 'Testing workspace reset.' : 'Import rolled back.');
                 return { message: 'ok' };
               } catch (e) {
                 lastError.current = (e as Error).message;
@@ -300,37 +295,6 @@ export function DataTools() {
   );
 }
 
-function describe(v: any) {
-  if (!v) return '';
-  if ('habitId' in v) return `${v.status ?? 'Blank'} · ${v.capturedPoints ?? v.points ?? ''} pts`;
-  return [
-    v.name ?? v.quotedName,
-    v.status,
-    v.cost != null
-      ? `${v.cost} pts`
-      : v.points != null
-        ? `${v.points} pts`
-        : v.quotedPoints != null
-          ? `${v.quotedPoints} pts`
-          : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
-const show = (x: any) =>
-  x == null || x === '' ? 'blank' : typeof x === 'object' ? JSON.stringify(x) : String(x);
-function diff(a: any, b: any) {
-  const keys = [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])];
-  return keys
-    .filter((k) => k !== 'key' && JSON.stringify(a?.[k] ?? null) !== JSON.stringify(b?.[k] ?? null))
-    .map((k) => ({
-      field: k.replace(/([A-Z])/g, ' $1').toLowerCase(),
-      from: show(a?.[k]),
-      to: show(b?.[k]),
-    }));
-}
-
 function PreviewBody({
   p,
   base,
@@ -341,40 +305,13 @@ function PreviewBody({
   onDone: (s: AppState, msg: string) => void;
 }) {
   const { lastError, profile } = useApp();
-  const [replace, setReplace] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const v = p.preview;
-  const imp = p.kind === 'import';
-  const [projected, setProjected] = useState<number | null | undefined>(v.projectedBalance);
-  useEffect(() => {
-    if (!imp || replace.size === 0) {
-      setProjected(v.projectedBalance);
-      return;
-    }
-    let live = true;
-    setProjected(undefined);
-    api<{ projectedBalance: number | null }>(`${base}/import/project`, {
-      stageId: p.stageId,
-      replace: [...replace],
-    }).then(
-      (r) => live && setProjected(r.projectedBalance),
-      () => live && setProjected(v.projectedBalance),
-    );
-    return () => {
-      live = false;
-    };
-  }, [replace, imp, base, p.stageId, v.projectedBalance]);
   return (
     <div className="stack-sm">
       <p>
-        {imp ? (
-          <strong>{v.sourceName}</strong>
-        ) : (
-          <>
-            Backup from <strong>{new Date(v.exportedAt).toLocaleString()}</strong>
-          </>
-        )}{' '}
-        for the {profileName(profile)} workspace.
+        Backup from <strong>{new Date(v.exportedAt).toLocaleString()}</strong> for the {profileName(profile)}{' '}
+        workspace.
       </p>
       <dl className="kv">
         {Object.entries(v.counts as Record<string, number>).map(([k, n]) => (
@@ -392,117 +329,36 @@ function PreviewBody({
           <dd>{pts(v.currentBalance)}</dd>
         </div>
         <div>
-          <dt>{imp ? 'Balance after import' : 'Balance after restore'}</dt>
-          <dd aria-live="polite">
-            {imp ? (projected === undefined ? 'Updating…' : pts(projected)) : pts(v.balance)}
-          </dd>
+          <dt>Balance after restore</dt>
+          <dd>{pts(v.balance)}</dd>
         </div>
       </dl>
-      {imp && (
-        <>
-          {v.noop ? (
-            <p className="alert info">Everything in this file is already here. Nothing will change.</p>
-          ) : (
-            <p>
-              {fmt(v.additions)} new records, {fmt(v.unchanged)} unchanged, {fmt(v.conflicts.length)}{' '}
-              conflicts.
-            </p>
-          )}
-          {[...v.blockedPurchases, ...v.purchaseWarnings].map((b: any) => (
-            <p key={b.key} className="alert error small">
-              Purchase {b.key}: {b.reason}
-            </p>
-          ))}
-          {v.rejected.length > 0 && (
-            <details>
-              <summary>{v.rejected.length} records will be skipped</summary>
-              <ul className="small">
-                {v.rejected.slice(0, 100).map((r: any, i: number) => (
-                  <li key={i}>
-                    {r.kind} {r.ref}: {r.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {v.conflicts.length > 0 && (
-            <fieldset className="conflicts">
-              <legend>Conflicts are kept as they are unless you choose to replace them</legend>
-              {v.conflicts.map((c: any) => (
-                <label key={c.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={replace.has(c.id)}
-                    onChange={(e) => {
-                      const n = new Set(replace);
-                      if (e.target.checked) n.add(c.id);
-                      else n.delete(c.id);
-                      setReplace(n);
-                    }}
-                  />
-                  <span>
-                    <strong>
-                      {c.entity} {c.key}
-                    </strong>
-                    {describe(c.current) && ` · ${describe(c.current)}`}
-                    <span className="diff">
-                      {diff(c.current, c.incoming).map((d) => (
-                        <span key={d.field}>
-                          {d.field}: {d.from} → <strong>{d.to}</strong>
-                        </span>
-                      ))}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
-        </>
-      )}
-      {!imp && v.invalidMarks > 0 && (
+      {v.invalidMarks > 0 && (
         <p className="alert error">{v.invalidMarks} check-ins in this backup are invalid.</p>
       )}
-      {!(imp && v.noop) && (
-        <CommandForm
-          submit={saving ? 'Applying…' : imp ? 'Apply import' : 'Restore backup'}
-          danger={!imp}
-          confirm={
-            imp
-              ? /\.xlsx$/i.test(v.sourceName)
-                ? `This workbook belongs in the ${profileName(profile)} workspace. Apply the import.`
-                : `Apply this import to the ${profileName(profile)} workspace.`
-              : `Replace all ${profileName(profile)} data with this backup.`
+      <CommandForm
+        submit={saving ? 'Applying…' : 'Restore backup'}
+        danger
+        confirm={`Replace all ${profileName(profile)} data with this backup.`}
+        onSubmit={async () => {
+          setSaving(true);
+          try {
+            onDone(
+              await api(`${base}/restore/apply`, {
+                stageId: p.stageId,
+                confirmed: true,
+                revision: v.revision,
+              }),
+              'Backup restored.',
+            );
+            return { message: 'ok' };
+          } catch (e) {
+            lastError.current = (e as Error).message;
+            setSaving(false);
+            return null;
           }
-          onSubmit={async () => {
-            setSaving(true);
-            try {
-              if (imp) {
-                const r = await api(`${base}/import/apply`, {
-                  stageId: p.stageId,
-                  confirmed: true,
-                  revision: v.revision,
-                  replace: [...replace],
-                });
-                onDone(r.state, r.noop ? 'Nothing changed.' : `Imported ${fmt(r.applied)} records.`);
-              } else {
-                onDone(
-                  await api(`${base}/restore/apply`, {
-                    stageId: p.stageId,
-                    confirmed: true,
-                    revision: v.revision,
-                  }),
-                  'Backup restored.',
-                );
-              }
-              return { message: 'ok' };
-            } catch (e) {
-              lastError.current = (e as Error).message;
-              setSaving(false);
-              return null;
-            }
-          }}
-        />
-      )}
+        }}
+      />
     </div>
   );
 }

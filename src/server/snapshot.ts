@@ -19,6 +19,7 @@ import {
 
 import type { RawSnapshot, Rejected } from '../shared/import-types';
 import { UNREADABLE_DATE, UNREADABLE_STATUS } from '../domain/scoring';
+import { sha256 } from './repo';
 export type { RawSnapshot, Rejected };
 
 export interface NormalizedImport {
@@ -71,6 +72,25 @@ export function parseLegacyCsv(csv: string): LegacySlot[] {
     )
       throw new DomainError(`Invalid starter schedule row ${entryId}.`);
     return { entryId, date: date || null, habitId: habitId || null, capturedPoints: points, notes: null };
+  });
+}
+
+export function emptyWorkspace(profile: Profile, today: IsoDate): NormalizedImport {
+  const raw = {
+    schemaVersion: 1,
+    profile,
+    habits: [],
+    rewards: [],
+    checkins: [],
+    bonusTasks: [],
+    purchases: [],
+    perfectDayRates: [{ startDate: today, points: 10 }],
+  };
+  const content = JSON.stringify(raw);
+  return normalizeSnapshot(raw, {
+    today,
+    sourceName: 'empty-workspace',
+    sourceHash: sha256(content),
   });
 }
 

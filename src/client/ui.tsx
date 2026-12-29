@@ -56,16 +56,24 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null!);
 export const useApp = () => useContext(AppCtx);
 
-export const profileName = (p: Profile) => (p === 'practice' ? 'Practice' : 'Khoi');
+export const profileName = (p: Profile) => (p === 'practice' ? 'Testing' : 'Live');
 
 export function WorkspaceTag() {
   const { profile } = useApp();
   return (
     <span className={`ws-tag ${profile}`}>
-      {profile === 'practice' ? 'Practice workspace' : 'Khoi’s workspace'}
+      {profile === 'practice' ? 'Testing workspace' : 'Live workspace'}
     </span>
   );
 }
+
+/** Stops the browser password manager from treating a title as a saved login. */
+export const TITLE_FIELD = {
+  name: 'title',
+  autoComplete: 'off',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const;
 
 export function Panel({
   title,
@@ -224,6 +232,7 @@ export function CommandForm({
     <form
       ref={form}
       className={`form ${error ? 'has-error' : ''}`}
+      autoComplete="off"
       aria-describedby={error ? errorId : undefined}
       onInvalidCapture={(e) => {
         // Reveal fields tucked inside a collapsed section so their message can be seen.
@@ -462,7 +471,7 @@ export function MoreOptions({ children, open }: { children: ReactNode; open?: bo
   return (
     <details className="more-options" open={open || undefined}>
       <summary>More options</summary>
-      <div className="form">{children}</div>
+      <div className="form more-options-fields">{children}</div>
     </details>
   );
 }
