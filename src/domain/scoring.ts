@@ -749,6 +749,10 @@ export interface LogEntry {
   label: string;
   points: number;
   detail?: string;
+  /** Why the points moved. */
+  why?: string;
+  /** Who marked, approved, or adjusted. */
+  actor?: string;
   habitId?: string;
   purchaseKey?: string;
   status?: string;
@@ -778,17 +782,26 @@ export function dailyLog(l: Ledger): LogDay[] {
   );
   for (const c of marks) {
     if (!l.countsOn(c.date)) continue;
+    const habitWhy = c.notes?.trim() || (c.status === 'Done' ? 'Marked done' : 'Marked missed');
     push(c.date, {
       kind: 'habit',
       label: l.habits.get(c.habitId)!.name,
       points: c.status === 'Done' ? c.capturedPoints! : 0,
       detail: c.notes ?? undefined,
+      why: habitWhy,
+      actor: l.data.settings.learnerName || undefined,
       habitId: c.habitId,
       status: c.status!,
     });
   }
   for (const d of l.days.values())
-    if (d.perfect) push(d.date, { kind: 'perfect', label: 'Perfect-day bonus', points: d.perfectBonus });
+    if (d.perfect)
+      push(d.date, {
+        kind: 'perfect',
+        label: 'Perfect-day bonus',
+        points: d.perfectBonus,
+        why: 'Every habit for the day was done',
+      });
   for (const t of l.data.bonusTasks)
     if (taskEarns(t, l.today))
       push(t.date, {
@@ -796,6 +809,8 @@ export function dailyLog(l: Ledger): LogDay[] {
         label: t.name,
         points: t.points,
         detail: `Bonus task approved by ${t.approvedBy}`,
+        why: t.notes?.trim() || 'Bonus task approved',
+        actor: t.approvedBy ?? undefined,
       });
   for (const f of l.flows)
     push(f.date, {
@@ -805,6 +820,13 @@ export function dailyLog(l: Ledger): LogDay[] {
       points: -f.points,
       detail:
         f.kind === 'debit' ? `Reward approved by ${f.purchase.approvedBy}` : `Refund: ${f.purchase.reason}`,
+      why:
+        f.kind === 'debit'
+          ? f.purchase.requestedBy
+            ? `Requested by ${f.purchase.requestedBy}`
+            : 'Reward approved'
+          : (f.purchase.reason ?? 'Reward refunded'),
+      actor: (f.kind === 'debit' ? f.purchase.approvedBy : f.purchase.refundedBy) ?? undefined,
     });
   for (const a of l.data.adjustments ?? []) {
     if (a.date > l.today) continue;
@@ -813,6 +835,8 @@ export function dailyLog(l: Ledger): LogDay[] {
       label: a.points > 0 ? 'Points added' : 'Points removed',
       points: a.points,
       detail: `${a.reason} · ${a.actor}`,
+      why: a.reason,
+      actor: a.actor,
     });
   }
   let balance = 0;

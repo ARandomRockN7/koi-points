@@ -25,14 +25,23 @@ export function Plans() {
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Plans</h1>
-          <p className="muted">Projects you can check day by day.</p>
+          <h1>Goals</h1>
+          <p className="muted">Goals, projects, and core tasks.</p>
         </div>
       </div>
 
       {blank ? (
-        <Panel title="Nothing planned yet">
+        <Panel title="Nothing set yet">
           <ul className="plain plan-starts">
+            <li className="lib-row">
+              <span>
+                <strong>Goals</strong>
+                <small>
+                  {isReviewer ? 'Add a goal you are working toward.' : 'Goals will show up here.'}
+                </small>
+              </span>
+              {add('goal', 'Add goal', isReviewer)}
+            </li>
             <li className="lib-row">
               <span>
                 <strong>Projects</strong>
@@ -46,15 +55,6 @@ export function Plans() {
             </li>
             <li className="lib-row">
               <span>
-                <strong>Goals</strong>
-                <small>
-                  {isReviewer ? 'Add a goal you are working toward.' : 'Goals will show up here.'}
-                </small>
-              </span>
-              {add('goal', 'Add goal', isReviewer)}
-            </li>
-            <li className="lib-row">
-              <span>
                 <strong>Core tasks</strong>
                 <small>A day’s points stay on hold until that day’s core tasks are done.</small>
               </span>
@@ -64,22 +64,6 @@ export function Plans() {
         </Panel>
       ) : (
         <>
-          <Panel title="Projects" action={add('project', 'Add project', canMark)}>
-            {projects.length === 0 ? (
-              <Empty title="No projects yet">
-                {canMark
-                  ? 'Add a project. Each day can have a photo or video, so progress is easy to see.'
-                  : 'Projects will show up here.'}
-              </Empty>
-            ) : (
-              <div className="stack">
-                {projects.map((p) => (
-                  <ProjectCard key={p.id} project={p} />
-                ))}
-              </div>
-            )}
-          </Panel>
-
           <Panel title="Goals" action={add('goal', 'Add goal', isReviewer)}>
             {goals.length === 0 ? (
               <Empty title="No goals yet">
@@ -95,11 +79,28 @@ export function Plans() {
                       <small>
                         {g.status}
                         {g.detail ? ` · ${g.detail}` : ''}
+                        {g.createdBy ? ` · Added by ${g.createdBy}` : ''}
                       </small>
                     </span>
                   </li>
                 ))}
               </ul>
+            )}
+          </Panel>
+
+          <Panel title="Projects" action={add('project', 'Add project', canMark)}>
+            {projects.length === 0 ? (
+              <Empty title="No projects yet">
+                {canMark
+                  ? 'Add a project. Each day can have a photo or video, so progress is easy to see.'
+                  : 'Projects will show up here.'}
+              </Empty>
+            ) : (
+              <div className="stack">
+                {projects.map((p) => (
+                  <ProjectCard key={p.id} project={p} />
+                ))}
+              </div>
             )}
           </Panel>
 
@@ -325,7 +326,7 @@ function CheckForm({ project }: { project: Project }) {
   );
 }
 
-function GoalForm({ onDone }: { onDone: () => void }) {
+export function GoalForm({ onDone }: { onDone: () => void }) {
   const { run } = useApp();
   const { v, setV, bind } = useForm({ name: '', detail: '', picture: '' });
   return (
@@ -349,7 +350,7 @@ function GoalForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function ProjectForm({ onDone }: { onDone: () => void }) {
+export function ProjectForm({ onDone }: { onDone: () => void }) {
   const { run } = useApp();
   const { v, setV, bind } = useForm({ name: '', goal: '', points: '50', picture: '' });
   return (
@@ -383,7 +384,7 @@ function ProjectForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CoreForm({ today, onDone }: { today: string; onDone: () => void }) {
+export function CoreForm({ today, onDone }: { today: string; onDone: () => void }) {
   const { run, state } = useApp();
   const opening = state.data.settings.openingDate;
   const start = opening && opening > today ? opening : today;

@@ -81,6 +81,18 @@ export const CHANGELOG: Release[] = [
         kind: 'New',
         text: 'Habits, tasks, goals, projects, and rewards can use a picture from a grouped gallery, or a custom upload. The picker uses labelled controls, 44px targets, and keyboard group tabs.',
       },
+      {
+        kind: 'Improved',
+        text: 'Goals is a named page. Add can create a habit, bonus task, reward, goal, project, or core task.',
+      },
+      {
+        kind: 'Improved',
+        text: 'The daily log shows points, who acted, and why. Streaks stay on Progress.',
+      },
+      {
+        kind: 'Improved',
+        text: 'Goals, Add, and the log keep visible labels, 44-pixel targets, and a clear keyboard focus ring.',
+      },
     ],
   },
 ];
