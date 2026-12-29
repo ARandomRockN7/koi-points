@@ -58,7 +58,7 @@ export function AuthScreen({
       <section className="panel auth-card">
         <header className="auth-head">
           <h1>Khoi’s points</h1>
-          <p>Habits, progress and family rewards</p>
+          <p>Habits, progress and rewards</p>
         </header>
         <div className="panel-body">
           {error && (
@@ -74,7 +74,7 @@ export function AuthScreen({
           {!entry ? (
             <div className="entry-pick auth-step" key="pick">
               <h2>Who’s signing in?</h2>
-              <p className="muted">Khoi logs his habits. An Observer follows along with the family.</p>
+              <p className="muted">Khoi logs his habits. An Observer follows his progress.</p>
               <div className="entry-grid">
                 {(['khoi', 'observer'] as Entry[]).map((id) => (
                   <button

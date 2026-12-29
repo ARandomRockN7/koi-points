@@ -171,11 +171,11 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
           {list.map((w) => (
             <section key={w.profile} className={`panel choice ${w.profile}`}>
               <div className="panel-body">
-                <h2>{w.profile === 'personal' ? 'Family' : 'Practice'}</h2>
+                <h2>{w.profile === 'personal' ? 'Khoi' : 'Practice'}</h2>
                 <p>
                   {w.profile === 'personal'
                     ? 'Khoi’s real habits, points and rewards.'
-                    : 'Sample activity from fall 2026 to explore safely. It never touches family data.'}
+                    : 'Sample activity from fall 2026 to explore safely. It never touches Khoi’s record.'}
                 </p>
                 {w.initialized ? (
                   <button className="btn primary" onClick={() => choose(w.profile)}>
@@ -227,14 +227,18 @@ const NAV: { view: View; label: string; icon: IconName }[] = [
   { view: 'today', label: 'Today', icon: 'today' },
   { view: 'progress', label: 'Progress', icon: 'progress' },
   { view: 'log', label: 'Log', icon: 'log' },
-  { view: 'plans', label: 'Plans', icon: 'target' },
   { view: 'rewards', label: 'Rewards', icon: 'rewards' },
-  { view: 'family', label: 'Family', icon: 'family' },
+];
+
+const MORE: { view: View; label: string; icon: IconName; blurb: string }[] = [
+  { view: 'plans', label: 'Plans', icon: 'target', blurb: 'Goals, projects, and core tasks' },
+  { view: 'habits', label: 'Habits', icon: 'habits', blurb: 'What each habit is worth' },
+  { view: 'family', label: 'Review', icon: 'task', blurb: 'Requests, bonus tasks, and settings' },
 ];
 
 function readView(): View {
   const v = location.hash.slice(1) as View;
-  return [...NAV.map((n) => n.view), 'habits'].includes(v) ? v : 'today';
+  return [...NAV.map((n) => n.view), ...MORE.map((n) => n.view)].includes(v) ? v : 'today';
 }
 
 function Workspace({
@@ -267,7 +271,7 @@ function Workspace({
   const [online, setOnline] = useState(navigator.onLine);
   const [requesting, setRequesting] = useState<string | null>(null);
   const [adding, setAdding] = useState<QuickKind | null>(null);
-  const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
+  const [sheet, setSheet] = useState<'wallet' | 'account' | 'more' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
@@ -524,7 +528,7 @@ function Workspace({
         window.dispatchEvent(new Event('khoi:ticktick'));
       }
       const s = await refresh();
-      const problem = s?.needsReconnect ? 'TickTick access has expired. Reconnect it in Family.' : failure;
+      const problem = s?.needsReconnect ? 'TickTick access has expired. Reconnect it in Review.' : failure;
       // Mention each problem once per visit; Family keeps showing it.
       if (live && problem && !told.current.has(problem)) {
         told.current.add(problem);
@@ -622,7 +626,7 @@ function Workspace({
                 PRACTICE<span className="ws-extra"> · sample data</span>
               </>
             ) : (
-              'Family'
+              'Khoi'
             )}
             <span aria-hidden> ▾</span>
             <span className="sr-only">, switch workspace</span>
@@ -663,7 +667,42 @@ function Workspace({
           <a
             key={n.view}
             href={`#${n.view}`}
-            className={view === 'habits' && n.view === 'today' ? 'parent' : undefined}
+            aria-current={view === n.view ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              go(n.view);
+            }}
+          >
+            <span className="nav-icon" aria-hidden>
+              <Icon name={n.icon} />
+            </span>
+            <span>{n.label}</span>
+          </a>
+        ))}
+        <button
+          type="button"
+          className={`nav-more${MORE.some((n) => n.view === view) ? ' parent' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={sheet === 'more'}
+          aria-current={MORE.some((n) => n.view === view) ? 'page' : undefined}
+          onClick={() => setSheet('more')}
+        >
+          <span className="nav-icon" aria-hidden>
+            <Icon name="more" />
+          </span>
+          <span>More</span>
+          {isReviewer && pending > 0 && (
+            <span className="badge">
+              <span aria-hidden>{pending}</span>
+              <span className="sr-only">, {pending} waiting</span>
+            </span>
+          )}
+        </button>
+        {MORE.filter((n) => n.view !== 'habits' || initialized).map((n) => (
+          <a
+            key={n.view}
+            className="nav-more-link"
+            href={`#${n.view}`}
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
@@ -682,22 +721,6 @@ function Workspace({
             )}
           </a>
         ))}
-        {initialized && (
-          <a
-            className="nav-extra"
-            href="#habits"
-            aria-current={view === 'habits' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              go('habits');
-            }}
-          >
-            <span className="nav-icon" aria-hidden>
-              <Icon name="habits" />
-            </span>
-            <span>Habits</span>
-          </a>
-        )}
         <div className="nav-user">
           <button className="link" onClick={onSignOut}>
             Sign out
@@ -759,6 +782,30 @@ function Workspace({
       {sheet === 'wallet' && (
         <Modal title="Wallet" onClose={() => setSheet(null)}>
           <Wallet sheet />
+        </Modal>
+      )}
+      {sheet === 'more' && (
+        <Modal title="More" onClose={() => setSheet(null)}>
+          <div className="menu-list">
+            {MORE.filter((n) => n.view !== 'habits' || initialized).map((n) => (
+              <button
+                key={n.view}
+                onClick={() => {
+                  setSheet(null);
+                  go(n.view);
+                }}
+              >
+                <Icon name={n.icon} />
+                <span>
+                  <strong>{n.label}</strong>
+                  <small>{n.blurb}</small>
+                </span>
+                {n.view === 'family' && isReviewer && pending > 0 && (
+                  <span className="badge">{pending}</span>
+                )}
+              </button>
+            ))}
+          </div>
         </Modal>
       )}
       {sheet === 'account' && (

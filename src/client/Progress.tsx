@@ -58,7 +58,7 @@ export function Progress() {
 
       {opening && today < opening && (
         <p className="alert info">
-          Family tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
+          Khoi’s tracking starts {formatDate(opening, 'long')}. Days before that are not part of the record.
         </p>
       )}
       <div className="toolbar">

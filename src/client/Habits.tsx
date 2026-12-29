@@ -182,56 +182,68 @@ export function Habits() {
           </button>
         )}
       </div>
-      {groups.map(({ g, items }) =>
-        g === 'draft' && !items.length ? null : (
-          <Panel key={g} title={`${labels[g]} (${items.length})`}>
-            {items.length === 0 ? (
-              <Empty title={`No ${labels[g].toLowerCase()} habits`} />
-            ) : (
-              <ul className="plain divided">
-                {items.map((h) => (
-                  <li key={h.id} className="lib-row">
-                    <div className="person">
-                      <CategoryIcon category={h.category} name={h.name} />
-                      <div>
-                        <strong>{h.name}</strong>
-                        <p className="small">{h.definition}</p>
-                        <p className="meta">
-                          <span className="chip">{h.category || 'General'}</span>
-                          <span>{h.type}</span>
-                          {h.rates.length > 0 && (
-                            <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
-                          )}
-                          <span>
-                            {h.startDate
-                              ? `From ${formatDate(
-                                  state.data.settings.openingDate &&
-                                    h.startDate < state.data.settings.openingDate
-                                    ? state.data.settings.openingDate
-                                    : h.startDate,
-                                )}`
-                              : 'No start date'}
-                            {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
-                          </span>
-                        </p>
-                      </div>
+      {groups.map(({ g, items }) => {
+        if ((g === 'draft' || g === 'archived' || g === 'upcoming') && !items.length) return null;
+        const list =
+          items.length === 0 ? (
+            <Empty title={`No ${labels[g].toLowerCase()} habits`} />
+          ) : (
+            <ul className="plain divided">
+              {items.map((h) => (
+                <li key={h.id} className="lib-row">
+                  <div className="person">
+                    <CategoryIcon category={h.category} name={h.name} />
+                    <div>
+                      <strong>{h.name}</strong>
+                      <p className="small">{h.definition}</p>
+                      <p className="meta">
+                        <span className="chip">{h.category || 'General'}</span>
+                        <span>{h.type}</span>
+                        {h.rates.length > 0 && (
+                          <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
+                        )}
+                        <span>
+                          {h.startDate
+                            ? `From ${formatDate(
+                                state.data.settings.openingDate &&
+                                  h.startDate < state.data.settings.openingDate
+                                  ? state.data.settings.openingDate
+                                  : h.startDate,
+                              )}`
+                            : 'No start date'}
+                          {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
+                        </span>
+                      </p>
                     </div>
-                    {isReviewer && (
-                      <button
-                        className="btn small"
-                        onClick={() => setEditing(h.id)}
-                        aria-label={`Edit ${h.name}`}
-                      >
-                        Edit
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        ),
-      )}
+                  </div>
+                  {isReviewer && (
+                    <button
+                      className="btn small"
+                      onClick={() => setEditing(h.id)}
+                      aria-label={`Edit ${h.name}`}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          );
+        if (g === 'active')
+          return (
+            <Panel key={g} title={`${labels[g]} (${items.length})`}>
+              {list}
+            </Panel>
+          );
+        return (
+          <details key={g} className="panel quiet-list">
+            <summary>
+              {labels[g]} ({items.length})
+            </summary>
+            <div className="panel-body">{list}</div>
+          </details>
+        );
+      })}
       {current && (
         <Modal
           title={current.draft ? 'Finish draft' : `Edit ${current.name}`}

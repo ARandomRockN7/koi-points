@@ -36,7 +36,7 @@ export function Accounts() {
   }, [load]);
 
   return (
-    <Panel title="Family accounts" action={null}>
+    <Panel title="People" action={null}>
       <p className="small muted">
         Khoi and Observers sign in from the start screen. Accounts are created by the family owner. An
         Observer who is the family reviewer can approve points and change roles. Accounts apply to both

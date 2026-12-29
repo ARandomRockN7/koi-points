@@ -8,7 +8,7 @@ export interface User {
   role: Role;
 }
 export const ROLE_LABEL: Record<Role, string> = {
-  reviewer: 'Family reviewer',
+  reviewer: 'Reviewer',
   learner: 'Habits',
   viewer: 'Viewer',
 };
