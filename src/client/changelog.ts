@@ -61,6 +61,10 @@ export const CHANGELOG: Release[] = [
         kind: 'Improved',
         text: 'Progress, the log, rewards, plans, and review show a short summary first. Longer lists open when you ask for them.',
       },
+      {
+        kind: 'Improved',
+        text: 'Progress shows the day streak, perfect days, and days marked. Extra numbers stay behind More numbers.',
+      },
     ],
   },
 ];

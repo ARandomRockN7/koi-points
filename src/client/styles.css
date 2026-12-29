@@ -2539,6 +2539,31 @@ button,
 .day-summary.perfect .tiles dd {
   color: var(--gold-ink);
 }
+.glance-stats {
+  margin-top: 4px;
+  max-width: 28rem;
+}
+.glance-stats > div {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.streak-line {
+  margin: 0;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+.done-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.done-label {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
 .list-head {
   display: flex;
   justify-content: space-between;

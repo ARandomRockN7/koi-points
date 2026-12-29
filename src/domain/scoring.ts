@@ -1,4 +1,4 @@
-import { dayKey, isIsoDate, monthDays, monthOf, yearMonths, type IsoDate } from './dates';
+import { addDays, addMonths, dayKey, isIsoDate, monthDays, monthOf, yearMonths, type IsoDate } from './dates';
 import {
   inRange,
   LIMITS,
@@ -466,6 +466,77 @@ export class Ledger {
       } else if (c === 'missed') missed++;
     }
     return { done, missed, eligible, points };
+  }
+
+  /** Consecutive practiced days. An unfinished today does not break the streak. */
+  streaks() {
+    return this.walkStreak(
+      (date) => this.eligibleCount(date) > 0,
+      (date) => this.day(date).done > 0,
+    );
+  }
+
+  habitStreak(h: Habit) {
+    return this.walkStreak(
+      (date) => isEligible(h, date) && this.countsOn(date),
+      (date) => this.cell(h, date) === 'done',
+    );
+  }
+
+  /** Perfect, partial, and unmarked days in a period, through today. */
+  dayMix(from: IsoDate, to: IsoDate) {
+    let perfect = 0,
+      partial = 0,
+      none = 0;
+    let m = monthOf(from);
+    const endMonth = monthOf(to);
+    while (m <= endMonth) {
+      for (const date of monthDays(m)) {
+        if (date < from || date > to || date > this.today) continue;
+        if (!this.openOn(date) || this.eligibleCount(date) === 0) continue;
+        const d = this.day(date);
+        if (d.perfect) perfect++;
+        else if (d.done > 0) partial++;
+        else none++;
+      }
+      m = addMonths(m, 1);
+    }
+    return { perfect, partial, none };
+  }
+
+  practicedInLast(days: number, asOf = this.today) {
+    let n = 0;
+    for (let i = 0; i < days; i++) {
+      const date = addDays(asOf, -i);
+      if (this.openOn(date) && this.day(date).done > 0) n++;
+    }
+    return n;
+  }
+
+  private walkStreak(active: (date: IsoDate) => boolean, hit: (date: IsoDate) => boolean) {
+    const from = this.firstTrackedDate();
+    if (!from || from > this.today) return { current: 0, best: 0 };
+    let run = 0,
+      best = 0;
+    for (let date = from; date <= this.today; date = addDays(date, 1)) {
+      if (!this.openOn(date) || !active(date)) continue;
+      if (hit(date)) {
+        run++;
+        if (run > best) best = run;
+      } else if (date < this.today) run = 0;
+    }
+    return { current: run, best };
+  }
+
+  private firstTrackedDate(): IsoDate | null {
+    let min: IsoDate | null = null;
+    for (const h of this.validHabits) {
+      if (!h.startDate) continue;
+      if (!min || h.startDate < min) min = h.startDate;
+    }
+    const opening = this.data.settings.openingDate;
+    if (this.data.settings.profile === 'personal' && opening && (!min || opening > min)) min = opening;
+    return min;
   }
 
   taskTotals() {

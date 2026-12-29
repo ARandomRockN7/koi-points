@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   addDays,
   addMonths,
@@ -180,20 +180,15 @@ export function Progress() {
 }
 
 function PracticeTotals() {
-  const { ledger, today } = useApp();
-  const t = useMemo(() => {
-    let recent = 0;
-    for (let i = 0; i < 7; i++) if (ledger.day(addDays(today, -i)).done > 0) recent++;
-    const weeks = new Map<string, number>();
-    for (const d of ledger.days.values())
-      if (d.done) weeks.set(weekStart(d.date), (weeks.get(weekStart(d.date)) ?? 0) + d.done);
-    return { recent, best: Math.max(0, ...weeks.values()) };
-  }, [ledger, today]);
-  if (!t.best) return null;
+  const { ledger } = useApp();
+  const streak = ledger.streaks();
+  if (!streak.best) return null;
   return (
     <p className="practice-totals small">
-      <span>Practiced {t.recent} of the last 7 days</span>
-      <span>Best week: {fmt(t.best)} habits</span>
+      <span>
+        Best streak: {fmt(streak.best)} {streak.best === 1 ? 'day' : 'days'}
+      </span>
+      <span>Practiced {ledger.practicedInLast(7)} of the last 7 days</span>
     </p>
   );
 }
@@ -232,7 +227,22 @@ function Breakdown({ s }: { s: PeriodSummary }) {
   );
 }
 
-function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compare?: string }) {
+function Summary({
+  s,
+  label,
+  compare,
+  from,
+  to,
+}: {
+  s: PeriodSummary;
+  label: string;
+  compare?: string;
+  from: string;
+  to: string;
+}) {
+  const { ledger } = useApp();
+  const streak = ledger.streaks();
+  const mix = ledger.dayMix(from, to);
   return (
     <Panel title={label} className="period-panel">
       <div data-testid="period-stats" className="stack-sm">
@@ -248,15 +258,35 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
             <span>completion</span>
           </div>
         </div>
+        <dl className="tiles glance-stats" data-testid="progress-glance">
+          <div>
+            <dt>Day streak</dt>
+            <dd data-testid="day-streak">{fmt(streak.current)}</dd>
+          </div>
+          <div>
+            <dt>Perfect days</dt>
+            <dd data-testid="perfect-days">{fmt(s.perfectDays)}</dd>
+          </div>
+          <div>
+            <dt>Days marked</dt>
+            <dd data-testid="days-marked">{fmt(s.days)}</dd>
+          </div>
+        </dl>
         {compare && <p className="small muted">{compare}</p>}
       </div>
       <details className="quiet-note">
         <summary>More numbers</summary>
         <div className="stats">
-          <Stat label="Days marked" value={fmt(s.days)} />
           <Stat label="Habits completed" value={fmt(s.done)} />
+          <Stat label="Best streak" value={fmt(streak.best)} />
           <Stat label="Net spent" value={fmt(s.spent)} />
         </div>
+        {(mix.perfect > 0 || mix.partial > 0 || mix.none > 0) && (
+          <p className="small muted" data-testid="day-mix">
+            This period: {fmt(mix.perfect)} perfect, {fmt(mix.partial)} partial, {fmt(mix.none)} with no
+            habits done.
+          </p>
+        )}
         <Breakdown s={s} />
         {(s.missed > 0 || s.untrackedDays > 0 || s.completion !== null) && (
           <p className="small muted">
@@ -400,8 +430,8 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
             </dd>
           </div>
           <div>
-            <dt>Missed</dt>
-            <dd>{t.missed}</dd>
+            <dt>Day streak</dt>
+            <dd>{ledger.habitStreak(h).current}</dd>
           </div>
           <div>
             <dt>Points earned</dt>
@@ -432,7 +462,7 @@ function WeekView({ week }: { week: string }) {
   const [habit, setHabit] = useState<string | null>(null);
   return (
     <>
-      <Summary s={s} label={`Week of ${formatDate(week)}`} />
+      <Summary s={s} label={`Week of ${formatDate(week)}`} from={days[0]} to={days[6]} />
       <Panel title="Habit by day">
         {filter}
         <details className="quiet-note">
@@ -533,7 +563,7 @@ function MonthView({ month }: { month: string }) {
 
   return (
     <>
-      <Summary s={s} label={formatMonth(month)} compare={compare} />
+      <Summary s={s} label={formatMonth(month)} compare={compare} from={days[0]} to={days[days.length - 1]} />
       <Panel
         title="Habit by day"
         action={
@@ -858,7 +888,12 @@ function YearView({ year, meeting }: { year: number; meeting: boolean }) {
 
   return (
     <>
-      <Summary s={total} label={meeting ? 'December 2026 total' : `${year} total`} />
+      <Summary
+        s={total}
+        label={meeting ? 'December 2026 total' : `${year} total`}
+        from={meeting ? '2026-12-01' : `${year}-01-01`}
+        to={meeting ? '2026-12-31' : `${year}-12-31`}
+      />
       <Panel title="Points earned by month">
         {total.earned === 0 ? (
           <Empty title={`No points earned in ${year}`}>

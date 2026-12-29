@@ -86,6 +86,10 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await page.getByRole('button', { name: 'Previous month' }).click();
   await expect(page.getByTestId('period-earned')).toHaveText('1,994');
   await expect(page.getByTestId('period-completion')).toHaveText('77%');
+  await expect(page.getByTestId('progress-glance')).toBeVisible();
+  await expect(page.getByTestId('day-streak')).toBeVisible();
+  await expect(page.getByTestId('perfect-days')).toBeVisible();
+  await expect(page.getByTestId('days-marked')).toBeVisible();
   await expect(page.locator('.top-balance')).toContainText('5,436');
   await page.getByRole('tab', { name: 'Grid' }).click();
   await page

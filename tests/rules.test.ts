@@ -317,6 +317,22 @@ describe('import and persistence', () => {
     expect(new Ledger(practice, '2026-12-05').wallet.available).toBe(practiceBefore);
   });
 
+  it('counts a practiced-day streak and leaves an unfinished today open', () => {
+    const w = makeWorkspace('practice');
+    const today = w.today();
+    const before = w.ledger().streaks();
+    expect(before.best).toBeGreaterThanOrEqual(before.current);
+    for (const h of w.ledger().eligibleHabits(today)) mark(w, today, h.id, 'Done');
+    const after = w.ledger().streaks();
+    expect(after.current).toBeGreaterThanOrEqual(1);
+    expect(after.best).toBeGreaterThanOrEqual(after.current);
+    const mix = w.ledger().dayMix(today, today);
+    expect(mix.perfect).toBe(1);
+    expect(w.ledger().practicedInLast(7)).toBeGreaterThan(0);
+    const reading = w.ledger().habits.get('G001')!;
+    expect(w.ledger().habitStreak(reading).current).toBeGreaterThanOrEqual(1);
+  });
+
   it('holds a day’s points until its core tasks are done', () => {
     const w = makeWorkspace('practice');
     const id = run(w, 'core.save', {
