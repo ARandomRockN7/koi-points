@@ -390,8 +390,8 @@ button:disabled {
   text-align: left;
 }
 .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -406,7 +406,7 @@ button:disabled {
 input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 10px;
   border: 1px solid var(--input-border);
   border-radius: 8px;
@@ -998,7 +998,7 @@ input[type='checkbox'] {
   justify-content: center;
   gap: 4px;
   flex: none;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 9px;
   border: 1.5px solid var(--line);
@@ -1893,7 +1893,7 @@ option {
   border-radius: 999px;
   padding: 4px 12px 4px 4px;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
   touch-action: manipulation;
 }
 .account-chip .avatar {
@@ -2041,8 +2041,8 @@ button,
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 36px;
-  height: 36px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 8px;
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;

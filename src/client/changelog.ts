@@ -99,7 +99,7 @@ export const CHANGELOG: Release[] = [
       },
       {
         kind: 'Improved',
-        text: 'Settings can export the workspace. Import, restore, and import history are no longer offered.',
+        text: 'Settings can export the workspace, import a snapshot, and restore a backup.',
       },
       {
         kind: 'Improved',

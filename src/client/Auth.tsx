@@ -114,7 +114,7 @@ export function AuthScreen({
               <Field label="Password">
                 <input type="password" autoComplete="current-password" required {...bind('password')} />
               </Field>
-              <button className="btn primary" disabled={busy}>
+              <button className="btn primary" disabled={busy} aria-busy={busy || undefined}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
