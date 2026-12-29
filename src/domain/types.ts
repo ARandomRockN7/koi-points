@@ -24,9 +24,13 @@ export const PURCHASE_STATUSES: PurchaseStatus[] = [
 export const LIMITS = {
   habitPoints: [1, 100000],
   taskPoints: [1, 100000],
+  projectPoints: [1, 100000],
   perfectRate: [0, 100000],
   rewardCost: [1, 1000000],
 } as const;
+
+export type ProjectStatus = 'Open' | 'Waiting' | 'Done';
+export type ProofKind = 'photo' | 'video';
 
 export const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
@@ -172,8 +176,11 @@ export interface Project {
   id: string;
   name: string;
   goal: string;
-  status: 'Open' | 'Done';
+  status: ProjectStatus;
   createdBy: string;
+  points: number;
+  approvedBy: string | null;
+  approvedDate: IsoDate | null;
 }
 
 export interface ProjectEvent {
@@ -183,6 +190,8 @@ export interface ProjectEvent {
   body: string;
   author: string;
   createdAt: string;
+  proofId: string | null;
+  proofKind: ProofKind | null;
 }
 
 export interface CoreTask {

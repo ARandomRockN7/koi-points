@@ -110,6 +110,7 @@ export function Rewards() {
   const [menu, setMenu] = useState<Reward | null>(null);
   const [tab, setTab] = useState<'catalog' | 'mine'>(focusReward ? 'mine' : 'catalog');
   const [cat, setCat] = useSession('reward-cat', '');
+  const [page, setPage] = useState(0);
   const avail = ledger.wallet.available;
   const visible = state.data.rewards.filter((r) => isReviewer || r.availability !== 'Retired');
   const cats = [...new Set(visible.map((r) => r.category || 'General'))].sort();
@@ -163,6 +164,11 @@ export function Rewards() {
               Request
             </button>
           )}
+          {isReviewer && (
+            <button className="btn small" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>
+              Edit
+            </button>
+          )}
           {(canMark || isReviewer) && (
             <button
               className="more-btn"
@@ -208,12 +214,34 @@ export function Rewards() {
         <>
           <FeaturedGoal />
           <CategoryFilter cats={cats} value={active} onChange={setCat} />
-          {groups.map((g) => (
-            <section key={g.title} className="stack-sm">
-              <h2>{g.title}</h2>
-              <ul className="reward-grid">{g.items.map(card)}</ul>
-            </section>
-          ))}
+          {(() => {
+            const items = groups.flatMap((g) => g.items);
+            const pages = Math.max(1, Math.ceil(items.length / 6));
+            const safe = Math.min(page, pages - 1);
+            const shown = items.slice(safe * 6, safe * 6 + 6);
+            return (
+              <>
+                <ul className="reward-grid">{shown.map(card)}</ul>
+                {pages > 1 && (
+                  <div className="pager">
+                    <button className="btn small" disabled={safe === 0} onClick={() => setPage(safe - 1)}>
+                      Previous
+                    </button>
+                    <span>
+                      Page {safe + 1} of {pages}
+                    </span>
+                    <button
+                      className="btn small"
+                      disabled={safe >= pages - 1}
+                      onClick={() => setPage(safe + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </>
       )}
       {menu && (

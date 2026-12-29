@@ -353,6 +353,24 @@ describe('import and persistence', () => {
     expect(released.earned).toBe(held.heldPoints);
     expect(() => run(w, 'core.save', { name: 'Nope', startDate: '2026-12-05' }, learner)).toThrow(/reviewer/);
   });
+
+  it('lets Khoi add a project, check it, and ask for points', () => {
+    const w = makeWorkspace('personal');
+    const id = run(w, 'project.save', { name: 'Bird feeder', goal: 'Build it', points: 40 }, learner).id!;
+    expect(() => run(w, 'project.request', { id }, learner)).toThrow(/photo or video/);
+    run(
+      w,
+      'project.log',
+      { id, body: 'Cut the first piece.', date: '2026-12-05', proofId: 'abc123', proofKind: 'photo' },
+      learner,
+    );
+    run(w, 'project.request', { id }, learner);
+    expect(w.repo.projects().find((p) => p.id === id)?.status).toBe('Waiting');
+    const before = w.ledger().wallet.available;
+    run(w, 'project.approve', { id, confirmed: true });
+    expect(w.ledger().wallet.available).toBe(before + 40);
+    expect(w.repo.projects().find((p) => p.id === id)?.status).toBe('Done');
+  });
 });
 
 function handoffNorm(w: Workspace) {

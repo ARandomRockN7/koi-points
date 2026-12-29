@@ -514,12 +514,25 @@ export class Repo {
       goal: r.goal,
       status: r.status,
       createdBy: r.created_by,
+      points: Number(r.points ?? 0),
+      approvedBy: r.approved_by ?? null,
+      approvedDate: r.approved_date ?? null,
     }));
   }
   putProject(p: Project) {
     this.db.insert(
       'projects',
-      { workspace: this.ws, id: p.id, name: p.name, goal: p.goal, status: p.status, created_by: p.createdBy },
+      {
+        workspace: this.ws,
+        id: p.id,
+        name: p.name,
+        goal: p.goal,
+        status: p.status,
+        created_by: p.createdBy,
+        points: p.points ?? 0,
+        approved_by: p.approvedBy ?? null,
+        approved_date: p.approvedDate ?? null,
+      },
       'INSERT OR REPLACE',
     );
   }
@@ -531,6 +544,8 @@ export class Repo {
       body: r.body,
       author: r.author,
       createdAt: r.created_at,
+      proofId: r.proof_id ?? null,
+      proofKind: r.proof_kind ?? null,
     }));
   }
   putProjectEvent(e: ProjectEvent) {
@@ -544,6 +559,8 @@ export class Repo {
         body: e.body,
         author: e.author,
         created_at: e.createdAt,
+        proof_id: e.proofId ?? null,
+        proof_kind: e.proofKind ?? null,
       },
       'INSERT OR REPLACE',
     );

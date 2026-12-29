@@ -66,7 +66,6 @@ const REVIEW_COMMANDS = new Set([
   'reward.availability',
   'task.create',
   'goal.save',
-  'project.save',
   'core.save',
   'task.approve',
   'task.reverse',
@@ -84,6 +83,7 @@ const CONFIRM_COMMANDS = new Set([
   'habit.end',
   'perfect.rate',
   'task.approve',
+  'project.approve',
   'task.reverse',
   'task.cancel',
   'purchase.approve',
@@ -641,17 +641,26 @@ export class Workspace {
       }
 
       case 'project.save': {
+        if (actor.role === 'viewer') fail('Viewer accounts can only look at progress.', 'read_only', 403);
         const id = cmd.id ? String(cmd.id) : this.repo.nextId('P');
         const existing = this.repo.projects().find((p) => p.id === id);
         if (cmd.id && !existing) fail('That project does not exist.', 'not_found', 404);
+        if (existing && actor.role !== 'reviewer' && existing.createdBy !== actor.name)
+          fail('Only a family reviewer can change this project.', 'review_required', 403);
+        if (existing?.status === 'Done') fail('This project is already finished.');
+        const points =
+          cmd.points === undefined || cmd.points === null || cmd.points === ''
+            ? (existing?.points ?? 0)
+            : int(cmd.points, 'Points', LIMITS.projectPoints);
         const project = {
           id,
-          name: str(cmd.name, 'Name', 120),
-          goal: opt(cmd.goal, 'Goal', 300)?.trim() ?? '',
-          status: cmd.status
-            ? oneOf(cmd.status, ['Open', 'Done'] as const, 'Status')
-            : (existing?.status ?? 'Open'),
+          name: str(cmd.name ?? existing?.name, 'Name', 120),
+          goal: opt(cmd.goal ?? existing?.goal, 'Goal', 300)?.trim() ?? '',
+          status: existing?.status ?? 'Open',
           createdBy: existing?.createdBy ?? actor.name,
+          points,
+          approvedBy: existing?.approvedBy ?? null,
+          approvedDate: existing?.approvedDate ?? null,
         };
         this.repo.putProject(project);
         const message = existing ? `Updated project ${project.name}.` : `Added project ${project.name}.`;
@@ -663,18 +672,72 @@ export class Workspace {
         const project = this.repo.projects().find((p) => p.id === cmd.id);
         if (!project) fail('That project does not exist.', 'not_found', 404);
         const saved = project!;
+        if (saved.status === 'Done') fail('This project is already finished.');
+        const proofKind = cmd.proofKind ? oneOf(cmd.proofKind, ['photo', 'video'] as const, 'Proof') : null;
+        const proofId = cmd.proofId ? str(cmd.proofId, 'Proof', 80) : null;
+        if ((proofId && !proofKind) || (!proofId && proofKind)) fail('Add the photo or video again.');
+        const body = proofId
+          ? (opt(cmd.body, 'What is happening', 500)?.trim() ?? '')
+          : str(cmd.body, 'What is happening', 500);
+        if (!body && !proofId) fail('Add a note or a photo or video.');
         const event = {
           id: this.repo.nextId('E'),
           projectId: saved.id,
-          date: this.notFuture(date(cmd.date ?? today, 'Date'), 'The project note'),
-          body: str(cmd.body, 'What is happening', 500),
+          date: this.notFuture(date(cmd.date ?? today, 'Date'), 'The project check'),
+          body: body || (proofKind === 'video' ? 'Video check' : 'Photo check'),
           author: actor.name,
           createdAt: this.now(),
+          proofId,
+          proofKind,
         };
         this.repo.putProjectEvent(event);
-        const message = `${actor.name} added a note to ${saved.name}.`;
+        const message = `${actor.name} added a check to ${saved.name}.`;
         this.log(cmd, actor, 'projectEvent', event.id, message, { date: event.date });
         return { message, id: event.id };
+      }
+
+      case 'project.request': {
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Open') fail('This project is not open for a points request.');
+        if (!inRange(saved.points, LIMITS.projectPoints)) fail('Set the points for this project first.');
+        const proofs = this.repo.projectEvents().filter((e) => e.projectId === saved.id && e.proofId);
+        if (!proofs.length) fail('Add a photo or video check before asking for points.');
+        this.repo.putProject({ ...saved, status: 'Waiting' });
+        const message = `Asked for ${saved.points} points for ${saved.name}.`;
+        this.log(cmd, actor, 'project', saved.id, message);
+        return { message, id: saved.id };
+      }
+
+      case 'project.approve': {
+        if (actor.role !== 'reviewer') fail('Only a family reviewer can do this.', 'review_required', 403);
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Waiting') fail('This project is not waiting for approval.');
+        const approvedDate = this.today();
+        this.repo.putProject({
+          ...saved,
+          status: 'Done',
+          approvedBy: actor.name,
+          approvedDate,
+        });
+        const message = `Approved ${saved.points} points for ${saved.name}.`;
+        this.log(cmd, actor, 'project', saved.id, message, { delta: saved.points, date: approvedDate });
+        return { message, id: saved.id, delta: saved.points };
+      }
+
+      case 'project.return': {
+        if (actor.role !== 'reviewer') fail('Only a family reviewer can do this.', 'review_required', 403);
+        const project = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!project) fail('That project does not exist.', 'not_found', 404);
+        const saved = project!;
+        if (saved.status !== 'Waiting') fail('This project is not waiting for approval.');
+        this.repo.putProject({ ...saved, status: 'Open', approvedBy: null, approvedDate: null });
+        const message = `Sent ${saved.name} back so another check can be added.`;
+        this.log(cmd, actor, 'project', saved.id, message);
+        return { message, id: saved.id };
       }
 
       case 'core.save': {

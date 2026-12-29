@@ -94,11 +94,11 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   projects: {
     pk: ['id'],
-    cols: ['id', 'name', 'goal', 'status', 'created_by'],
+    cols: ['id', 'name', 'goal', 'status', 'created_by', 'points', 'approved_by', 'approved_date'],
   },
   project_events: {
     pk: ['id'],
-    cols: ['id', 'project_id', 'date', 'body', 'author', 'created_at'],
+    cols: ['id', 'project_id', 'date', 'body', 'author', 'created_at', 'proof_id', 'proof_kind'],
   },
   core_tasks: {
     pk: ['id'],

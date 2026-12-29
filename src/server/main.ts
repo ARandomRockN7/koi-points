@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fixedClock, systemClock } from '../domain/dates';
 import { createApi } from './api';
-import { supabaseFromEnv } from './config';
+import { supabaseFromEnv, supabaseProofsFromEnv } from './config';
+import { localProofs } from './proofs';
 import { handoffDataDir, uploadSeeds } from './handoff';
 import { tickTickFromEnv } from './integrations';
 import { localBackend } from './local-backend';
@@ -53,6 +54,7 @@ if (!remote && process.env.KHOI_E2E_SEED === '1' && (await backend.admin<number>
 
 const api = createApi({
   backend,
+  proofs: supabaseProofsFromEnv() ?? localProofs(backend as import('./local-backend').LocalBackend),
   clock: process.env.KHOI_CLOCK ? fixedClock(process.env.KHOI_CLOCK) : systemClock,
   setupCode,
   secureCookies: false,

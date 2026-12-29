@@ -248,6 +248,17 @@ export class Ledger {
       } else d.missed++;
     }
     for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    for (const p of data.projects ?? []) {
+      if (
+        p.status === 'Done' &&
+        p.approvedBy &&
+        p.approvedDate &&
+        isIsoDate(p.approvedDate) &&
+        p.approvedDate <= today &&
+        inRange(p.points, LIMITS.projectPoints)
+      )
+        this.ensureDay(p.approvedDate).taskPoints += p.points;
+    }
     for (const d of this.days.values()) this.finish(d);
 
     const ids = new Map<string, number>();

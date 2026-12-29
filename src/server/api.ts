@@ -9,11 +9,13 @@ import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
 import { sha256 } from './repo';
+import { MAX_PROOF_BYTES, memoryProofs, proofKind, type ProofStore } from './proofs';
 import { Store } from './store';
 import type { Workspace } from './workspace';
 
 export interface ApiOptions {
   backend: Backend;
+  proofs?: ProofStore;
   clock?: Clock;
   setupCode?: string;
   secureCookies?: boolean;
@@ -80,6 +82,7 @@ async function readJson(req: Request): Promise<any> {
 
 export function createApi(opts: ApiOptions) {
   const { backend } = opts;
+  const proofs = opts.proofs ?? memoryProofs();
   const clock = opts.clock ?? systemClock;
   const store = new Store(backend, clock);
   const seeds = new Seeds(backend);
@@ -151,8 +154,9 @@ export function createApi(opts: ApiOptions) {
       const path = url.searchParams.get('__path') ?? url.pathname.replace(/^\/api\/?/, '');
       const parts = path.split('/').filter(Boolean);
       const method = req.method;
-      if (method !== 'GET' && method !== 'POST') err('Method not allowed.', 'method', 405);
-      if (method === 'POST') {
+      if (method !== 'GET' && method !== 'POST' && method !== 'PUT')
+        err('Method not allowed.', 'method', 405);
+      if (method === 'POST' || method === 'PUT') {
         if (req.headers.get('x-khoi') !== '1') err('Missing app header.', 'forbidden', 403);
         const origin = req.headers.get('origin');
         const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
@@ -355,6 +359,29 @@ export function createApi(opts: ApiOptions) {
         );
       }
 
+      if (method === 'GET' && parts[2] === 'proofs' && parts[3]) {
+        const proof = await proofs.get(p, parts[3]);
+        if (!proof) err('That photo or video is not here.', 'not_found', 404);
+        return new Response(Buffer.from(proof!.bytes), {
+          status: 200,
+          headers: {
+            'content-type': proof!.contentType,
+            'cache-control': 'private, max-age=60',
+          },
+        });
+      }
+
+      if (method === 'PUT' && parts[2] === 'proofs' && parts[3]) {
+        if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+        const contentType = (req.headers.get('content-type') ?? '').split(';')[0].trim();
+        proofKind(contentType);
+        const bytes = new Uint8Array(await req.arrayBuffer());
+        if (!bytes.length) err('Choose a photo or video.');
+        if (bytes.length > MAX_PROOF_BYTES) err('That file is too large.', 'too_large', 413);
+        await proofs.put(p, parts[3], contentType, bytes);
+        return respond(200, { ok: true });
+      }
+
       if (method === 'GET') {
         if (sub === 'state') return respond(200, await state());
         if (sub === 'revision') {
@@ -377,7 +404,22 @@ export function createApi(opts: ApiOptions) {
 
       const b = await readJson(req);
       switch (sub) {
+        case 'proofs': {
+          if (user.role === 'viewer') err('Viewer accounts can only look at progress.', 'read_only', 403);
+          const contentType = String(b.contentType ?? '');
+          const kind = proofKind(contentType);
+          const size = Number(b.size);
+          if (!Number.isFinite(size) || size < 1) err('Choose a photo or video.');
+          if (size > MAX_PROOF_BYTES) err('That file is too large.', 'too_large', 413);
+          const id = randomBytes(12).toString('hex');
+          const signed = await proofs.signUpload(p, id);
+          return respond(200, { id, kind, uploadUrl: signed });
+        }
         case 'command': {
+          if (b.type === 'project.log' && b.proofId) {
+            const proof = await proofs.get(p, String(b.proofId));
+            if (!proof) err('Add the photo or video again.');
+          }
           const result = await store.write(at, p, (w) =>
             w.execute(b, { name: user.display_name, role: user.role }),
           );

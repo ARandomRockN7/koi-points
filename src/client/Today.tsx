@@ -462,13 +462,13 @@ function PointValues({ date, onClose }: { date: string; onClose: () => void }) {
       </ul>
       {isReviewer && (
         <button
-          className="btn"
+          className="btn primary"
           onClick={() => {
             onClose();
             go('habits');
           }}
         >
-          Change points
+          Change point values
         </button>
       )}
     </Modal>

@@ -217,13 +217,22 @@ export function Habits() {
                     </div>
                   </div>
                   {isReviewer && (
-                    <button
-                      className="btn small"
-                      onClick={() => setEditing(h.id)}
-                      aria-label={`Edit ${h.name}`}
-                    >
-                      Edit
-                    </button>
+                    <span className="row">
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Change points for ${h.name}`}
+                      >
+                        Change points
+                      </button>
+                      <button
+                        className="btn small"
+                        onClick={() => setEditing(h.id)}
+                        aria-label={`Edit ${h.name}`}
+                      >
+                        Edit
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}

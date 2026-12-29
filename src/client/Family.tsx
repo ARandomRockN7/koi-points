@@ -132,14 +132,15 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
 };
 
 function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: () => void }) {
-  const { state, ledger, tickTickStatus, setState, notify } = useApp();
+  const { state, ledger, tickTickStatus, setState, notify, run } = useApp();
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
   const requests = state.data.purchases.filter((p) => p.status === 'Requested');
   const tasks = state.data.bonusTasks.filter((t) => t.status === 'Done');
   const issues = tickTickIssues(tickTickStatus);
-  const count = requests.length + tasks.length + flagged.length + issues.length;
+  const projects = state.data.projects.filter((p) => p.status === 'Waiting');
+  const count = requests.length + tasks.length + projects.length + flagged.length + issues.length;
   const dismiss = async (id: string) => {
     try {
       const r = await api(`${TICKTICK_API}/dismiss`, { id });
@@ -214,6 +215,26 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
                 </>
               }
             />
+          ))}
+          {projects.map((p) => (
+            <li key={p.id} className="purchase">
+              <div className="purchase-head">
+                <div>
+                  <strong>{p.name}</strong>
+                  <small className="muted"> Project · {fmt(p.points)} pts</small>
+                </div>
+                <span className="status s-Done">Waiting for approval</span>
+              </div>
+              <div className="row">
+                <button
+                  className="btn small primary"
+                  onClick={() => run('project.approve', { id: p.id, confirmed: true })}
+                  aria-label={`Approve ${p.name}`}
+                >
+                  Approve points
+                </button>
+              </div>
+            </li>
           ))}
           {tasks.map((t) => (
             <li key={t.id} className="purchase">

@@ -13,6 +13,15 @@ async function signIn(page: Page, email = EMAIL, entry: 'I am Khoi' | 'I am Obse
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
+async function openWorkspace(page: Page, which: 'Practice' | 'Khoi') {
+  const sw = page.locator('button.ws-switch');
+  await expect(page.locator('.ws-switch')).toBeVisible();
+  if (!(await sw.count())) return;
+  const practice = (await sw.innerText()).includes('PRACTICE');
+  if ((which === 'Practice') !== practice) await sw.click();
+  await expect(page.locator('.ws-switch')).toContainText(which === 'Practice' ? 'PRACTICE' : 'Khoi');
+}
+
 async function nav(page: Page, name: string) {
   const main = page.getByRole('navigation', { name: 'Main' });
   const link = main.getByRole('link', { name });
@@ -39,25 +48,25 @@ test('first reviewer sets up both workspaces', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'I am Khoi' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'I am Observer' })).toBeVisible();
   await expect(page.getByLabel('Setup code')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Version 1.00, see what’s new' })).toBeVisible();
+  await expect(page.getByLabel('Version 1.0')).toBeVisible();
   await page.getByRole('button', { name: 'I am Observer' }).click();
   await expect(page.getByRole('button', { name: 'Create an account' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Set up Khoi' }).click();
+  await page.getByRole('button', { name: 'Load the starting data' }).click();
   await expect(balance(page)).toHaveText('0');
   await expect(page.locator('.habit')).toHaveCount(8);
-  await page.locator('.ws-switch').click();
-  await page.getByRole('button', { name: 'Set up Practice' }).click();
+  await openWorkspace(page, 'Practice');
+  await page.getByRole('button', { name: 'Load the starting data' }).click();
   await expect(balance(page)).toHaveText('5,424');
   await expect(page.getByTestId('selected-date')).toContainText('November 18');
 });
 
 test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   await expect(page.locator('.ws-switch')).toContainText('PRACTICE');
 
   await page.getByRole('button', { name: 'Mark Reading Missed' }).click();
@@ -136,7 +145,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
 
 test('failed save can be retried once', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   let fail = true;
   await page.route('**/command', (r) => (fail ? ((fail = false), r.abort()) : r.continue()));
   await page.getByRole('button', { name: 'Mark Reading Done' }).click();
@@ -147,7 +156,7 @@ test('failed save can be retried once', async ({ page }) => {
 
 test('backup, restore and import preview', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   await nav(page, 'Review');
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'TickTick' })).toHaveCount(0);
@@ -180,7 +189,7 @@ test('viewer is read-only', async ({ page, browser }) => {
   const ctx = await browser.newContext();
   const v = await ctx.newPage();
   await signIn(v, 'dad@example.com');
-  await v.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(v, 'Practice');
   await expect(v.locator('.readonly-note')).toBeVisible();
   await expect(v.locator('.mark')).toHaveCount(0);
   await expect(v.getByRole('button', { name: 'Add something' })).toHaveCount(0);
@@ -193,8 +202,14 @@ test('viewer is read-only', async ({ page, browser }) => {
 
 test('Khoi signs in and can log a habit', async ({ page }) => {
   await signIn(page, 'khoi@example.com', 'I am Khoi');
-  await page.getByRole('button', { name: 'Open Practice' }).click();
-  await expect(page.locator('.mark.done').first()).toBeVisible();
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Today' }),
+  ).toBeVisible();
+  await expect(page.getByText('Choose a workspace')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open Khoi' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open Practice' })).toHaveCount(0);
+  await expect(page.locator('.habit').first()).toBeVisible();
 });
 
 for (const [w, h] of [
@@ -205,13 +220,31 @@ for (const [w, h] of [
   test(`layout fits ${w}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await signIn(page);
-    for (const ws of ['Practice', 'Khoi']) {
-      await page.getByRole('button', { name: `Open ${ws}` }).click();
+    for (const ws of ['Practice', 'Khoi'] as const) {
+      await openWorkspace(page, ws);
       for (const view of ['Today', 'Progress', 'Log', 'Plans', 'Rewards', 'Review']) {
         await nav(page, view);
         await expect(page.locator('main h1')).toBeVisible();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${ws} ${view}`).toBeLessThanOrEqual(0);
+        for (const zoom of ['1.25', '0.8']) {
+          await page.evaluate((z) => {
+            document.documentElement.style.zoom = z;
+          }, zoom);
+          const zoomed = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+          expect(zoomed, `${ws} ${view} zoom ${zoom}`).toBeLessThanOrEqual(1);
+        }
+        await page.evaluate(() => {
+          document.documentElement.style.zoom = '';
+        });
+        if (w <= 760) {
+          const card = page.locator('.habit-list, .reward, .panel, .log-day, .calendar').first();
+          if (await card.count()) {
+            const box = (await card.boundingBox())!;
+            expect(box.x, `${ws} ${view} left inset`).toBeLessThanOrEqual(12);
+            expect(w - (box.x + box.width), `${ws} ${view} right inset`).toBeLessThanOrEqual(12);
+          }
+        }
       }
       await nav(page, 'Progress');
       const yearTab = page.getByRole('tab', { name: 'Year' });
@@ -248,7 +281,7 @@ for (const [w, h] of [
       const last = page.locator('.habit').last();
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport();
-      const version = page.getByRole('button', { name: /^Version / });
+      const version = page.getByLabel(/^Version /);
       await expect(version).toHaveCount(1);
       await version.scrollIntoViewIfNeeded();
       const vb = (await version.boundingBox())!;
@@ -257,8 +290,10 @@ for (const [w, h] of [
         expect(vb.y + vb.height).toBeLessThanOrEqual(nb.y);
         const add = page.getByRole('button', { name: 'Add something' });
         const qb = (await add.boundingBox())!;
-        expect(qb.y + qb.height).toBeLessThanOrEqual(nb.y);
-        expect(vb.x + vb.width).toBeLessThanOrEqual(qb.x);
+        const top = (await page.locator('.topbar').boundingBox())!;
+        expect(qb.y).toBeGreaterThanOrEqual(top.y);
+        expect(qb.y + qb.height).toBeLessThanOrEqual(top.y + top.height + 1);
+        expect(vb.y + vb.height).toBeLessThanOrEqual(nb.y);
         const overlaps = async (target: {
           boundingBox: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
         }) => {
@@ -311,7 +346,7 @@ for (const [w, h] of [
 
 test('quick add, version history and focus', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   await nav(page, 'Rewards');
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.keyboard.press('Enter');
@@ -360,17 +395,13 @@ test('quick add, version history and focus', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(add).toBeFocused();
 
-  await page.getByRole('button', { name: /^Version / }).click();
-  await expect(d).toContainText('Version 1.00');
-  await expect(d).not.toContainText('Version 1.0.0');
-  await expect(d).not.toContainText('Version 1.1');
-  await expect(d).not.toContainText('Version 1.4');
-  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Version 1.0')).toBeVisible();
+  await expect(page.getByRole('button', { name: /see what’s new/ })).toHaveCount(0);
 });
 
 test('undo works above an open dialog', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   await nav(page, 'Progress');
   await page.getByRole('button', { name: 'Previous month' }).click();
   await page.getByRole('tab', { name: 'Grid' }).click();
@@ -389,7 +420,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
   await signIn(page);
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   const toggle = page.getByRole('button', { name: 'Dark mode' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Add something' }).click();
@@ -441,7 +472,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
 
 test('habit menu, log search and reward history', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'More for Reading' }).click();
   await d.getByRole('button', { name: 'Add note for Reading' }).click();
@@ -527,7 +558,7 @@ test('TickTick settings use the integration API', async ({ page }) => {
     await r.fulfill({ json: { result: { message: `${action} ok` }, status } });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   await nav(page, 'Review');
   await page.getByRole('tab', { name: 'Settings' }).click();
   const connect = page.getByRole('button', { name: 'Connect TickTick' });
@@ -557,7 +588,7 @@ test('TickTick settings use the integration API', async ({ page }) => {
 
 test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Add something' }).click();
   await d.getByRole('button', { name: 'Bonus task' }).click();
@@ -593,7 +624,7 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
 
 test('plans, timelines and core tasks are shared', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   await nav(page, 'Plans');
   await expect(page.getByRole('heading', { name: 'Plans' })).toBeVisible();
   await page.getByRole('button', { name: 'Add goal' }).click();
@@ -613,12 +644,13 @@ test('plans, timelines and core tasks are shared', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'I am Khoi' })).toBeVisible();
   await signIn(page, 'khoi@example.com', 'I am Khoi');
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   await nav(page, 'Plans');
   await expect(page.getByText('Finish the feeder', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add goal' })).toHaveCount(0);
-  await page.getByLabel('What is happening').fill('Cut the first piece.');
-  await page.getByRole('button', { name: 'Add to timeline' }).click();
+  await expect(page.getByRole('button', { name: 'Add project' })).toBeVisible();
+  await page.getByLabel('What happened').fill('Cut the first piece.');
+  await page.getByRole('button', { name: 'Save today’s check' }).click();
   await expect(page.getByText('Cut the first piece.', { exact: true })).toBeVisible();
   await nav(page, 'Today');
   await page.getByRole('button', { name: 'Back to today' }).click();
@@ -631,7 +663,7 @@ test('plans, timelines and core tasks are shared', async ({ page }) => {
 test('a check-in waits for another save and Missed is labelled on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   const missed = page.getByRole('button', { name: 'Mark Reading Missed' });
   await expect(missed).toBeVisible();
   await expect(missed).toHaveAttribute('aria-label', 'Mark Reading Missed');
@@ -662,7 +694,7 @@ test('a purchase with an unreadable approval date asks for repair', async ({ pag
     await r.fulfill({ json: s });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWorkspace(page, 'Practice');
   await nav(page, 'Review');
   await page
     .getByRole('button', { name: /^Mark delivered / })
@@ -720,7 +752,7 @@ test('TickTick problems show in Review and setting changes start today', async (
     await r.fulfill({ json: { result: { message: `${action} ok` }, status } });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Khoi' }).click();
+  await openWorkspace(page, 'Khoi');
   await expect(page.locator('.toast.error')).toContainText('TickTick access has expired');
   const badge = page
     .getByRole('navigation', { name: 'Main' })
