@@ -560,13 +560,14 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   await expect(page.locator('.purchase', { hasText: 'Water plants' })).toHaveCount(1);
 });
 
-test('a check-in waits for another save and Missed is labelled on phones', async ({ page }) => {
+test('a check-in waits for another save and Missed stays named on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
   await page.getByRole('button', { name: 'Open Family' }).click();
   const missed = page.getByRole('button', { name: 'Mark Reading Missed' });
-  await expect(missed.locator('.miss-word')).toBeVisible();
-  await expect(missed).toHaveText(/Missed/);
+  await expect(missed).toBeVisible();
+  await expect(missed.locator('.icon')).toBeVisible();
+  await expect(missed).not.toHaveText(/Missed/);
 
   await page.locator('.bonus-row summary').click();
   let release = () => {};

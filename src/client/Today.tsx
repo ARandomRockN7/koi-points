@@ -645,10 +645,7 @@ export function HabitRow({
                 aria-describedby={descId}
                 onClick={() => status !== 'Missed' && set('Missed')}
               >
-                <span aria-hidden>—</span>
-                <span className="miss-word" aria-hidden>
-                  Missed
-                </span>
+                <Icon name="check" size={22} />
               </button>
             </>
           )}
