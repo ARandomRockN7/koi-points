@@ -16,6 +16,7 @@ import { enterMeeting, exitMeeting, meetingAvailable, resolveReview, weekStart }
 import { fmt, isValidHabit, percent, signed, type CellState, type PeriodSummary } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { Icon } from './icons';
+import { dayActivityLabel } from './presentation';
 import { HabitRow } from './Today';
 import { PageAdd } from './Extras';
 import { CategoryFilter, Empty, Modal, Panel, TabPanel, Tabs, useApp, useNarrow, useSession } from './ui';
@@ -233,10 +234,21 @@ function Breakdown({ s }: { s: PeriodSummary }) {
   );
 }
 
-function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compare?: string }) {
+function Summary({
+  s,
+  label,
+  compare,
+  scope,
+}: {
+  s: PeriodSummary;
+  label: string;
+  compare?: string;
+  scope?: string;
+}) {
   return (
     <Panel title={label} className="period-panel">
       <div data-testid="period-stats" className="stack-sm">
+        {scope && <p className="small muted">{scope}</p>}
         <p className="period-lead">
           {s.days
             ? `${fmt(s.done)} of ${fmt(s.eligible)} habits done across ${fmt(s.days)} marked ${s.days === 1 ? 'day' : 'days'}.`
@@ -351,7 +363,7 @@ function useHabitsIn(days: string[]) {
   const cats = [...new Set(all.map((h) => h.category || 'General'))].sort();
   const active = cats.includes(cat) ? cat : '';
   const habits = all.filter((h) => !active || (h.category || 'General') === active);
-  return { habits, filter: <CategoryFilter cats={cats} value={active} onChange={setCat} /> };
+  return { habits, all, active, filter: <CategoryFilter cats={cats} value={active} onChange={setCat} /> };
 }
 
 function HabitName({ h, onOpen }: { h: Habit; onOpen: (id: string) => void }) {
@@ -428,14 +440,23 @@ function WeekView({ week }: { week: string }) {
   const { ledger, openDay } = useApp();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const s = ledger.period(days[0], days[6]);
-  const { habits, filter } = useHabitsIn(days);
+  const { habits, all, active, filter } = useHabitsIn(days);
   const [cell, setCell] = useState<CellRef | null>(null);
   const [habit, setHabit] = useState<string | null>(null);
   return (
     <>
-      <Summary s={s} label={`Week of ${formatDate(week)}`} />
+      <Summary
+        s={s}
+        label={`Week of ${formatDate(week)}`}
+        scope={active ? `All habits. Showing ${habits.length} of ${all.length} habits.` : 'All habits'}
+      />
       <Panel title="Habit by day">
         {filter}
+        {active && (
+          <p className="small muted">
+            Showing {habits.length} of {all.length} habits. Day totals stay on the full ledger.
+          </p>
+        )}
         <Legend />
         {habits.length === 0 ? (
           <Empty title="No habits in this week">Habits appear here from their start date.</Empty>
@@ -491,7 +512,7 @@ function MonthView({ month }: { month: string }) {
       clearProgressHabit();
     }
   }, [progressHabit]);
-  const { habits, filter } = useHabitsIn(days);
+  const { habits, all, active, filter } = useHabitsIn(days);
   const detailDay =
     selDay && monthOf(selDay) === month
       ? selDay
@@ -534,7 +555,12 @@ function MonthView({ month }: { month: string }) {
 
   return (
     <>
-      <Summary s={s} label={formatMonth(month)} compare={compare} />
+      <Summary
+        s={s}
+        label={formatMonth(month)}
+        compare={compare}
+        scope={active ? `All habits. Showing ${habits.length} of ${all.length} habits.` : 'All habits'}
+      />
       <Panel
         title="Habit by day"
         action={
@@ -553,6 +579,11 @@ function MonthView({ month }: { month: string }) {
         }
       >
         {filter}
+        {active && (
+          <p className="small muted">
+            Showing {habits.length} of {all.length} habits. Day totals stay on the full ledger.
+          </p>
+        )}
         {habits.length === 0 ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
         ) : (
@@ -573,41 +604,26 @@ function MonthView({ month }: { month: string }) {
                 {(d) => {
                   const x = ledger.day(d);
                   const kind =
-                    x.eligible === 0
+                    x.eligible === 0 && !x.taskPoints
                       ? 'none'
                       : d > ledger.today
                         ? 'future'
                         : x.perfect
                           ? 'perfect'
-                          : x.recorded
+                          : x.recorded || x.taskPoints
                             ? 'tracked'
                             : 'untracked';
-                  const text =
-                    kind === 'none'
-                      ? 'no habits'
-                      : kind === 'future'
-                        ? 'upcoming'
-                        : kind === 'untracked'
-                          ? 'not tracked'
-                          : `${x.done} of ${x.eligible} done${x.perfect ? ', perfect day' : ''}`;
+                  const text = dayActivityLabel(x, d > ledger.today);
                   return (
                     <button
                       className={`cal-day ${kind} ${d === detailDay ? 'sel' : ''}`}
-                      aria-label={`${parts(d).d}${
-                        kind === 'perfect' ? '★' : kind === 'tracked' ? x.done : kind === 'future' ? '·' : ''
-                      } ${formatDate(d)}: ${text}`}
+                      aria-label={`${formatDate(d)}: ${text}`}
                       aria-pressed={d === detailDay}
                       onClick={() => setSelDay(d)}
                     >
                       <small>{parts(d).d}</small>
                       <strong aria-hidden>
-                        {kind === 'perfect'
-                          ? '★'
-                          : kind === 'tracked'
-                            ? x.done
-                            : kind === 'future'
-                              ? '·'
-                              : ''}
+                        {kind === 'perfect' ? '★' : x.recorded ? x.done : kind === 'future' ? '·' : ''}
                       </strong>
                     </button>
                   );
@@ -695,13 +711,8 @@ function MonthView({ month }: { month: string }) {
                               {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
                             </span>
                             <span className="small">
-                              {x.eligible === 0
-                                ? 'No habits'
-                                : d > ledger.today
-                                  ? 'Upcoming'
-                                  : x.recorded
-                                    ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
-                                    : 'Not tracked'}
+                              {dayActivityLabel(x, d > ledger.today)}
+                              {x.recorded || x.taskPoints ? ` · +${fmt(x.earned)}` : ''}
                             </span>
                           </summary>
                           {dayList(d)}
@@ -728,9 +739,12 @@ function MonthView({ month }: { month: string }) {
             ? `${dd.done} done, ${dd.missed} missed, ${dd.eligible - dd.done - dd.missed} not marked. Earned ${fmt(dd.earned)} points${dd.perfect ? ' including the perfect-day bonus' : ''}.`
             : detailDay > ledger.today
               ? `${dd.eligible} habits planned.`
-              : dd.eligible
-                ? 'Nothing was marked on this day.'
-                : 'No habits were scheduled.'}
+              : dd.taskPoints
+                ? `No habit marks · +${fmt(dd.taskPoints)} task points.`
+                : dd.eligible
+                  ? 'Nothing was marked on this day.'
+                  : 'No habits were scheduled.'}
+          {active ? ' Day totals include all habits.' : ''}
         </p>
         {mode === 'calendar' && habits.length > 0 && dayList(detailDay)}
       </Panel>

@@ -129,22 +129,36 @@ function FeaturedGoal() {
         </div>
       </div>
       <p className="small">{g.guidance}</p>
-      {ledger.wallet.usable && r.availability === 'Available' && (
+      {ledger.wallet.usable && (g.kind === 'approved' || r.availability === 'Available') && (
         <>
-          <Bar value={f.ratio} label={`${r.name} goal funding`} />
+          {g.kind !== 'approved' && <Bar value={f.ratio} label={`${r.name} goal funding`} />}
           <dl className="kv">
             <div>
-              <dt>Cost</dt>
-              <dd>{fmt(r.cost)}</dd>
+              <dt>{g.kind === 'approved' ? 'Spent' : 'Cost'}</dt>
+              <dd>{fmt(g.kind === 'approved' ? (g.orders[0].quotedPoints ?? r.cost) : r.cost)}</dd>
             </div>
             <div>
               <dt>Available</dt>
               <dd>{fmt(ledger.wallet.available)}</dd>
             </div>
-            <div>
-              <dt>After approval</dt>
-              <dd>{fmt(ledger.wallet.available - r.cost)}</dd>
-            </div>
+            {g.kind !== 'approved' && g.kind !== 'pending' && (
+              <div>
+                <dt>After approval</dt>
+                <dd>{fmt(ledger.wallet.available - r.cost)}</dd>
+              </div>
+            )}
+            {g.kind === 'pending' && (
+              <div>
+                <dt>Quoted</dt>
+                <dd>{fmt(g.orders[0].quotedPoints ?? r.cost)}</dd>
+              </div>
+            )}
+            {g.kind === 'approved' && (
+              <div>
+                <dt>Delivery</dt>
+                <dd>Awaiting delivery</dd>
+              </div>
+            )}
           </dl>
         </>
       )}

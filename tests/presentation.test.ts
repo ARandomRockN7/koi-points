@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayHint, openOrders, reviewQueue } from '../src/client/presentation';
+import { dayActivityLabel, dayHint, openOrders, reviewQueue } from '../src/client/presentation';
 
 const orders = [
   { key: 'X02', status: 'Requested', rewardId: 'A', requestDate: '2026-12-02' },
@@ -60,5 +60,27 @@ describe('dayHint', () => {
     const perfect = { ...day, done: 5, perfect: true, perfectBonus: 12 };
     expect(dayHint(perfect, false)).toBe('Perfect day! +12 bonus included.');
     expect(dayHint({ ...perfect, perfectBonus: 0 }, false)).toBe('Perfect day! All habits done.');
+  });
+});
+
+describe('dayActivityLabel', () => {
+  const day = {
+    eligible: 5,
+    done: 3,
+    recorded: true,
+    perfect: false,
+    taskPoints: 0,
+    earned: 30,
+  };
+  it('names a task-only day without calling it untracked', () => {
+    expect(
+      dayActivityLabel({ ...day, eligible: 0, done: 0, recorded: false, taskPoints: 8, earned: 8 }, false),
+    ).toBe('No habit marks · +8 task points');
+    expect(dayActivityLabel({ ...day, done: 0, recorded: false, taskPoints: 8, earned: 8 }, false)).toBe(
+      'No habit marks · +8 task points',
+    );
+  });
+  it('keeps an unmarked habit day as not tracked', () => {
+    expect(dayActivityLabel({ ...day, done: 0, recorded: false, earned: 0 }, false)).toBe('Not tracked');
   });
 });

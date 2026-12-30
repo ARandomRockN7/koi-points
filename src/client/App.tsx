@@ -426,13 +426,12 @@ function Workspace({
         const requestId = inDoubt.current.get(JSON.stringify(body)) ?? newId();
         return send({ ...body, requestId }, opts?.quiet);
       };
-      if (type !== 'checkin.set') return go();
-      // Check-ins tapped in quick succession are saved one after another.
+      // Saves wait their turn instead of being declined while another command is busy.
       const next = queue.current.then(async () => {
         while (busyRef.current) await inflight.current;
         return go();
       });
-      queue.current = next;
+      queue.current = next.catch(() => null);
       return next;
     },
     [send],
@@ -642,6 +641,10 @@ function Workspace({
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
+              if (n.view === 'family' && isReviewer && pending > 0) {
+                setQueueIntent(true);
+                sessionStorage.setItem(`khoi:${profile}:family-tab`, JSON.stringify('queue'));
+              }
               go(n.view);
             }}
           >

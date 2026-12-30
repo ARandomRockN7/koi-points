@@ -38,7 +38,9 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
     setSection('queue');
     const t = window.setTimeout(() => {
       const repair = document.querySelector<HTMLElement>('.repair-row .btn');
-      (repair ?? document.querySelector<HTMLElement>('.needs-you h2, .needs-you'))?.focus();
+      const heading = document.querySelector<HTMLElement>('.needs-you h2, .needs-you');
+      if (heading) heading.tabIndex = -1;
+      (repair ?? heading)?.focus();
       clearQueueIntent();
     }, 0);
     return () => window.clearTimeout(t);
@@ -126,6 +128,7 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
 
 function NeedsYou({ onSettings }: { onSettings: () => void }) {
   const { state, ledger, tickTickStatus, setState, notify } = useApp();
+  const deliveries = state.data.purchases.filter((p) => p.status === 'Approved').length;
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
@@ -158,7 +161,20 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
   return (
     <Panel title={`Needs you${count ? ` (${count})` : ''}`} className="needs-you">
       {count === 0 ? (
-        <Empty title="All caught up">New reward requests and finished bonus tasks will show up here.</Empty>
+        <Empty
+          title="No decisions pending"
+          action={
+            deliveries > 0 ? (
+              <a className="link" href="#approved-rewards">
+                {deliveries} to deliver
+              </a>
+            ) : undefined
+          }
+        >
+          {deliveries
+            ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
+            : 'New reward requests and finished bonus tasks will show up here.'}
+        </Empty>
       ) : (
         <ul className="plain divided">
           {flagged.map((p) => {
@@ -321,7 +337,7 @@ function Queue() {
     </button>
   );
   return (
-    <Panel title={isReviewer ? 'Approved rewards' : 'My requests'}>
+    <Panel title={isReviewer ? 'Approved rewards' : 'My requests'} id="approved-rewards">
       {groups.map((g) => (
         <div key={g.title} className="queue-group">
           <h3>

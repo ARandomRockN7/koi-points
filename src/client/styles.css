@@ -1641,8 +1641,10 @@ table.data {
 .auth-head p {
   color: #c8d4e8;
 }
-.auth-card .form > .btn {
+.auth-card .form > .btn,
+.auth-card input:not([type='checkbox']):not([type='radio']) {
   align-self: stretch;
+  min-height: 44px;
 }
 .chooser {
   width: min(720px, 100%);
@@ -2266,7 +2268,7 @@ option {
 }
 .week-strip {
   display: grid;
-  grid-template-columns: 32px repeat(7, minmax(0, 1fr)) 32px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
   align-items: stretch;
   padding: 4px;
@@ -2289,6 +2291,8 @@ option {
   align-items: center;
   justify-content: center;
   color: var(--muted);
+  width: 44px;
+  height: 44px;
 }
 .strip-arrow:hover,
 .strip-day:hover {
@@ -2350,7 +2354,7 @@ option {
   background: var(--teal);
 }
 .strip-day[aria-pressed='true'] .strip-dot.on::after {
-  background: var(--tab-on-ink);
+  background: var(--teal);
 }
 .strip-dot.perfect {
   color: var(--gold-ink);
@@ -3175,7 +3179,7 @@ option {
     flex-basis: 100%;
   }
   .week-strip {
-    grid-template-columns: 28px repeat(7, minmax(0, 1fr)) 28px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0;
     padding: 2px;
   }
@@ -3283,6 +3287,9 @@ option {
 @media (max-width: 370px) {
   .habit .cat-icon {
     display: none;
+  }
+  .habit {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 480px) {

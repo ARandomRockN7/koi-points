@@ -221,6 +221,16 @@ function DateHead() {
           />
         </div>
         <div className="date-actions">
+          <button
+            className="strip-arrow"
+            aria-label="Previous day"
+            onClick={() => setDate(addDays(date, -1))}
+          >
+            <Icon name="left" size={18} />
+          </button>
+          <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
+            <Icon name="right" size={18} />
+          </button>
           {date !== today && (
             <button className="btn small" onClick={() => setDate(today)}>
               Back to today
@@ -230,9 +240,6 @@ function DateHead() {
         </div>
       </div>
       <div className="week-strip" role="group" aria-label="This week">
-        <button className="strip-arrow" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
-          <Icon name="left" size={18} />
-        </button>
         {weekOf(date).map((d) => {
           const x = ledger.day(d);
           return (
@@ -251,9 +258,6 @@ function DateHead() {
             </button>
           );
         })}
-        <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
-          <Icon name="right" size={18} />
-        </button>
       </div>
     </div>
   );
@@ -289,23 +293,25 @@ export function Today() {
   }, [date]);
 
   useEffect(() => {
-    if (focusHabit) {
-      const hidden = hideDone && ledger.mark(date, focusHabit)?.status === 'Done';
-      if (hidden) setHideDone(false);
-      const el = document.getElementById(`habit-${focusHabit}`);
-      el?.scrollIntoView({ block: 'center' });
-      el?.querySelector<HTMLElement>('.mark.done:not(:disabled), .habit-name')?.focus({
-        preventScroll: true,
-      });
-      first.current = false;
-      return;
-    }
+    if (!focusHabit) return;
+    const hidden = hideDone && ledger.mark(date, focusHabit)?.status === 'Done';
+    if (hidden) setHideDone(false);
+    const el = document.getElementById(`habit-${focusHabit}`);
+    el?.scrollIntoView({ block: 'center' });
+    el?.querySelector<HTMLElement>('.mark.done:not(:disabled), .habit-name')?.focus({
+      preventScroll: true,
+    });
+    first.current = false;
+  }, [date, focusHabit]);
+
+  useEffect(() => {
+    if (focusHabit) return;
     if (first.current) {
       first.current = false;
       return;
     }
-    if (window.scrollY > 0) window.scrollTo({ top: 0 });
-  }, [date, focusHabit, hideDone, ledger]);
+    window.scrollTo({ top: 0 });
+  }, [date]);
 
   const tasks = state.data.bonusTasks.filter(
     (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
@@ -328,7 +334,11 @@ export function Today() {
             <div className="kp-inner">
               <div className="day-line">
                 <strong>
-                  {day.done} of {day.eligible} done
+                  {day.eligible
+                    ? `${day.done} of ${day.eligible} done`
+                    : day.taskPoints
+                      ? `+${fmt(day.taskPoints)} task points`
+                      : 'No habits scheduled'}
                 </strong>
                 <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
                   <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
@@ -338,9 +348,11 @@ export function Today() {
               <p>
                 {future
                   ? dayHint(day, true)
-                  : day.earned
-                    ? dayHint(day, false)
-                    : 'Nothing scheduled for this day.'}
+                  : !day.eligible && day.taskPoints
+                    ? `No habit marks · +${fmt(day.taskPoints)} task points`
+                    : day.earned
+                      ? dayHint(day, false)
+                      : 'Nothing scheduled for this day.'}
               </p>
             </div>
             {day.eligible > 0 && !future ? <DayTrack done={day.done} eligible={day.eligible} /> : null}
@@ -353,14 +365,22 @@ export function Today() {
             <div className="kp-inner">
               <div className="day-line">
                 <strong>
-                  {day.done} of {day.eligible} done
+                  {day.eligible
+                    ? `${day.done} of ${day.eligible} done`
+                    : day.taskPoints
+                      ? `+${fmt(day.taskPoints)} task points`
+                      : 'No habits scheduled'}
                 </strong>
                 <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
                   <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
                   <span className="sr-only"> · Show day breakdown</span>
                 </button>
               </div>
-              <p>{dayHint(day, false)}</p>
+              <p>
+                {!day.recorded && day.taskPoints
+                  ? `No habit marks · +${fmt(day.taskPoints)} task points`
+                  : dayHint(day, false)}
+              </p>
             </div>
             <DayTrack done={day.done} eligible={day.eligible} />
           </div>

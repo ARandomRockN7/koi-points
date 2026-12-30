@@ -151,6 +151,25 @@ export function goalView(opts: {
   };
 }
 
+export function dayActivityLabel(
+  day: {
+    eligible: number;
+    done: number;
+    recorded: boolean;
+    perfect: boolean;
+    taskPoints: number;
+    earned: number;
+  },
+  future: boolean,
+) {
+  if (!day.eligible && day.taskPoints) return `No habit marks · +${fmt(day.taskPoints)} task points`;
+  if (!day.eligible) return future ? 'No habits planned' : 'No habits';
+  if (future) return 'Upcoming';
+  if (day.recorded) return `${day.done} of ${day.eligible} done${day.perfect ? ', perfect day' : ''}`;
+  if (day.taskPoints) return `No habit marks · +${fmt(day.taskPoints)} task points`;
+  return 'Not tracked';
+}
+
 export function rewardActionLabel(availability: Availability, orders: Purchase[], needed: number) {
   if (availability !== 'Available') return availability;
   if (orders.length === 1)
