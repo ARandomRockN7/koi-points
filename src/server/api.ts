@@ -182,7 +182,13 @@ export function createApi(opts: ApiOptions) {
       if (route === 'auth/session' && method === 'GET') {
         const needsSetup = (await backend.admin<number>('member.count')) === 0;
         return respond(200, {
-          user: me && { id: me.user_id, email: me.email, name: me.display_name, role: me.role },
+          user: me && {
+            id: me.user_id,
+            email: me.email,
+            name: me.display_name,
+            role: me.role,
+            photo: me.avatar ?? null,
+          },
           needsSetup,
           setupEnabled: needsSetup && !!opts.setupCode,
           storage: backend.kind,
@@ -205,7 +211,13 @@ export function createApi(opts: ApiOptions) {
         await backend.admin('attempt.clear', { key });
         setCookies.push(...sessionCookies(s!));
         return respond(200, {
-          user: { id: m!.user_id, email: m!.email, name: m!.display_name, role: m!.role },
+          user: {
+            id: m!.user_id,
+            email: m!.email,
+            name: m!.display_name,
+            role: m!.role,
+            photo: m!.avatar ?? null,
+          },
         });
       }
       if (route === 'auth/logout' && method === 'POST') {
@@ -274,6 +286,24 @@ export function createApi(opts: ApiOptions) {
       const confirmed = (b: any) => {
         if (b.confirmed !== true) err('Please confirm this action.', 'confirm_required', 409);
       };
+
+      if (route === 'auth/avatar' && method === 'POST') {
+        const b = await readJson(req);
+        const photo = b.photo == null || b.photo === '' ? null : String(b.photo);
+        if (photo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))
+          err('Use a JPEG, PNG, or WebP photo.');
+        if (photo && photo.length > 300000) err('That photo is too large. Choose a smaller image.');
+        await backend.admin('member.avatar', { user_id: user.user_id, avatar: photo });
+        return respond(200, {
+          user: {
+            id: user.user_id,
+            email: user.email,
+            name: user.display_name,
+            role: user.role,
+            photo,
+          },
+        });
+      }
 
       if (route === 'auth/password' && method === 'POST') {
         const b = await readJson(req);

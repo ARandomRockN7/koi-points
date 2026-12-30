@@ -231,13 +231,17 @@ export function Habits() {
                       </div>
                     </div>
                     {isReviewer && (
-                      <button
-                        className="btn small"
-                        onClick={() => setEditing(h.id)}
-                        aria-label={`Edit ${h.name}`}
-                      >
-                        Edit
-                      </button>
+                      <span className="row">
+                        <button
+                          className="btn small"
+                          onClick={() => setEditing(h.id)}
+                          aria-label={`Edit ${h.name}`}
+                        >
+                          Edit
+                        </button>
+                        {g !== 'archived' && g !== 'draft' && <ArchiveHabitButton habit={h} />}
+                        <DeleteHabitButton habit={h} />
+                      </span>
                     )}
                   </li>
                 ))}
@@ -262,7 +266,7 @@ export function Habits() {
   );
 }
 
-function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
+export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
   const { run, today, ledger } = useApp();
   const [tab, setTab] = useState<'details' | 'rate' | 'end'>('details');
   const d = useForm({
@@ -363,18 +367,83 @@ function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
         (archived ? (
           <p className="muted">Ended on {formatDate(habit.endDate!)}. Add a new habit to start again.</p>
         ) : (
-          <CommandForm
-            submit="End habit"
-            danger
-            onDone={onDone}
-            confirm="End this habit after the chosen day."
-            onSubmit={() => run('habit.end', { id: habit.id, endDate: e.v.endDate, confirmed: true })}
-          >
-            <Field label="Last active day" hint="This day still counts. History is kept.">
-              <input type="date" min={earliest} required {...e.bind('endDate')} />
-            </Field>
-          </CommandForm>
+          <>
+            <ArchiveHabitButton habit={habit} onDone={onDone} />
+            <CommandForm
+              submit="End habit"
+              danger
+              onDone={onDone}
+              confirm="End this habit after the chosen day."
+              onSubmit={() => run('habit.end', { id: habit.id, endDate: e.v.endDate, confirmed: true })}
+            >
+              <Field label="Last active day" hint="This day still counts. History is kept.">
+                <input type="date" min={earliest} required {...e.bind('endDate')} />
+              </Field>
+            </CommandForm>
+            <DeleteHabitButton habit={habit} onDone={onDone} />
+          </>
         ))}
     </div>
+  );
+}
+
+export function ArchiveHabitButton({ habit, onDone }: { habit: Habit; onDone?: () => void }) {
+  const { run } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="btn small" onClick={() => setOpen(true)} aria-label={`Archive ${habit.name}`}>
+        Archive
+      </button>
+      {open && (
+        <Modal title={`Archive ${habit.name}`} onClose={() => setOpen(false)}>
+          <CommandForm
+            submit="Archive habit"
+            confirm="Archive this habit and keep its history."
+            onDone={() => {
+              setOpen(false);
+              onDone?.();
+            }}
+            onSubmit={() => run('habit.archive', { id: habit.id, confirmed: true })}
+          >
+            <p>
+              Archive hides {habit.name} from the active Today list when that does not change today’s marks.
+              Past check-ins, points, logs, and progress stay as they are.
+            </p>
+          </CommandForm>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+export function DeleteHabitButton({ habit, onDone }: { habit: Habit; onDone?: () => void }) {
+  const { run } = useApp();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="btn small danger" onClick={() => setOpen(true)} aria-label={`Delete ${habit.name}`}>
+        Delete
+      </button>
+      {open && (
+        <Modal title={`Delete ${habit.name}`} onClose={() => setOpen(false)}>
+          <CommandForm
+            submit="Delete habit"
+            danger
+            confirm="Delete this habit and recalculate points from the remaining habits."
+            onDone={() => {
+              setOpen(false);
+              onDone?.();
+            }}
+            onSubmit={() => run('habit.delete', { id: habit.id, confirmed: true })}
+          >
+            <p>
+              Delete removes {habit.name} and its check-ins. Available points, the daily log, and progress are
+              recalculated from the habits that remain. This cannot be undone.
+            </p>
+          </CommandForm>
+        </Modal>
+      )}
+    </>
   );
 }

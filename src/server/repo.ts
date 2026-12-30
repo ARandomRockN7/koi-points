@@ -118,6 +118,22 @@ export class Repo {
     }));
   }
 
+  deleteHabitRecords(id: string) {
+    this.db.run('DELETE FROM checkins WHERE workspace=? AND habit_id=?', this.ws, id);
+    this.db.run('DELETE FROM habit_rates WHERE workspace=? AND habit_id=?', this.ws, id);
+    this.db.run('DELETE FROM legacy_schedule WHERE workspace=? AND habit_id=?', this.ws, id);
+    this.db.run('DELETE FROM habits WHERE workspace=? AND id=?', this.ws, id);
+    try {
+      this.db.run(
+        'UPDATE integration_settings SET habit_id=NULL, enabled=0 WHERE workspace=? AND habit_id=?',
+        this.ws,
+        id,
+      );
+    } catch {
+      // Integration tables are optional on older local copies.
+    }
+  }
+
   putHabit(h: Habit) {
     this.db.insert(
       'habits',

@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { dayKey, isIsoDate, isValidTimeZone, localToday, type Clock, type IsoDate } from '../domain/dates';
+import {
+  addDays,
+  dayKey,
+  isIsoDate,
+  isValidTimeZone,
+  localToday,
+  type Clock,
+  type IsoDate,
+} from '../domain/dates';
 import {
   describeChange,
   fmt,
@@ -61,6 +69,8 @@ const REVIEW_COMMANDS = new Set([
   'habit.update',
   'habit.rate',
   'habit.end',
+  'habit.archive',
+  'habit.delete',
   'perfect.rate',
   'reward.save',
   'reward.availability',
@@ -79,6 +89,8 @@ const REVIEW_COMMANDS = new Set([
 const CONFIRM_COMMANDS = new Set([
   'habit.rate',
   'habit.end',
+  'habit.archive',
+  'habit.delete',
   'perfect.rate',
   'task.approve',
   'task.reverse',
@@ -484,6 +496,40 @@ export class Workspace {
           detail: { from: h.endDate, to: endDate },
         });
         return { message, id: h.id };
+      }
+
+      case 'habit.archive': {
+        const h = this.habit(cmd.id);
+        if (!isValidHabit(h)) fail('Finish this draft before archiving it.');
+        if (h.endDate && h.endDate < today)
+          fail('This habit is already archived. Its history is kept.', 'retroactive');
+        const markedToday = !!this.repo.checkin(today, h.id)?.status;
+        let endDate = today;
+        if (!markedToday && h.startDate! < today) endDate = addDays(today, -1);
+        if (endDate < h.startDate!) endDate = h.startDate!;
+        this.repo.putHabit({ ...h, endDate });
+        const message =
+          endDate < today
+            ? `${h.name} is archived. It leaves Today, and its history is kept.`
+            : `${h.name} stays on Today through ${endDate}, then leaves the active list. Its history is kept.`;
+        this.log(cmd, actor, 'habit', h.id, message, {
+          date: endDate,
+          detail: { from: h.endDate, to: endDate },
+        });
+        return { message, id: h.id };
+      }
+
+      case 'habit.delete': {
+        const h = this.habit(cmd.id);
+        const before = this.ledger().wallet.available;
+        this.repo.deleteHabitRecords(h.id);
+        const after = this.ledger().wallet.available;
+        const delta = after - before;
+        const message =
+          `Deleted ${h.name}. Its check-ins were removed, and points, logs, and progress were recalculated from the remaining habits.` +
+          (delta ? ` Available points changed by ${signed(delta)}.` : '');
+        this.log(cmd, actor, 'habit', h.id, message, { detail: { habit: h }, delta });
+        return { message, id: h.id, delta };
       }
 
       case 'perfect.rate': {

@@ -9,6 +9,7 @@ interface Member {
   display_name: string;
   role: Role;
   disabled: boolean;
+  avatar?: string | null;
 }
 interface Invite {
   id: string;
@@ -51,7 +52,7 @@ export function Accounts() {
           {data.members.map((m) => (
             <li key={m.user_id} className="lib-row">
               <span className="person">
-                <Avatar name={m.display_name} />
+                <Avatar name={m.display_name} photo={m.avatar} />
                 <span>
                   <strong>{m.display_name}</strong> <span className="chip">{ROLE_LABEL[m.role]}</span>{' '}
                   {m.disabled && <span className="chip alt">Disabled</span>}
@@ -232,6 +233,71 @@ function MemberForm({ m, onDone }: { m: Member; onDone: () => void }) {
   );
 }
 
+export function PhotoEditor() {
+  const { user, setUser, notify } = useApp();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (photo: string | null) => {
+    setBusy(true);
+    setError('');
+    try {
+      const out = await api<{ user: typeof user }>('auth/avatar', { photo });
+      setUser(out.user);
+      notify(photo ? 'Profile photo saved.' : 'Profile photo removed.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="photo-editor">
+      <label className="btn small">
+        {user.photo ? 'Change photo' : 'Add photo'}
+        <input
+          className="sr-only"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+              await save(await squarePhoto(file));
+            } catch (err) {
+              setError((err as Error).message);
+            }
+          }}
+        />
+      </label>
+      {user.photo && (
+        <button className="btn small" disabled={busy} onClick={() => save(null)}>
+          Use letter
+        </button>
+      )}
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+async function squarePhoto(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const side = Math.min(bitmap.width, bitmap.height);
+  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  bitmap.close();
+  return canvas.toDataURL('image/jpeg', 0.86);
+}
+
 export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
   const { user, notify } = useApp();
   const f = useForm({ current: '', password: '' });
@@ -239,13 +305,14 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
   return (
     <Panel title="Your account">
       <div className="person">
-        <Avatar name={user.name} />
+        <Avatar name={user.name} photo={user.photo} />
         <span>
           <strong>{user.name}</strong> <span className="chip">{ROLE_LABEL[user.role]}</span>
           <br />
           <span className="small muted">{user.email}</span>
         </span>
       </div>
+      <PhotoEditor />
       <p className="small muted">{ROLE_HELP[user.role]}</p>
       <ThemeChoice />
       <details>

@@ -19,6 +19,7 @@ import { reviewQueue } from './presentation';
 import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
+import { Accounts, PhotoEditor } from './Accounts';
 import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
@@ -90,7 +91,9 @@ interface WsInfo {
   handoff: boolean;
 }
 
-function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => void }) {
+  const [user, setUser] = useState(signedIn);
+  useEffect(() => setUser(signedIn), [signedIn]);
   const [list, setList] = useState<WsInfo[] | null>(null);
   const [integrations, setIntegrations] = useState<string[]>([]);
   const [profile, setProfile] = useState<Profile | null>(() => {
@@ -134,6 +137,7 @@ function Signed({ user, onSignOut }: { user: User; onSignOut: () => void }) {
       <Workspace
         key={profile}
         user={user}
+        setUser={setUser}
         profile={profile}
         ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
         onSwitch={() => choose(null)}
@@ -237,12 +241,14 @@ function readView(): View {
 
 function Workspace({
   user,
+  setUser,
   profile,
   ticktick,
   onSwitch,
   onSignOut,
 }: {
   user: User;
+  setUser: (user: User) => void;
   profile: Profile;
   ticktick: boolean;
   onSwitch: () => void;
@@ -510,6 +516,7 @@ function Workspace({
   const isReviewer = user.role === 'reviewer';
   const ctx: Ctx = {
     user,
+    setUser,
     profile,
     state,
     ledger,
@@ -620,7 +627,7 @@ function Workspace({
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
             >
-              {user.name.trim()[0]?.toUpperCase()}
+              {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
             </button>
           </span>
         </div>
@@ -732,13 +739,14 @@ function Workspace({
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
           <div className="person">
-            <Avatar name={user.name} />
+            <Avatar name={user.name} photo={user.photo} />
             <span>
               <strong>{user.name}</strong>
               <br />
               <small className="muted">{ROLE_LABEL[user.role]}</small>
             </span>
           </div>
+          <PhotoEditor />
           <ThemeChoice />
           <div className="menu-list">
             {initialized && (

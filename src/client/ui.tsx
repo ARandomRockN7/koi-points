@@ -22,6 +22,7 @@ export type View = 'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits
 
 export interface Ctx {
   user: User;
+  setUser: (user: User) => void;
   profile: Profile;
   state: AppState;
   ledger: Ledger;
@@ -552,10 +553,10 @@ export function MoreOptions({ children, open }: { children: ReactNode; open?: bo
   );
 }
 
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, photo }: { name: string; photo?: string | null }) {
   return (
     <span className="avatar" aria-hidden>
-      {(name.trim()[0] ?? '?').toUpperCase()}
+      {photo ? <img src={photo} alt="" /> : (name.trim()[0] ?? '?').toUpperCase()}
     </span>
   );
 }

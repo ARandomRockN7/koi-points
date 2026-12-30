@@ -226,8 +226,9 @@ for (const [w, h] of [
       const last = page.locator('.habit').last();
       await last.scrollIntoViewIfNeeded();
       await expect(last).toBeInViewport();
-      const version = page.getByRole('button', { name: /^Version / });
-      await expect(version).toHaveCount(1);
+      const version = page.getByLabel(/^Version /).first();
+      await expect(page.getByLabel(/^Version /)).not.toHaveCount(0);
+      await expect(version).toHaveText('v1.0.0');
       await version.scrollIntoViewIfNeeded();
       const vb = (await version.boundingBox())!;
       if (w <= 760) {
@@ -332,10 +333,8 @@ test('quick add, version history and focus', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(add).toBeFocused();
 
-  await page.getByRole('button', { name: /^Version / }).click();
-  await expect(d).toContainText('Version 1.4.0');
-  await expect(d).toContainText('Version 1.0.0');
-  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Version 1.0.0').first()).toHaveText('v1.0.0');
+  await expect(page.getByRole('button', { name: /see what’s new/ })).toHaveCount(0);
 });
 
 test('undo works above an open dialog', async ({ page }) => {

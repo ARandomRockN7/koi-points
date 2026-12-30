@@ -1,12 +1,13 @@
 import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { formatDate } from '../domain/dates';
+import { formatDate, localToday, systemClock } from '../domain/dates';
 import { fmt } from '../domain/scoring';
-import { CHANGELOG, type Release } from './changelog';
+import { CHANGELOG, LAUNCH_DATE, type Release } from './changelog';
 import { CategoryIcon, Icon, type IconName } from './icons';
 import { Empty, Modal, useApp } from './ui';
 
 export const APP_VERSION = __APP_VERSION__;
+export const launched = () => localToday(systemClock) >= LAUNCH_DATE;
 
 export type QuickKind = 'habit' | 'task' | 'reward' | 'request' | 'update' | 'goal';
 
@@ -198,6 +199,12 @@ function Changes({ r }: { r: Release }) {
 export function VersionBadge() {
   const [open, setOpen] = useState(false);
   const fresh = useSyncExternalStore(subscribeSeen, () => seen !== APP_VERSION);
+  if (!launched())
+    return (
+      <span className="version" aria-label={`Version ${APP_VERSION}`}>
+        v{APP_VERSION}
+      </span>
+    );
   const [latest, ...older] = CHANGELOG;
   return (
     <>

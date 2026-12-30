@@ -1,6 +1,6 @@
 # Khoi’s points
 
-A family habit and rewards app. Version 1.4.0.
+A family habit and rewards app. Until the January 1, 2027 launch the app shows version 1.0.0 and has no update log.
 
 On a laptop it can run with an embedded Postgres database. A Vercel deployment uses a hosted Supabase project for Postgres and sign-in. It does not use the local database.
 
@@ -52,7 +52,7 @@ The server checks every action, and Postgres row-level security enforces the sam
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
 - The **+ Add** button opens quick actions. Reviewers can add a habit, bonus task or reward. Khoi can request a reward, update a bonus task or choose a goal.
 - The moon button switches between light and dark mode. The account button beside it has **Appearance**, where **System** follows the device.
-- The version number in the lower-left corner opens the list of changes in each release.
+- Until launch, the version number in the lower-left corner shows 1.0.0 and does not open an update log. After launch, it opens a simple list of releases.
 - Download a backup from **Family → Settings → Data and backups**. Restore it in the same place; a preview appears before anything changes.
 - CSV exports put an apostrophe before text that a spreadsheet could run as a formula, such as a note starting with `=`. Text that already starts with apostrophes before such a character gets one more, so removing a single leading apostrophe from those cells restores the original text. Numbers are exported unchanged.
 
@@ -165,7 +165,7 @@ npm run test:e2e
 - `src/domain`: scoring, dates and review logic shared by the browser and server.
 - `src/server`: the API, commands, imports and storage.
 - `src/server/integrations`: connections to outside services. Each feature is a `SyncModule` in `module.ts`, and `ticktick/` holds the TickTick API client. Two-way habit sync or proof of completion can be added as new modules. A new kind of link that Khoi’s account writes also needs a migration granting that access.
-- `src/client`: the React interface. Add a release note to `changelog.ts` when you change the version in `package.json`.
+- `src/client`: the React interface. After launch, add one `changelog.ts` entry per day of changes. A minor update that covers that day's changes uses the next patch version, such as 1.0.1, with the real date.
 - `supabase/migrations`: tables, row-level security and the server gateway functions.
 
 Each request loads a workspace from Postgres, applies changes in an in-memory working copy and commits them in one transaction. If two changes overlap, the later one is reapplied to the newer data. Points are always calculated from the stored records. After editing `src/server/working-schema.sql`, run `npm run schema`.

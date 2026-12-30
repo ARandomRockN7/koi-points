@@ -6,6 +6,7 @@ export interface User {
   email: string;
   name: string;
   role: Role;
+  photo?: string | null;
 }
 export const ROLE_LABEL: Record<Role, string> = {
   reviewer: 'Family reviewer',

@@ -5,6 +5,7 @@ import { fmt, funding } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
+import { ArchiveHabitButton, DeleteHabitButton, HabitEditor } from './Habits';
 import { dayHint, goalView } from './presentation';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
@@ -525,7 +526,8 @@ export function HabitRow({
   focused?: boolean;
   inDialog?: boolean;
 }) {
-  const { ledger, run, busy, canMark, state, openHabitProgress } = useApp();
+  const { ledger, run, busy, canMark, isReviewer, state, openHabitProgress } = useApp();
+  const [manage, setManage] = useState<'edit' | null>(null);
   const mark = ledger.mark(date, habit.id);
   const entry = ledger.entry(date, habit.id);
   const status = mark?.status ?? null;
@@ -704,7 +706,26 @@ export function HabitRow({
             >
               See progress for this habit
             </button>
+            {isReviewer && (
+              <>
+                <button
+                  onClick={() => {
+                    setMenu(false);
+                    setManage('edit');
+                  }}
+                >
+                  Edit habit
+                </button>
+                <ArchiveHabitButton habit={habit} />
+                <DeleteHabitButton habit={habit} />
+              </>
+            )}
           </div>
+        </Modal>
+      )}
+      {manage === 'edit' && (
+        <Modal title={`Edit ${habit.name}`} onClose={() => setManage(null)}>
+          <HabitEditor habit={habit} onDone={() => setManage(null)} />
         </Modal>
       )}
       {editing && (

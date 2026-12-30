@@ -10,6 +10,7 @@ export interface Member {
   role: Role;
   disabled: boolean;
   created_at: string;
+  avatar?: string | null;
 }
 
 export interface Session {
