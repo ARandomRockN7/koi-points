@@ -989,16 +989,24 @@ input[type='checkbox'] {
   color: var(--on-accent);
 }
 .mark.missed {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 4px 10px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.05;
   font-size: 0.85rem;
   font-weight: 600;
   background: transparent;
   border-style: dashed;
   border-color: #b88b74;
   color: var(--miss);
-  border-radius: 3px;
+  border-radius: 50%;
+}
+.miss-word {
+  font-size: 0.62rem;
 }
 .mark.missed[aria-pressed='true'] {
   background: var(--miss);
@@ -2956,8 +2964,11 @@ option {
     height: 44px;
   }
   .mark.missed {
-    min-width: 44px;
-    min-height: 44px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    border-radius: 50%;
   }
   .more-btn {
     width: 40px;
@@ -3132,11 +3143,12 @@ option {
   .mark.missed {
     flex-direction: column;
     gap: 0;
-    padding: 2px 4px;
-    line-height: 1.1;
+    padding: 0;
+    line-height: 1.05;
+    border-radius: 50%;
   }
   .miss-word {
-    font-size: 0.7rem;
+    font-size: 0.62rem;
   }
   .habit-actions .more-btn {
     display: none;
