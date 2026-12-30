@@ -46,32 +46,56 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 const CATEGORY: [RegExp, string][] = [
-  [/read|book/i, '📖'],
-  [/math|number/i, '➗'],
-  [/cod|program|tech/i, '💻'],
-  [/design|art|draw|creat|sketch/i, '🎨'],
-  [/school|study|homework|learn/i, '🎒'],
-  [/health|move|sport|exercis|active|fitness/i, '🏃'],
-  [/life|home|chore|help|tidy/i, '🏠'],
-  [/music|piano|instrument/i, '🎵'],
-  [/writ/i, '✏️'],
-  [/science/i, '🔬'],
-  [/language/i, '🗣️'],
-  [/kind|social|friend/i, '🤝'],
-  [/sleep|rest/i, '🌙'],
-  [/choice/i, '🎬'],
-  [/privilege|screen|game/i, '🎮'],
-  [/experience|outing|activity|trip/i, '🌳'],
-  [/item|treat|food/i, '🎁'],
-  [/milestone/i, '🏆'],
+  [/read|book/i, 'M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21'],
+  [/math|number/i, 'M4 7H10M7 4V10M15 7H21M4 15L10 21M4 21L10 15M15 16H21M15 20H21'],
+  [/cod|program|tech/i, 'M8 8L4 12L8 16M16 8L20 12L16 16M13 6L11 18'],
+  [/design|art|draw|creat|sketch/i, 'M4 20L9 8L14 16L20 4'],
+  [/school|study|homework|learn/i, 'M8 6V3H16V6M5 9Q5 6 9 6H15Q19 6 19 9V21H5ZM5 12H19M10 15H14'],
+  [/health|move|sport|exercis|active|fitness/i, 'M2 16L7 6L12 15L16 9L22 19H2ZM5 10H9M16 5h.1'],
+  [/life|home|chore|help|tidy/i, 'M3 11L12 3L21 11M5 10V21H19V10M10 21V14H14V21'],
+  [
+    /music|piano|instrument/i,
+    'M9 17V6L20 3V15M9 17a3 3 0 1 1-3-3q3 0 3 3ZM20 15a3 3 0 1 1-3-3q3 0 3 3ZM9 9L20 6',
+  ],
+  [/writ/i, 'M4 20L8 16L18 6L20 8L10 18L4 20Z'],
+  [/science/i, 'M9 3H15M10 3V9L5 19H19L14 9V3'],
+  [/language/i, 'M4 6H14M9 6V4M6 10C8 14 12 16 16 16M8 16C10 12 14 10 18 10'],
+  [
+    /kind|social|friend/i,
+    'M8 11A3 3 0 1 0 8 5A3 3 0 0 0 8 11ZM16 12A2.5 2.5 0 1 0 16 7A2.5 2.5 0 0 0 16 12ZM3 20C3 16 6 14 8 14C10 14 13 16 13 20M13 20C13 17 15 15.5 17 15.5C19 15.5 21 17 21 20',
+  ],
+  [/sleep|rest/i, 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z'],
+  [/choice/i, 'M3 4H21V20H3ZM7 4V20M17 4V20M3 9H7M17 9H21M3 15H7M17 15H21'],
+  [/privilege|screen|game/i, 'M4 8H20V18H4ZM8 12H10M14 11V13M16 12H18'],
+  [
+    /experience|outing|activity|trip/i,
+    'M12 21S5 14 5 9A7 7 0 0 1 19 9C19 14 12 21 12 21ZM12 11A2 2 0 1 0 12 7A2 2 0 0 0 12 11',
+  ],
+  [/item|treat|food/i, 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0'],
+  [/milestone/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 ];
 
 export function CategoryIcon({ category, large }: { category: string | null | undefined; large?: boolean }) {
   const c = category?.trim() || 'General';
-  const emoji = CATEGORY.find(([re]) => re.test(c))?.[1];
+  const path = CATEGORY.find(([re]) => re.test(c))?.[1];
   return (
-    <span className={`cat-icon ${large ? 'large' : ''} ${emoji ? '' : 'letter'}`} aria-hidden="true">
-      {emoji ?? c[0].toUpperCase()}
+    <span className={`cat-icon ${large ? 'large' : ''} ${path ? '' : 'letter'}`} aria-hidden="true">
+      {path ? (
+        <svg
+          viewBox="0 0 24 24"
+          width={large ? 28 : 20}
+          height={large ? 28 : 20}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.85"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={path} />
+        </svg>
+      ) : (
+        c[0].toUpperCase()
+      )}
     </span>
   );
 }

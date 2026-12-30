@@ -234,33 +234,27 @@ for (const [w, h] of [
         const nb = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
         expect(vb.y + vb.height).toBeLessThanOrEqual(nb.y);
         const add = page.getByRole('button', { name: 'Add something' });
+        await add.scrollIntoViewIfNeeded();
         const qb = (await add.boundingBox())!;
-        expect(qb.y + qb.height).toBeLessThanOrEqual(nb.y);
-        expect(vb.x + vb.width).toBeLessThanOrEqual(qb.x);
-        const overlaps = async (target: {
-          boundingBox: () => Promise<{ x: number; y: number; width: number; height: number } | null>;
-        }) => {
-          const box = await target.boundingBox();
-          if (!box) return false;
-          return !(
-            box.x + box.width <= qb.x ||
-            qb.x + qb.width <= box.x ||
-            box.y + box.height <= qb.y ||
-            qb.y + qb.height <= box.y
-          );
-        };
+        expect(qb.height).toBeGreaterThanOrEqual(44);
+        const clearHit = async (target: { evaluate: (fn: (el: Element) => boolean) => Promise<boolean> }) =>
+          target.evaluate((el) => {
+            const b = el.getBoundingClientRect();
+            const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            return !!hit && (el === hit || el.contains(hit));
+          });
         const checks = page.locator('.habit .mark.done');
         for (let i = 0; i < (await checks.count()); i++) {
           const check = checks.nth(i);
           await check.scrollIntoViewIfNeeded();
-          expect(await overlaps(check), `${ws} habit check ${i}`).toBe(false);
+          expect(await clearHit(check), `${ws} habit check ${i}`).toBe(true);
         }
         await nav(page, 'Rewards');
         const requests = page.getByRole('button', { name: /^Request / });
         for (let i = 0; i < (await requests.count()); i++) {
           const request = requests.nth(i);
           await request.scrollIntoViewIfNeeded();
-          expect(await overlaps(request), `${ws} reward request ${i}`).toBe(false);
+          expect(await clearHit(request), `${ws} reward request ${i}`).toBe(true);
         }
         await nav(page, 'Log');
         const logDate = page.locator('.log-date strong').first();
@@ -271,14 +265,14 @@ for (const [w, h] of [
         for (let i = 0; i < Math.min(await points.count(), 12); i++) {
           const point = points.nth(i);
           await point.scrollIntoViewIfNeeded();
-          expect(await overlaps(point), `${ws} log points ${i}`).toBe(false);
+          expect(await clearHit(point), `${ws} log points ${i}`).toBe(true);
         }
         await nav(page, 'Progress');
         const days = page.locator('.cal-day');
         for (let i = 0; i < (await days.count()); i++) {
           const day = days.nth(i);
           await day.scrollIntoViewIfNeeded();
-          expect(await overlaps(day), `${ws} calendar day ${i}`).toBe(false);
+          expect(await clearHit(day), `${ws} calendar day ${i}`).toBe(true);
         }
         await nav(page, 'Today');
       }

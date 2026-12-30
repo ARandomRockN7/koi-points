@@ -1,0 +1,15 @@
+---
+description: Keep Khoi’s points fast, legible and reliable across Family and Practice when editing React views or browser tests.
+globs: "src/client/**/*,e2e/**/*.ts"
+alwaysApply: false
+---
+
+# Khoi’s points
+
+- The product is a family habit and reward tracker. Optimize the first screen for a single clear check-in. Show daily earnings, available points and reward cost as distinct quantities.
+- Reuse the existing React, TypeScript, CSS variables, native dialog stack, form primitives, command queue, revision handling and test helpers. Keep user-facing copy short and neutral.
+- Read balances, completion, bonus, date eligibility and funding from the existing domain model. Changes to visual state follow confirmed commands. Requests spend zero. Approval uses the original quote. Delivery has no second debit. Preserve wallet holds, overdraft acknowledgment, retry IDs and Undo.
+- Keep Family separate from the gold Practice workspace. Reviewers manage and approve, Khoi checks in and requests, viewers inspect. No permission is inferred from the current route alone.
+- Respect the current breakpoint model and safe areas. Never reserve a whole right-hand column for a floating control. At 320 px keep names readable, Missed labelled, and Done a separate direct target. Avoid color-only meanings.
+- Support keyboard entry, correct tab and panel relationships, dialog focus return, accessible errors, dark and system themes, high contrast and reduced motion. Avoid repeated live announcements.
+- Verify with deterministic synthetic data, interaction tests and same-viewport screenshot comparisons. Keep user records, environment files, auth state, captures and diagnostic traces out of commits. Preserve existing regression assertions unless replacing them with a stronger behavioral check.

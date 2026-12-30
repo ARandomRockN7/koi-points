@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { formatDate, formatMonth, monthOf, parts, weekday, WEEKDAYS } from '../domain/dates';
 import { dailyLog, fmt, signed, type LogEntry } from '../domain/scoring';
 import { Icon, type IconName } from './icons';
+import { PageAdd } from './Extras';
 import { Chips, Empty, useApp, useSession } from './ui';
 
 type Kind = 'all' | 'perfect' | 'bonus' | 'spend';
@@ -49,7 +50,23 @@ export function DailyLog() {
           <h1>Daily log</h1>
           <p className="muted">Everything that happened each day and how the balance changed.</p>
         </div>
+        <PageAdd />
       </div>
+      {filtered && shown.length > 0 && (
+        <p className="row">
+          <span className="small muted">Amounts below are filtered. Day totals stay complete.</span>
+          <button
+            className="btn small"
+            onClick={() => {
+              setMonth('');
+              setKind('all');
+              setSearch('');
+            }}
+          >
+            Clear filters
+          </button>
+        </p>
+      )}
       <div className="toolbar">
         <input
           type="search"

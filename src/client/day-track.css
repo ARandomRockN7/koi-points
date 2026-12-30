@@ -1,0 +1,86 @@
+/* Pair with DayTrack. The parent supplies the dark sky, text and hint. */
+.kp-day {
+  --kp-sky: #113748;
+  --kp-sea: #092735;
+  --kp-foam: #89f2d4;
+  color: #fff;
+  background: var(--kp-sky);
+  border-radius: 18px;
+  border: 1px solid #255365;
+  font-variant-numeric: tabular-nums;
+}
+.kp-track {
+  position: relative;
+  isolation: isolate;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 0 0 17px 17px;
+  pointer-events: none;
+}
+.kp-hills,
+.kp-sky,
+.kp-water,
+.kp-line,
+.kp-boat,
+.kp-distance {
+  position: absolute;
+  display: block;
+}
+.kp-hills {
+  inset: auto 0 10px;
+  width: 100%;
+  height: 54px;
+}
+.kp-sky {
+  bottom: 17px;
+  right: 0;
+  width: 106px;
+  height: 44px;
+}
+.kp-water {
+  inset: auto 0 0;
+  height: 18px;
+  background: var(--kp-sea);
+}
+.kp-line {
+  inset: 0 22px auto;
+  height: 4px;
+  background: #557c89;
+  border-radius: 4px;
+}
+.kp-distance {
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--kp-foam);
+}
+.kp-boat {
+  bottom: 3px;
+  width: 34px;
+  height: 35px;
+  transform: translateX(-50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kp-distance {
+    transition: width 220ms ease-out;
+  }
+  .kp-boat {
+    transition: left 220ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  .kp-hills,
+  .kp-sky,
+  .kp-boat {
+    display: none;
+  }
+  .kp-track {
+    height: 24px;
+  }
+  .kp-line {
+    outline: 1px solid CanvasText;
+  }
+  .kp-distance {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

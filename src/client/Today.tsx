@@ -1,8 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { addDays, diffDays, formatDate, isIsoDate, parts, weekday, WEEKDAYS } from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
-import { fmt, funding, goalReward, percent } from '../domain/scoring';
+import { fmt, funding } from '../domain/scoring';
 import type { Habit } from '../domain/types';
+import { DayTrack } from './DayTrack';
+import { PageAdd } from './Extras';
+import { dayHint, goalView } from './presentation';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
 export const weekOf = (d: string) => {
@@ -11,7 +14,7 @@ export const weekOf = (d: string) => {
 };
 
 export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean }) {
-  const { ledger, go, isReviewer } = useApp();
+  const { ledger, openQueue, isReviewer } = useApp();
   const w = ledger.wallet;
   if (!w.usable)
     return (
@@ -20,7 +23,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         {w.blocked.map((p) => `${p.id ?? 'unknown'} (${ledger.assessments.get(p.key)!.blocking})`).join(', ')}
         .{' '}
         {isReviewer ? (
-          <button className="link" onClick={() => go('family')}>
+          <button className="link" onClick={() => openQueue()}>
             Fix it in Family
           </button>
         ) : (
@@ -62,14 +65,27 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
 }
 
 export function GoalCard() {
-  const { ledger, state, requestReward, canMark, go } = useApp();
-  const r = goalReward(state.data);
+  const { ledger, state, requestReward, canMark, go, openReward, user } = useApp();
+  const g = goalView({
+    data: state.data,
+    usable: ledger.wallet.usable,
+    available: ledger.wallet.available,
+    canMark,
+    viewer: user.role === 'viewer',
+  });
+  const r = g.reward;
+  if (g.kind === 'held')
+    return (
+      <Panel title="Reward goal">
+        <p>Wallet on hold. Funding stays hidden until a family reviewer repairs the record.</p>
+      </Panel>
+    );
   if (!r)
     return (
       <Panel title="Reward goal">
-        <p>No goal reward chosen yet.</p>
+        <p>{g.guidance}.</p>
         <button className="btn" onClick={() => go('rewards')}>
-          Choose a reward
+          {user.role === 'viewer' ? 'Browse rewards' : 'Choose a reward'}
         </button>
       </Panel>
     );
@@ -79,9 +95,8 @@ export function GoalCard() {
       <p className="goal-name">
         <CategoryIcon category={r.category} /> {r.name}
       </p>
-      {!ledger.wallet.usable ? (
-        <p className="small muted">Costs {fmt(r.cost)} pts. Funding is hidden while the wallet is on hold.</p>
-      ) : (
+      <p className="small">{g.guidance}</p>
+      {g.kind !== 'unavailable' && (
         <>
           <Bar value={f.ratio} label={`${r.name} funding`} />
           <dl className="kv">
@@ -90,20 +105,30 @@ export function GoalCard() {
               <dd>{fmt(r.cost)}</dd>
             </div>
             <div>
-              <dt>Still needed</dt>
-              <dd>{fmt(f.needed)}</dd>
+              <dt>Available</dt>
+              <dd>{fmt(ledger.wallet.available)}</dd>
             </div>
             <div>
-              <dt>Funded</dt>
-              <dd>{percent(f.ratio)}</dd>
+              <dt>Still needed</dt>
+              <dd>{fmt(f.needed)}</dd>
             </div>
           </dl>
         </>
       )}
       <div className="row">
-        {canMark && r.availability === 'Available' && ledger.wallet.usable && (
+        {g.action === 'request' && (
           <button className={`btn ${f.affordable ? 'gold' : ''}`} onClick={() => requestReward(r.id)}>
-            Request this reward
+            {f.affordable ? 'Request this reward' : 'Ask early'}
+          </button>
+        )}
+        {g.action === 'order' && (
+          <button className="btn" onClick={() => openReward(g.orders[0].key)}>
+            {g.guidance}
+          </button>
+        )}
+        {g.action === 'orders' && (
+          <button className="btn" onClick={() => go('rewards')}>
+            {g.orders.length} open requests
           </button>
         )}
         <button className="link" onClick={() => go('rewards')}>
@@ -115,19 +140,44 @@ export function GoalCard() {
 }
 
 function GoalStrip() {
-  const { ledger, state } = useApp();
-  const r = goalReward(state.data);
-  if (!r || !ledger.wallet.usable) return null;
-  const f = funding(r.cost, ledger.wallet.available);
+  const { ledger, state, canMark, go, openReward, requestReward, user } = useApp();
+  const g = goalView({
+    data: state.data,
+    usable: ledger.wallet.usable,
+    available: ledger.wallet.available,
+    canMark,
+    viewer: user.role === 'viewer',
+  });
+  if (g.kind === 'held')
+    return (
+      <p className="goal-strip static" role="status">
+        Wallet on hold
+      </p>
+    );
+  const label = g.reward ? g.reward.name : 'Reward goal';
+  const detail = g.kind === 'none' ? g.guidance : g.guidance;
   return (
     <button
       className="goal-strip"
-      onClick={() => document.querySelector('.goal')?.scrollIntoView({ block: 'center' })}
+      onClick={() => {
+        if (g.action === 'order') openReward(g.orders[0].key);
+        else if (g.action === 'request' && g.reward) requestReward(g.reward.id);
+        else if (g.kind === 'short' || g.kind === 'funded')
+          document.querySelector('.goal')?.scrollIntoView({ block: 'center' });
+        else go('rewards');
+      }}
     >
       <span>
-        Goal: <strong>{r.name}</strong>
+        Goal: <strong>{label}</strong>
       </span>
-      <span>{f.affordable ? 'Ready' : `${fmt(f.needed)} to go`} ›</span>
+      <span>
+        {g.kind === 'short' && g.reward
+          ? `${fmt(g.needed)} pts to go`
+          : g.kind === 'funded'
+            ? 'Ready to request'
+            : detail}{' '}
+        ›
+      </span>
     </button>
   );
 }
@@ -169,11 +219,14 @@ function DateHead() {
             onChange={(e) => isIsoDate(e.target.value) && setDate(e.target.value)}
           />
         </div>
-        {date !== today && (
-          <button className="btn small" onClick={() => setDate(today)}>
-            Back to today
-          </button>
-        )}
+        <div className="date-actions">
+          {date !== today && (
+            <button className="btn small" onClick={() => setDate(today)}>
+              Back to today
+            </button>
+          )}
+          <PageAdd />
+        </div>
       </div>
       <div className="week-strip" role="group" aria-label="This week">
         <button className="strip-arrow" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>
@@ -186,7 +239,7 @@ function DateHead() {
               key={d}
               className={`strip-day ${d === today ? 'is-today' : ''}`}
               aria-pressed={d === date}
-              aria-label={`${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
+              aria-label={`${WEEKDAYS[weekday(d)][0]}${parts(d).d}${x.perfect ? '★' : ''} ${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
               onClick={() => setDate(d)}
             >
               <small>{WEEKDAYS[weekday(d)][0]}</small>
@@ -213,7 +266,9 @@ export function Today() {
   const first = useRef(true);
   const [hideDone, setHideDone] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [breakdown, setBreakdown] = useState(false);
   const was = useRef({ date, perfect: day.perfect });
+  const filterRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const prev = was.current;
@@ -228,10 +283,19 @@ export function Today() {
   }, [date, day.perfect]);
 
   useEffect(() => {
+    setHideDone(false);
+    setBreakdown(false);
+  }, [date]);
+
+  useEffect(() => {
     if (focusHabit) {
+      const hidden = hideDone && ledger.mark(date, focusHabit)?.status === 'Done';
+      if (hidden) setHideDone(false);
       const el = document.getElementById(`habit-${focusHabit}`);
       el?.scrollIntoView({ block: 'center' });
-      el?.querySelector<HTMLElement>('.mark.done:not(:disabled)')?.focus({ preventScroll: true });
+      el?.querySelector<HTMLElement>('.mark.done:not(:disabled), .habit-name')?.focus({
+        preventScroll: true,
+      });
       first.current = false;
       return;
     }
@@ -240,9 +304,8 @@ export function Today() {
       return;
     }
     if (window.scrollY > 0) window.scrollTo({ top: 0 });
-  }, [date, focusHabit]);
+  }, [date, focusHabit, hideDone, ledger]);
 
-  const left = day.eligible - day.done - day.missed;
   const tasks = state.data.bonusTasks.filter(
     (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
   );
@@ -252,62 +315,56 @@ export function Today() {
       + Add habit
     </button>
   );
+  const emptyDay = !day.eligible && !day.earned;
 
   return (
     <div className="today-layout">
       <div className="today-main">
         <DateHead />
 
-        <div
-          className={`day-summary ${day.perfect ? 'perfect' : ''} ${celebrate ? 'celebrate' : ''}`}
-          data-testid="day-summary"
-        >
-          <div className="day-line">
-            <strong>
-              {day.done} of {day.eligible} done
-            </strong>
-            <span className="earned" data-testid="day-earned">
-              +{fmt(day.earned)} pts
-            </span>
-          </div>
-          <Bar value={day.eligible ? day.done / day.eligible : 0} label="Habits done" />
-          {day.perfect && !future ? (
-            <>
-              <p className="small perfect-note">
-                ★ Perfect day! {fmt(day.perfectBonus)} bonus points included.
+        {emptyDay || future ? (
+          <div className={`day-summary kp-day${day.perfect ? ' is-perfect' : ''}`} data-testid="day-summary">
+            <div className="kp-inner">
+              <div className="day-line">
+                <strong>
+                  {day.done} of {day.eligible} done
+                </strong>
+                <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
+                  <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
+                  <span className="sr-only"> · Show day breakdown</span>
+                </button>
+              </div>
+              <p>
+                {future
+                  ? dayHint(day, true)
+                  : day.earned
+                    ? dayHint(day, false)
+                    : 'Nothing scheduled for this day.'}
               </p>
-              <dl className="tiles">
-                <div>
-                  <dt>Habits done</dt>
-                  <dd>{day.done}</dd>
-                </div>
-                <div>
-                  <dt>Habit points</dt>
-                  <dd>{fmt(day.habitPoints)}</dd>
-                </div>
-                <div>
-                  <dt>Perfect bonus</dt>
-                  <dd>+{fmt(day.perfectBonus)}</dd>
-                </div>
-              </dl>
-              {day.taskPoints > 0 && (
-                <p className="small">Includes {fmt(day.taskPoints)} from bonus tasks.</p>
-              )}
-            </>
-          ) : (
-            <p className="small">
-              {future
-                ? 'This day hasn’t happened yet. Check-ins open on the day itself.'
-                : day.eligible === 0
-                  ? 'No habits are scheduled for this day.'
-                  : left > 0
-                    ? `${left} still to mark. Finish all ${day.eligible} for a ${fmt(day.perfectRate)}-point perfect-day bonus.`
-                    : `All marked. You did ${day.done} ${date === today ? 'today' : 'that day'}.`}
-              {day.taskPoints > 0 && ` Includes ${fmt(day.taskPoints)} from bonus tasks.`}
-            </p>
-          )}
-          <GoalStrip />
-        </div>
+            </div>
+            {day.eligible > 0 && !future ? <DayTrack done={day.done} eligible={day.eligible} /> : null}
+          </div>
+        ) : (
+          <div
+            className={`day-summary kp-day${day.perfect ? ' is-perfect' : ''} ${celebrate ? 'celebrate' : ''}`}
+            data-testid="day-summary"
+          >
+            <div className="kp-inner">
+              <div className="day-line">
+                <strong>
+                  {day.done} of {day.eligible} done
+                </strong>
+                <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
+                  <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
+                  <span className="sr-only"> · Show day breakdown</span>
+                </button>
+              </div>
+              <p>{dayHint(day, false)}</p>
+            </div>
+            <DayTrack done={day.done} eligible={day.eligible} />
+          </div>
+        )}
+        <GoalStrip />
 
         {ledger.wallet.daysMarked === 0 && canMark && !future && habits.length > 0 && (
           <p className="alert info">
@@ -317,9 +374,37 @@ export function Today() {
 
         <div className="list-head">
           <h2>Habits</h2>
-          <button className="link small" onClick={() => go('habits')}>
-            Habit library
-          </button>
+          <div className="row">
+            {day.done > 0 && (
+              <label className="check small">
+                <input
+                  ref={filterRef}
+                  type="checkbox"
+                  checked={hideDone}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    const active = document.activeElement as HTMLElement | null;
+                    const row = active?.closest('.habit');
+                    setHideDone(next);
+                    if (next && row && ledger.mark(date, row.id.replace('habit-', ''))?.status === 'Done') {
+                      requestAnimationFrame(() => {
+                        const rows = [...document.querySelectorAll<HTMLElement>('.habit')];
+                        const idx = rows.findIndex((el) => el === row);
+                        const target =
+                          rows[idx + 1] ?? rows[idx - 1] ?? filterRef.current ?? document.querySelector('h2');
+                        target?.querySelector<HTMLElement>('.habit-name, .mark.done')?.focus();
+                        if (target === filterRef.current) filterRef.current?.focus();
+                      });
+                    }
+                  }}
+                />
+                <span>Hide completed</span>
+              </label>
+            )}
+            <button className="link small" onClick={() => go('habits')}>
+              Habit library
+            </button>
+          </div>
         </div>
 
         {habits.length === 0 ? (
@@ -332,24 +417,20 @@ export function Today() {
           <>
             <ul className="habit-list" aria-label="Habits">
               {shown.map((h) => (
-                <HabitRow key={h.id} habit={h} date={date} future={future} focused={focusHabit === h.id} />
+                <HabitRow
+                  key={`${date}-${h.id}`}
+                  habit={h}
+                  date={date}
+                  future={future}
+                  focused={focusHabit === h.id}
+                />
               ))}
             </ul>
             {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
           </>
         )}
 
-        {habits.length > 0 && (
-          <div className="row list-actions">
-            {addButton}
-            {day.done > 0 && (
-              <label className="check small">
-                <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
-                <span>Hide completed</span>
-              </label>
-            )}
-          </div>
-        )}
+        {habits.length > 0 && isReviewer && <div className="row list-actions">{addButton}</div>}
 
         {tasks.length > 0 && (
           <details className="bonus-row">
@@ -377,17 +458,54 @@ export function Today() {
         <Wallet />
         <GoalCard />
       </aside>
+      {breakdown && (
+        <Modal title={formatDate(date, 'long')} onClose={() => setBreakdown(false)}>
+          <p className="small muted">
+            These figures are earnings for the selected day. They are not the wallet’s current available
+            balance.
+          </p>
+          <dl className="kv">
+            <div>
+              <dt>Habit points</dt>
+              <dd>{fmt(day.habitPoints)}</dd>
+            </div>
+            <div>
+              <dt>Perfect-day bonus</dt>
+              <dd>{fmt(day.perfectBonus)}</dd>
+            </div>
+            <div>
+              <dt>Approved bonus tasks</dt>
+              <dd>{fmt(day.taskPoints)}</dd>
+            </div>
+            <div>
+              <dt>Total earned</dt>
+              <dd data-testid="day-breakdown-total">{fmt(day.earned)}</dd>
+            </div>
+          </dl>
+          {day.perfect && day.perfectBonus > 0 && (
+            <p className="small">A perfect day adds the bonus on top of habit points.</p>
+          )}
+          <button className="btn" onClick={() => go('log')}>
+            Open daily log
+          </button>
+        </Modal>
+      )}
     </div>
   );
 }
 
 function TaskDone({ id, done }: { id: string; done: boolean }) {
-  const { run, busy } = useApp();
+  const { run } = useApp();
+  const [saving, setSaving] = useState(false);
   return (
     <button
       className="btn small"
-      disabled={busy}
-      onClick={() => run('task.progress', { id, status: done ? 'In progress' : 'Done' })}
+      disabled={saving}
+      onClick={async () => {
+        setSaving(true);
+        await run('task.progress', { id, status: done ? 'In progress' : 'Done' });
+        setSaving(false);
+      }}
     >
       {done ? 'Not done yet' : 'I did it'}
     </button>
@@ -424,6 +542,13 @@ export function HabitRow({
   const points = ledger.pointsFor(habit, date);
   const stateLabel = status ?? (future ? 'Upcoming' : 'Not marked');
 
+  useEffect(() => {
+    setEditing(false);
+    setMenu(false);
+    setDraft('');
+    setGain(0);
+    setFailed(false);
+  }, [date, habit.id]);
   useEffect(() => {
     if (!gain) return;
     const t = setTimeout(() => setGain(0), 1400);
@@ -463,6 +588,9 @@ export function HabitRow({
           {canMark && !inDialog && !future ? (
             <button className="habit-name" onClick={() => setMenu(true)} aria-haspopup="dialog">
               {habit.name}
+              <span className="habit-chevron" aria-hidden>
+                ›
+              </span>
             </button>
           ) : (
             habit.name

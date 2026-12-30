@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { addDays, formatDate } from '../domain/dates';
 import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
+import { PageAdd } from './Extras';
 import { CategoryIcon } from './icons';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
 
@@ -103,7 +104,7 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
       <Field label="What counts">
         <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
       </Field>
-      <Field label="Points">
+      <Field label="Points" hint="pts">
         <input type="number" min={1} max={100000} step={1} required={!draft} {...bind('points')} />
       </Field>
       <Presets
@@ -111,6 +112,23 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
         current={v.points}
         onPick={(points) => setV((x) => ({ ...x, points }))}
       />
+      {(v.name || v.definition || v.points) && (
+        <p className="form-preview small">
+          Preview: <strong>{v.name || 'Untitled habit'}</strong>
+          {v.definition ? ` · ${v.definition}` : ''}
+          {v.points ? ` · ${v.points} pts` : ''}
+          {v.startDate ? ` · starts ${formatDate(v.startDate)}` : ''}
+        </p>
+      )}
+      {!habit && v.startDate === today && (
+        <button
+          type="button"
+          className="btn small"
+          onClick={() => setV((x) => ({ ...x, startDate: addDays(today, 1) }))}
+        >
+          Start tomorrow instead
+        </button>
+      )}
       <div className="grid2">
         <Field label="Start date">
           <input type="date" min={today} required={!draft} {...bind('startDate')} />
@@ -176,11 +194,14 @@ export function Habits() {
           </button>
           <h1>Habit library</h1>
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={addHabit}>
-            + Add habit
-          </button>
-        )}
+        <div className="row">
+          {isReviewer && (
+            <button className="btn primary" onClick={addHabit}>
+              + Add habit
+            </button>
+          )}
+          <PageAdd />
+        </div>
       </div>
       {groups.map(({ g, items }) =>
         g === 'draft' && !items.length ? null : (

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../domain/dates';
-import { fmt, funding, goalReward, percent } from '../domain/scoring';
+import { fmt, funding, percent } from '../domain/scoring';
 import { CategoryIcon, Icon } from './icons';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
+import { PageAdd } from './Extras';
+import { goalView, openOrders } from './presentation';
 import { Wallet } from './Today';
 import {
   Bar,
@@ -16,6 +18,7 @@ import {
   Panel,
   Presets,
   Steps,
+  TabPanel,
   Tabs,
   useApp,
   useForm,
@@ -32,15 +35,32 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: () => void }) {
   const { ledger, run } = useApp();
-  const r = ledger.rewards.get(rewardId)!;
+  const r = ledger.rewards.get(rewardId);
   const [notes, setNotes] = useState('');
+  const [quoted, setQuoted] = useState(r?.cost ?? 0);
+  const [reviewPrice, setReviewPrice] = useState(false);
+  useEffect(() => {
+    if (r && r.cost !== quoted) setReviewPrice(true);
+  }, [r, quoted]);
+  if (!r)
+    return (
+      <Empty title="This reward is no longer in the catalog">
+        Close this form and choose another reward.
+      </Empty>
+    );
+  if (r.availability !== 'Available')
+    return <Empty title="This reward is unavailable">{r.name} cannot be requested right now.</Empty>;
+  if (!ledger.wallet.usable)
+    return <Empty title="Wallet on hold">A family reviewer needs to fix a reward record first.</Empty>;
   const bal = ledger.wallet.available;
-  const f = funding(r.cost, bal);
+  const cost = reviewPrice ? r.cost : quoted;
+  const f = funding(cost, bal);
+  const after = bal - cost;
   return (
     <CommandForm
       submit="Send request"
       onDone={onDone}
-      onSubmit={() => run('purchase.request', { rewardId, notes, expectedCost: r.cost })}
+      onSubmit={() => run('purchase.request', { rewardId, notes, expectedCost: quoted })}
     >
       <div className="reward-hero">
         <CategoryIcon category={r.category} large />
@@ -49,7 +69,7 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
       <dl className="kv">
         <div>
           <dt>Cost</dt>
-          <dd>{fmt(r.cost)}</dd>
+          <dd>{fmt(cost)}</dd>
         </div>
         <div>
           <dt>You have</dt>
@@ -57,15 +77,30 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
         </div>
         <div>
           <dt>After approval</dt>
-          <dd>{fmt(bal - r.cost)}</dd>
+          <dd className={after < 0 ? 'spend' : undefined}>{fmt(after)}</dd>
         </div>
       </dl>
+      {reviewPrice && (
+        <label className="check alert warn">
+          <input
+            type="checkbox"
+            required
+            onChange={(e) => {
+              if (e.target.checked) {
+                setQuoted(r.cost);
+                setReviewPrice(false);
+              }
+            }}
+          />
+          <span>The price changed to {fmt(r.cost)} pts. I reviewed the new price. Your note is kept.</span>
+        </label>
+      )}
       <p className="small muted">
-        {f.affordable
-          ? 'Points are spent only when a family reviewer approves.'
-          : `You need ${fmt(f.needed)} more points. You can still ask, and a family reviewer will decide. Points are spent only when a request is approved.`}
+        You can ask now. Points are spent on approval.
+        {!f.affordable ? ` You need ${fmt(f.needed)} more points.` : ''}
+        {after < 0 ? ` Approval would leave ${fmt(after)}.` : ''}
       </p>
-      <Field label="Note (optional)">
+      <Field label="Note (optional)" hint="Up to 300 characters.">
         <input maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
     </CommandForm>
@@ -73,9 +108,16 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
 }
 
 function FeaturedGoal() {
-  const { ledger, state, canMark, requestReward } = useApp();
-  const r = goalReward(state.data);
-  if (!r || !ledger.wallet.usable) return null;
+  const { ledger, state, canMark, requestReward, openReward, go, user } = useApp();
+  const g = goalView({
+    data: state.data,
+    usable: ledger.wallet.usable,
+    available: ledger.wallet.available,
+    canMark,
+    viewer: user.role === 'viewer',
+  });
+  const r = g.reward;
+  if (!r) return null;
   const f = funding(r.cost, ledger.wallet.available);
   return (
     <section className="featured goal" aria-label="Your goal">
@@ -86,24 +128,39 @@ function FeaturedGoal() {
           <h2>{r.name}</h2>
         </div>
       </div>
-      <Bar value={f.ratio} label={`${r.name} goal funding`} />
-      <dl className="kv">
-        <div>
-          <dt>Cost</dt>
-          <dd>{fmt(r.cost)}</dd>
-        </div>
-        <div>
-          <dt>Still needed</dt>
-          <dd>{fmt(f.needed)}</dd>
-        </div>
-        <div>
-          <dt>Funded</dt>
-          <dd>{percent(f.ratio)}</dd>
-        </div>
-      </dl>
-      {canMark && r.availability === 'Available' && f.affordable && (
-        <button className="btn gold" onClick={() => requestReward(r.id)}>
-          Request your goal
+      <p className="small">{g.guidance}</p>
+      {ledger.wallet.usable && r.availability === 'Available' && (
+        <>
+          <Bar value={f.ratio} label={`${r.name} goal funding`} />
+          <dl className="kv">
+            <div>
+              <dt>Cost</dt>
+              <dd>{fmt(r.cost)}</dd>
+            </div>
+            <div>
+              <dt>Available</dt>
+              <dd>{fmt(ledger.wallet.available)}</dd>
+            </div>
+            <div>
+              <dt>After approval</dt>
+              <dd>{fmt(ledger.wallet.available - r.cost)}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+      {g.action === 'request' && (
+        <button className={`btn ${f.affordable ? 'gold' : ''}`} onClick={() => requestReward(r.id)}>
+          {f.affordable ? 'Request your goal' : 'Ask early'}
+        </button>
+      )}
+      {g.action === 'order' && (
+        <button className="btn" onClick={() => openReward(g.orders[0].key)}>
+          {g.guidance}
+        </button>
+      )}
+      {g.action === 'orders' && (
+        <button className="btn" onClick={() => go('rewards')}>
+          {g.orders.length} open requests
         </button>
       )}
     </section>
@@ -111,11 +168,24 @@ function FeaturedGoal() {
 }
 
 export function Rewards() {
-  const { ledger, state, canMark, isReviewer, requestReward, run, busy, focusReward } = useApp();
+  const { ledger, state, canMark, isReviewer, requestReward, run, busy, focusReward, openReward } = useApp();
   const [editing, setEditing] = useState<Reward | 'new' | null>(null);
   const [menu, setMenu] = useState<Reward | null>(null);
   const [tab, setTab] = useState<'catalog' | 'mine'>(focusReward ? 'mine' : 'catalog');
   const [cat, setCat] = useSession('reward-cat', '');
+  const tabsId = useId();
+  const [historyFilter, setHistoryFilter] = useState('');
+  useEffect(() => {
+    if (!focusReward) return;
+    setTab('mine');
+    const purchase = state.data.purchases.find((p) => p.key === focusReward);
+    if (purchase && historyFilter && purchase.status !== historyFilter) setHistoryFilter('');
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="purchase-${CSS.escape(focusReward)}"]`);
+      el?.scrollIntoView({ block: 'center' });
+      el?.querySelector<HTMLElement>('summary, button, a')?.focus({ preventScroll: true });
+    });
+  }, [focusReward, state.data.purchases, historyFilter]);
   const avail = ledger.wallet.available;
   const visible = state.data.rewards.filter((r) => isReviewer || r.availability !== 'Retired');
   const cats = [...new Set(visible.map((r) => r.category || 'General'))].sort();
@@ -155,11 +225,17 @@ export function Rewards() {
           </div>
           {r.notes && <p className="small muted">{r.notes}</p>}
         </div>
-        {live && ledger.wallet.usable && !f.affordable && (
+        {live && ledger.wallet.usable && (
           <div className="reward-fund">
-            <Bar value={f.ratio} label={`${r.name} funding`} />
+            {!f.affordable && <Bar value={f.ratio} label={`${r.name} funding`} />}
             <p className="small">
-              {fmt(f.needed)} more needed · {percent(f.ratio)}
+              {openOrders(state.data.purchases, r.id).length
+                ? openOrders(state.data.purchases, r.id)[0].status === 'Approved'
+                  ? 'Approved · to deliver'
+                  : 'Waiting for approval'
+                : f.affordable
+                  ? 'Ready to request'
+                  : `${fmt(f.needed)} pts to go · ${percent(f.ratio)}`}
             </p>
           </div>
         )}
@@ -171,6 +247,14 @@ export function Rewards() {
               aria-label={`Request ${r.name}`}
             >
               Request
+            </button>
+          )}
+          {openOrders(state.data.purchases, r.id)[0] && (
+            <button
+              className="link small"
+              onClick={() => openReward(openOrders(state.data.purchases, r.id)[0].key)}
+            >
+              View request
             </button>
           )}
           {canMark && !goal && live && (
@@ -206,14 +290,18 @@ export function Rewards() {
             <p className="muted">{affordable} of the available rewards can be afforded right now.</p>
           )}
         </div>
-        {isReviewer && (
-          <button className="btn primary" onClick={() => setEditing('new')}>
-            + Add reward
-          </button>
-        )}
+        <div className="row">
+          {isReviewer && (
+            <button className="btn primary" onClick={() => setEditing('new')}>
+              + Add reward
+            </button>
+          )}
+          <PageAdd />
+        </div>
       </div>
       <Wallet compact />
       <Tabs
+        id={tabsId}
         label="Rewards"
         value={tab}
         onChange={setTab}
@@ -222,22 +310,25 @@ export function Rewards() {
           { value: 'mine', label: waiting ? `My rewards (${waiting})` : 'My rewards' },
         ]}
       />
-      {tab === 'mine' ? (
-        <PurchaseTimeline focus={focusReward} />
-      ) : visible.length === 0 ? (
-        <Empty title="No rewards yet">A family reviewer can add rewards here.</Empty>
-      ) : (
-        <>
-          <FeaturedGoal />
-          <CategoryFilter cats={cats} value={active} onChange={setCat} />
-          {groups.map((g) => (
-            <section key={g.title} className="stack-sm">
-              <h2>{g.title}</h2>
-              <ul className="reward-grid">{g.items.map(card)}</ul>
-            </section>
-          ))}
-        </>
-      )}
+      <TabPanel id={tabsId} value="mine" selected={tab === 'mine'}>
+        <PurchaseTimeline focus={focusReward} filter={historyFilter} onFilter={setHistoryFilter} />
+      </TabPanel>
+      <TabPanel id={tabsId} value="catalog" selected={tab === 'catalog'}>
+        {visible.length === 0 ? (
+          <Empty title="No rewards yet">A family reviewer can add rewards here.</Empty>
+        ) : (
+          <>
+            <FeaturedGoal />
+            <CategoryFilter cats={cats} value={active} onChange={setCat} />
+            {groups.map((g) => (
+              <section key={g.title} className="stack-sm">
+                <h2>{g.title}</h2>
+                <ul className="reward-grid">{g.items.map(card)}</ul>
+              </section>
+            ))}
+          </>
+        )}
+      </TabPanel>
       {menu && (
         <Modal title={menu.name} onClose={() => setMenu(null)}>
           <div className="menu-list">
@@ -284,7 +375,7 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
         <Field label="Name">
           <input required maxLength={120} {...bind('name')} />
         </Field>
-        <Field label="Cost in points">
+        <Field label="Cost in points" hint="pts">
           <input type="number" min={1} max={1000000} required {...bind('cost')} />
         </Field>
         <Presets
@@ -324,7 +415,15 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
   );
 }
 
-export function PurchaseTimeline({ focus }: { focus?: string | null }) {
+export function PurchaseTimeline({
+  focus,
+  filter,
+  onFilter,
+}: {
+  focus?: string | null;
+  filter: string;
+  onFilter: (v: string) => void;
+}) {
   const { state } = useApp();
   useEffect(() => {
     if (!focus) return;
@@ -333,7 +432,6 @@ export function PurchaseTimeline({ focus }: { focus?: string | null }) {
     const d = el?.querySelector('details');
     if (d) d.open = true;
   }, [focus]);
-  const [filter, setFilter] = useState('');
   const list = [...state.data.purchases]
     .filter((p) => !filter || p.status === filter)
     .sort((a, b) => (b.requestDate ?? '').localeCompare(a.requestDate ?? '') || b.key.localeCompare(a.key));
@@ -341,7 +439,7 @@ export function PurchaseTimeline({ focus }: { focus?: string | null }) {
     <Panel
       title="Reward history"
       action={
-        <select aria-label="Filter reward history" value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <select aria-label="Filter reward history" value={filter} onChange={(e) => onFilter(e.target.value)}>
           <option value="">All</option>
           {PURCHASE_STATUSES.map((s) => (
             <option key={s} value={s}>

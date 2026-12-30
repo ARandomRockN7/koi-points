@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { addDays, formatDate, isIsoDate } from '../domain/dates';
 import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
 import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
 import { Accounts, MyAccount } from './Accounts';
 import { api } from './api';
 import { DataTools } from './DataTools';
+import { PageAdd } from './Extras';
 import { LaterRate } from './Habits';
+import { reviewQueue } from './presentation';
 import { PurchaseItem } from './Rewards';
 import { TICKTICK_API, tickTickIssues, TickTickPanel } from './TickTick';
 import {
@@ -18,6 +20,7 @@ import {
   Panel,
   Presets,
   Steps,
+  TabPanel,
   Tabs,
   useApp,
   useForm,
@@ -27,8 +30,19 @@ import {
 type Section = 'queue' | 'tasks' | 'people' | 'settings';
 
 export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
-  const { isReviewer, state, ledger, ticktick } = useApp();
+  const { isReviewer, ticktick, queueIntent, clearQueueIntent } = useApp();
   const [section, setSection] = useSession<Section>('family-tab', 'queue');
+  const tabsId = useId();
+  useEffect(() => {
+    if (!queueIntent) return;
+    setSection('queue');
+    const t = window.setTimeout(() => {
+      const repair = document.querySelector<HTMLElement>('.repair-row .btn');
+      (repair ?? document.querySelector<HTMLElement>('.needs-you h2, .needs-you'))?.focus();
+      clearQueueIntent();
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [queueIntent, clearQueueIntent, setSection]);
   if (setupOnly)
     return (
       <div className="stack">
@@ -45,10 +59,6 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
         </div>
       </div>
     );
-  const flagged = state.data.purchases.filter((p) => {
-    const a = ledger.assessments.get(p.key)!;
-    return a.blocking || a.warning;
-  });
   return (
     <div className="stack">
       <div className="page-head">
@@ -60,10 +70,12 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
               : 'See what’s waiting and manage your account.'}
           </p>
         </div>
+        <PageAdd />
       </div>
       {isReviewer ? (
         <>
           <Tabs
+            id={tabsId}
             label="Family sections"
             value={section}
             onChange={setSection}
@@ -74,27 +86,23 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
               { value: 'settings', label: 'Settings' },
             ]}
           />
-          {section === 'queue' && (
-            <>
-              <NeedsYou flagged={flagged} onSettings={() => setSection('settings')} />
-              <Queue />
-            </>
-          )}
-          {section === 'tasks' && <Tasks />}
-          {section === 'people' && (
-            <>
-              <Accounts />
-              <MyAccount onSignOut={onSignOut} />
-            </>
-          )}
-          {section === 'settings' && (
-            <>
-              <Settings />
-              {ticktick && <TickTickPanel />}
-              <DataTools />
-              <Activity />
-            </>
-          )}
+          <TabPanel id={tabsId} value="queue" selected={section === 'queue'}>
+            <NeedsYou onSettings={() => setSection('settings')} />
+            <Queue />
+          </TabPanel>
+          <TabPanel id={tabsId} value="tasks" selected={section === 'tasks'}>
+            <Tasks />
+          </TabPanel>
+          <TabPanel id={tabsId} value="people" selected={section === 'people'}>
+            <Accounts />
+            <MyAccount onSignOut={onSignOut} />
+          </TabPanel>
+          <TabPanel id={tabsId} value="settings" selected={section === 'settings'}>
+            <Settings />
+            {ticktick && <TickTickPanel />}
+            <DataTools />
+            <Activity />
+          </TabPanel>
         </>
       ) : (
         <>
@@ -116,15 +124,18 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
   refund: 'Refund reward',
 };
 
-function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: () => void }) {
+function NeedsYou({ onSettings }: { onSettings: () => void }) {
   const { state, ledger, tickTickStatus, setState, notify } = useApp();
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
-  const requests = state.data.purchases.filter((p) => p.status === 'Requested');
-  const tasks = state.data.bonusTasks.filter((t) => t.status === 'Done');
-  const issues = tickTickIssues(tickTickStatus);
-  const count = requests.length + tasks.length + flagged.length + issues.length;
+  const {
+    requests,
+    repairs: flagged,
+    tasks,
+    issues,
+    count,
+  } = reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus));
   const dismiss = async (id: string) => {
     try {
       const r = await api(`${TICKTICK_API}/dismiss`, { id });
@@ -137,6 +148,13 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
   };
   const bal = ledger.wallet.available;
   const usable = ledger.wallet.usable;
+  const closeReview = () => {
+    setReview(null);
+    requestAnimationFrame(() => {
+      const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
+      (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+    });
+  };
   return (
     <Panel title={`Needs you${count ? ` (${count})` : ''}`} className="needs-you">
       {count === 0 ? (
@@ -150,10 +168,23 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
                 <span>
                   <span className="chip kind-fixed">Needs repair</span>{' '}
                   <strong>{p.id ?? 'Unknown purchase'}</strong> {p.quotedName}: {a.blocking ?? a.warning}
+                  {p.quotedPoints != null && usable && (
+                    <>
+                      {' '}
+                      · {fmt(p.quotedPoints)} pts · Balance after approval: {fmt(bal - (p.quotedPoints ?? 0))}
+                    </>
+                  )}
                 </span>
-                <button className="btn small primary" onClick={() => setFixing(p)}>
-                  Repair
-                </button>
+                <span className="row">
+                  <button className="btn small primary" onClick={() => setFixing(p)}>
+                    Repair
+                  </button>
+                  {p.status === 'Requested' && <CancelButton p={p} />}
+                </span>
+                <details>
+                  <summary className="small">History</summary>
+                  <p className="small muted">Request ID {p.id ?? 'unknown'}</p>
+                </details>
               </li>
             );
           })}
@@ -180,6 +211,7 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
               extra={
                 <p className="small muted">
                   Requested by {p.requestedBy ?? 'someone'}
+                  {p.quotedPoints != null && ` · ${fmt(p.quotedPoints)} pts`}
                   {usable &&
                     p.quotedPoints != null &&
                     ` · Balance after approval: ${fmt(bal - p.quotedPoints)}`}
@@ -219,7 +251,7 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
                   onClick={() => setTask(t)}
                   aria-label={`Approve ${t.name}`}
                 >
-                  Review
+                  Approve
                 </button>
               </div>
             </li>
@@ -227,14 +259,40 @@ function NeedsYou({ flagged, onSettings }: { flagged: Purchase[]; onSettings: ()
         </ul>
       )}
       {review && (
-        <Modal title={PURCHASE_TITLE.approve} onClose={() => setReview(null)}>
-          <PurchaseAction p={review} kind="approve" onDone={() => setReview(null)} />
+        <Modal title={PURCHASE_TITLE.approve} onClose={closeReview}>
+          <PurchaseAction p={review} kind="approve" onDone={closeReview} />
         </Modal>
       )}
-      {task && <TaskAction t={task} kind="approve" onClose={() => setTask(null)} />}
+      {task && (
+        <TaskAction
+          t={task}
+          kind="approve"
+          onClose={() => {
+            setTask(null);
+            requestAnimationFrame(() => {
+              const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
+              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+            });
+          }}
+        />
+      )}
       {fixing && (
-        <Modal title={`Repair ${fixing.id ?? 'purchase'}`} onClose={() => setFixing(null)}>
-          <RepairForm p={fixing} onDone={() => setFixing(null)} />
+        <Modal
+          title={`Repair ${fixing.id ?? 'purchase'}`}
+          onClose={() => {
+            setFixing(null);
+            requestAnimationFrame(() => {
+              const next = document.querySelector<HTMLElement>('.repair-row .btn, .needs-you .btn.primary');
+              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+            });
+          }}
+        >
+          <RepairForm
+            p={fixing}
+            onDone={() => {
+              setFixing(null);
+            }}
+          />
         </Modal>
       )}
     </Panel>
@@ -319,7 +377,11 @@ function CancelButton({ p }: { p: Purchase }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn small" onClick={() => setOpen(true)} aria-label={`Decline ${p.quotedName}`}>
+      <button
+        className="btn small danger"
+        onClick={() => setOpen(true)}
+        aria-label={`Decline ${p.quotedName}`}
+      >
         Decline
       </button>
       {open && (
@@ -393,10 +455,11 @@ function PurchaseAction({
         </div>
         {kind !== 'fulfill' && (
           <div>
-            <dt>After</dt>
+            <dt>{kind === 'approve' ? `Spend ${fmt(cost)}` : `Return ${fmt(cost)}`}</dt>
             <dd data-testid="projected">{fmt(kind === 'approve' ? projected : bal + cost)}</dd>
           </div>
         )}
+        {kind === 'fulfill' && <p className="small muted">Delivery does not change the balance.</p>}
       </dl>
       <p className="small">
         Requested by {p.requestedBy} on {p.requestDate && formatDate(p.requestDate)}.
@@ -581,8 +644,14 @@ type TaskKind = 'approve' | 'reverse' | 'cancel';
 const TASK_STEPS = ['Not started', 'In progress', 'Done', 'Approved'];
 
 function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClose: () => void }) {
-  const { run } = useApp();
+  const { run, ledger } = useApp();
   const [reason, setReason] = useState('');
+  const after =
+    kind === 'approve'
+      ? ledger.wallet.available + t.points
+      : kind === 'reverse'
+        ? ledger.wallet.available - t.points
+        : ledger.wallet.available;
   return (
     <Modal title={t.name} onClose={onClose}>
       <CommandForm
@@ -598,6 +667,14 @@ function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClos
         }
         onSubmit={() => run(`task.${kind}`, { id: t.id, reason, confirmed: true })}
       >
+        <p className="small">
+          {kind === 'approve'
+            ? `+${fmt(t.points)} pts`
+            : kind === 'reverse'
+              ? `−${fmt(t.points)} pts`
+              : 'No points change'}
+          {ledger.wallet.usable ? ` · Balance after: ${fmt(after)}` : ''}
+        </p>
         {kind === 'reverse' && (
           <Field label="Reason">
             <input required value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -757,7 +834,7 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
-      <Field label="Points">
+      <Field label="Points" hint="pts">
         <input type="number" min={1} max={100000} required {...bind('points')} />
       </Field>
       <Presets

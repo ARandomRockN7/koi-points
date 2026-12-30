@@ -30,6 +30,12 @@ const LEARNER: [QuickKind, IconName, string, string][] = [
   ['goal', 'target', 'Choose a goal', 'Pick what you’re saving for'],
 ];
 
+export function PageAdd() {
+  const { pageAdd, pickQuick } = useApp();
+  if (!pageAdd) return null;
+  return <QuickAdd onPick={pickQuick} />;
+}
+
 export function QuickAdd({ onPick }: { onPick: (k: QuickKind) => void }) {
   const { isReviewer } = useApp();
   const [open, setOpen] = useState(false);
@@ -201,7 +207,7 @@ export function VersionBadge() {
           setOpen(true);
           markSeen();
         }}
-        aria-label={`Version ${APP_VERSION}, see what’s new`}
+        aria-label={`Version ${APP_VERSION}, v${APP_VERSION}${fresh ? ' New' : ''}, see what’s new`}
       >
         v{APP_VERSION}
         {fresh && (
@@ -252,7 +258,7 @@ let theme: Theme = readTheme();
 export function applyTheme() {
   const dark = theme === 'dark' || (theme === 'system' && media().matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b2f52' : '#14284b');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#102d40' : '#102d40');
   listeners.forEach((l) => l());
 }
 export function setTheme(t: Theme) {

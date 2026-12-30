@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   addDays,
   addMonths,
@@ -17,7 +17,8 @@ import { fmt, isValidHabit, percent, signed, type CellState, type PeriodSummary 
 import type { Habit } from '../domain/types';
 import { Icon } from './icons';
 import { HabitRow } from './Today';
-import { CategoryFilter, Empty, Modal, Panel, Tabs, useApp, useNarrow, useSession } from './ui';
+import { PageAdd } from './Extras';
+import { CategoryFilter, Empty, Modal, Panel, TabPanel, Tabs, useApp, useNarrow, useSession } from './ui';
 
 const CELL: Record<CellState, { sym: string; label: string }> = {
   done: { sym: '✓', label: 'Done' },
@@ -47,21 +48,26 @@ export function Progress() {
   );
   const label =
     r.view === 'week' ? weekLabel(r.week) : r.view === 'month' ? formatMonth(r.month) : String(r.year);
+  const periodId = useId();
 
   return (
     <div className="stack">
       <div className="page-head">
         <h1>Progress</h1>
-        <div className="lifetime-chip" title="Lifetime balance does not change with the period">
-          <span>Lifetime available</span>
-          <strong data-testid="lifetime">
-            {ledger.wallet.usable ? fmt(ledger.wallet.available) : 'On hold'}
-          </strong>
+        <div className="row">
+          <div className="lifetime-chip" title="Lifetime balance does not change with the period">
+            <span>Lifetime available</span>
+            <strong data-testid="lifetime">
+              {ledger.wallet.usable ? fmt(ledger.wallet.available) : 'On hold'}
+            </strong>
+          </div>
+          <PageAdd />
         </div>
       </div>
 
       <div className="toolbar">
         <Tabs
+          id={periodId}
           label="Review period"
           value={r.view}
           options={views}
@@ -161,13 +167,15 @@ export function Progress() {
         </p>
       )}
 
-      {r.view === 'week' ? (
+      <TabPanel id={periodId} value="week" selected={r.view === 'week'}>
         <WeekView week={r.week} />
-      ) : r.view === 'month' ? (
+      </TabPanel>
+      <TabPanel id={periodId} value="month" selected={r.view === 'month'}>
         <MonthView month={r.month} />
-      ) : (
+      </TabPanel>
+      <TabPanel id={periodId} value="year" selected={r.view === 'year'}>
         <YearView year={r.year} meeting={r.meeting} />
-      )}
+      </TabPanel>
     </div>
   );
 }
@@ -229,6 +237,11 @@ function Summary({ s, label, compare }: { s: PeriodSummary; label: string; compa
   return (
     <Panel title={label} className="period-panel">
       <div data-testid="period-stats" className="stack-sm">
+        <p className="period-lead">
+          {s.days
+            ? `${fmt(s.done)} of ${fmt(s.eligible)} habits done across ${fmt(s.days)} marked ${s.days === 1 ? 'day' : 'days'}.`
+            : 'No habits marked in this period yet.'}
+        </p>
         <div className="headline">
           <div className="headline-main">
             <strong data-testid="period-earned">{fmt(s.earned)}</strong>
@@ -468,6 +481,7 @@ function MonthView({ month }: { month: string }) {
   const [mode, setMode] = useSession<'calendar' | 'grid' | 'list'>('progress-layout', () =>
     window.innerWidth < 700 ? 'calendar' : 'grid',
   );
+  const layoutId = useId();
   const [cell, setCell] = useState<CellRef | null>(null);
   const [selDay, setSelDay] = useState<string | null>(null);
   const [habit, setHabit] = useState<string | null>(progressHabit);
@@ -525,6 +539,7 @@ function MonthView({ month }: { month: string }) {
         title="Habit by day"
         action={
           <Tabs
+            id={layoutId}
             small
             label="Layout"
             value={mode}
@@ -538,149 +553,166 @@ function MonthView({ month }: { month: string }) {
         }
       >
         {filter}
-        {mode === 'calendar' ? (
-          <ul className="legend" aria-label="Legend">
-            <li>
-              <span className="cal-key tracked" aria-hidden /> Habits done
-            </li>
-            <li>
-              <span aria-hidden>★</span> Perfect day
-            </li>
-            <li>
-              <span className="cal-key untracked" aria-hidden /> Not tracked
-            </li>
-          </ul>
-        ) : (
-          <Legend />
-        )}
         {habits.length === 0 ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
-        ) : mode === 'calendar' ? (
-          <Calendar month={month}>
-            {(d) => {
-              const x = ledger.day(d);
-              const kind =
-                x.eligible === 0
-                  ? 'none'
-                  : d > ledger.today
-                    ? 'future'
-                    : x.perfect
-                      ? 'perfect'
-                      : x.recorded
-                        ? 'tracked'
-                        : 'untracked';
-              const text =
-                kind === 'none'
-                  ? 'no habits'
-                  : kind === 'future'
-                    ? 'upcoming'
-                    : kind === 'untracked'
-                      ? 'not tracked'
-                      : `${x.done} of ${x.eligible} done${x.perfect ? ', perfect day' : ''}`;
-              return (
-                <button
-                  className={`cal-day ${kind} ${d === detailDay ? 'sel' : ''}`}
-                  aria-label={`${formatDate(d)}: ${text}`}
-                  aria-pressed={d === detailDay}
-                  onClick={() => setSelDay(d)}
-                >
-                  <small>{parts(d).d}</small>
-                  <strong aria-hidden>
-                    {kind === 'perfect' ? '★' : kind === 'tracked' ? x.done : kind === 'future' ? '·' : ''}
-                  </strong>
-                </button>
-              );
-            }}
-          </Calendar>
-        ) : mode === 'grid' ? (
-          <div className="heat-scroll" tabIndex={0} role="region" aria-label="Habit grid, scrolls sideways">
-            <table className="heat">
-              <thead>
-                <tr>
-                  <th scope="col" className="heat-name">
-                    Habit
-                  </th>
-                  {days.map((d) => (
-                    <th key={d} scope="col">
-                      <button
-                        className={`day-btn ${d === detailDay ? 'sel' : ''}`}
-                        onClick={() => setSelDay(d)}
-                        aria-label={`Show ${formatDate(d)}`}
-                      >
-                        {parts(d).d}
-                        <small>{WEEKDAYS[weekday(d)].slice(0, 2)}</small>
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col">Done</th>
-                </tr>
-              </thead>
-              <tbody>
-                {habits.map((h) => (
-                  <tr key={h.id}>
-                    <th scope="row" className="heat-name">
-                      <HabitName h={h} onOpen={setHabit} />
-                    </th>
-                    {days.map((d) => (
-                      <td key={d}>
-                        <Cell
-                          h={h}
-                          d={d}
-                          onPick={(c) => {
-                            setSelDay(d);
-                            setCell(c);
-                          }}
-                        />
-                      </td>
-                    ))}
-                    <td className="total">{ledger.habitTotals(h, days).done}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         ) : (
-          <div className="stack">
-            <ul className="plain divided">
-              {habits.map((h) => {
-                const t = ledger.habitTotals(h, days);
-                return (
-                  <li key={h.id} className="lib-row">
-                    <HabitName h={h} onOpen={setHabit} />
-                    <span className="small">
-                      ✓ {t.done} · — {t.missed} · ○ {t.eligible - t.done - t.missed} · {fmt(t.points)} pts
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <ol className="day-list">
-              {days.map((d) => {
-                const x = ledger.day(d);
-                return (
-                  <li key={d}>
-                    <details>
-                      <summary>
-                        <span>
-                          {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
-                        </span>
+          <>
+            <TabPanel id={layoutId} value="calendar" selected={mode === 'calendar'}>
+              <ul className="legend" aria-label="Legend">
+                <li>
+                  <span className="cal-key tracked" aria-hidden /> Habits done
+                </li>
+                <li>
+                  <span aria-hidden>★</span> Perfect day
+                </li>
+                <li>
+                  <span className="cal-key untracked" aria-hidden /> Not tracked
+                </li>
+              </ul>
+              <Calendar month={month}>
+                {(d) => {
+                  const x = ledger.day(d);
+                  const kind =
+                    x.eligible === 0
+                      ? 'none'
+                      : d > ledger.today
+                        ? 'future'
+                        : x.perfect
+                          ? 'perfect'
+                          : x.recorded
+                            ? 'tracked'
+                            : 'untracked';
+                  const text =
+                    kind === 'none'
+                      ? 'no habits'
+                      : kind === 'future'
+                        ? 'upcoming'
+                        : kind === 'untracked'
+                          ? 'not tracked'
+                          : `${x.done} of ${x.eligible} done${x.perfect ? ', perfect day' : ''}`;
+                  return (
+                    <button
+                      className={`cal-day ${kind} ${d === detailDay ? 'sel' : ''}`}
+                      aria-label={`${parts(d).d}${
+                        kind === 'perfect' ? '★' : kind === 'tracked' ? x.done : kind === 'future' ? '·' : ''
+                      } ${formatDate(d)}: ${text}`}
+                      aria-pressed={d === detailDay}
+                      onClick={() => setSelDay(d)}
+                    >
+                      <small>{parts(d).d}</small>
+                      <strong aria-hidden>
+                        {kind === 'perfect'
+                          ? '★'
+                          : kind === 'tracked'
+                            ? x.done
+                            : kind === 'future'
+                              ? '·'
+                              : ''}
+                      </strong>
+                    </button>
+                  );
+                }}
+              </Calendar>
+            </TabPanel>
+            <TabPanel id={layoutId} value="grid" selected={mode === 'grid'}>
+              <Legend />
+              <div
+                className="heat-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Habit grid, scrolls sideways"
+              >
+                <table className="heat">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="heat-name">
+                        Habit
+                      </th>
+                      {days.map((d) => (
+                        <th key={d} scope="col">
+                          <button
+                            className={`day-btn ${d === detailDay ? 'sel' : ''}`}
+                            onClick={() => setSelDay(d)}
+                            aria-label={`Show ${formatDate(d)}`}
+                          >
+                            {parts(d).d}
+                            <small>{WEEKDAYS[weekday(d)].slice(0, 2)}</small>
+                          </button>
+                        </th>
+                      ))}
+                      <th scope="col">Done</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {habits.map((h) => (
+                      <tr key={h.id}>
+                        <th scope="row" className="heat-name">
+                          <HabitName h={h} onOpen={setHabit} />
+                        </th>
+                        {days.map((d) => (
+                          <td key={d}>
+                            <Cell
+                              h={h}
+                              d={d}
+                              onPick={(c) => {
+                                setSelDay(d);
+                                setCell(c);
+                              }}
+                            />
+                          </td>
+                        ))}
+                        <td className="total">{ledger.habitTotals(h, days).done}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TabPanel>
+            <TabPanel id={layoutId} value="list" selected={mode === 'list'}>
+              <Legend />
+              <div className="stack">
+                <ul className="plain divided">
+                  {habits.map((h) => {
+                    const t = ledger.habitTotals(h, days);
+                    return (
+                      <li key={h.id} className="lib-row">
+                        <HabitName h={h} onOpen={setHabit} />
                         <span className="small">
-                          {x.eligible === 0
-                            ? 'No habits'
-                            : d > ledger.today
-                              ? 'Upcoming'
-                              : x.recorded
-                                ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
-                                : 'Not tracked'}
+                          ✓ {t.done} · — {t.missed} · ○ {t.eligible - t.done - t.missed} · {fmt(t.points)} pts
                         </span>
-                      </summary>
-                      {dayList(d)}
-                    </details>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <ol className="day-list">
+                  {days.map((d) => {
+                    const x = ledger.day(d);
+                    return (
+                      <li key={d}>
+                        <details>
+                          <summary>
+                            <span>
+                              {WEEKDAYS[weekday(d)].slice(0, 3)} {parts(d).d}
+                            </span>
+                            <span className="small">
+                              {x.eligible === 0
+                                ? 'No habits'
+                                : d > ledger.today
+                                  ? 'Upcoming'
+                                  : x.recorded
+                                    ? `${x.done}/${x.eligible} done · +${fmt(x.earned)}`
+                                    : 'Not tracked'}
+                            </span>
+                          </summary>
+                          {dayList(d)}
+                        </details>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </TabPanel>
+          </>
         )}
       </Panel>
       <Panel

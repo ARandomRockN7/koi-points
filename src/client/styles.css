@@ -1,24 +1,24 @@
 :root {
-  --bg: #f2f6f7;
+  --bg: #f3f7f6;
   --card: #ffffff;
   --raised: #ffffff;
-  --ink: #17243a;
-  --heading: #14284b;
-  --heading-2: #233d68;
-  --muted: #52617a;
+  --ink: #143044;
+  --heading: #143044;
+  --heading-2: #1d4458;
+  --muted: #506879;
   --line: #c9d5de;
   --line-soft: #e2e9ee;
-  --brand-surface: #14284b;
-  --brand-surface-2: #233d68;
-  --teal: #0b6e69;
+  --brand-surface: #102d40;
+  --brand-surface-2: #1d4458;
+  --teal: #09685f;
   --teal-hover: #08534f;
   --on-accent: #ffffff;
   --teal-dark: #08534f;
   --mint: #e3f3ee;
   --mint-2: #c4e6dc;
-  --gold: #f0b43c;
-  --gold-soft: #fdf1d3;
-  --gold-ink: #6b4a00;
+  --gold: #ffcb71;
+  --gold-soft: #fff1d4;
+  --gold-ink: #5c3d00;
   --gold-line: #e6c77e;
   --lavender: #6a58c9;
   --miss: #8a4b2f;
@@ -70,18 +70,18 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0c1424;
-  --card: #142238;
-  --raised: #1c2d48;
-  --ink: #eef3fb;
-  --heading: #eef3fb;
-  --heading-2: #d3deef;
-  --muted: #a3b3cc;
-  --line: #2a3c58;
-  --line-soft: #22324c;
-  --brand-surface: #1b2f52;
-  --brand-surface-2: #2a4168;
-  --teal: #3cc7bd;
+  --bg: #0d1923;
+  --card: #162935;
+  --raised: #1c3340;
+  --ink: #f0f7fb;
+  --heading: #f0f7fb;
+  --heading-2: #d5e4ee;
+  --muted: #b0c4d1;
+  --line: #304651;
+  --line-soft: #243944;
+  --brand-surface: #102d40;
+  --brand-surface-2: #1d4458;
+  --teal: #8be6cf;
   --teal-hover: #8fe3da;
   --on-accent: #06201e;
   --teal-dark: #8fe3da;
@@ -787,15 +787,92 @@ input[type='checkbox'] {
   flex-direction: column;
   gap: 8px;
 }
+.day-summary.kp-day {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  color: #fff;
+  background: #113748;
+  border-color: #255365;
+}
+.day-summary.kp-day .day-line strong,
+.day-summary.kp-day .kp-inner button {
+  color: #fff;
+}
+.day-summary.kp-day .kp-inner button {
+  color: #92f2d8;
+}
+.kp-inner {
+  padding: 16px 18px 8px;
+}
+.kp-inner p {
+  color: #c5dedf;
+  font-size: 0.875rem;
+  margin: 6px 0 0;
+}
+.kp-inner button {
+  color: #92f2d8;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+.kp-day.is-perfect {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.kp-day.is-perfect .kp-inner p {
+  color: #ffdc99;
+}
 .day-line {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
+}
+.day-line strong {
+  font-size: clamp(1.32rem, 2.3vw, 1.75rem);
+  letter-spacing: -0.03em;
 }
 .earned {
   font-weight: 800;
   font-size: 1.15rem;
   color: var(--teal-dark);
+}
+.date-actions,
+.page-head .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.habit-chevron {
+  color: var(--muted);
+  margin-left: 4px;
+}
+.form-preview {
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--mint);
+}
+.period-lead {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+[role='tabpanel'] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+[role='tabpanel'][hidden] {
+  display: none;
+}
+.goal-strip.static {
+  cursor: default;
 }
 .habit-list {
   list-style: none;
@@ -2121,7 +2198,8 @@ option {
   grid-row: 2;
   margin: 0;
 }
-.date-head > .btn {
+.date-head > .btn,
+.date-head > .date-actions {
   grid-column: 2;
   grid-row: 1;
   position: relative;
@@ -2259,8 +2337,10 @@ option {
   border-color: var(--gold-line);
 }
 .day-summary.celebrate {
-  background: var(--gold-soft);
   animation: glow 1.2s ease-out;
+}
+.day-summary.celebrate:not(.kp-day) {
+  background: var(--gold-soft);
 }
 @keyframes glow {
   from {
@@ -2876,7 +2956,7 @@ option {
     height: 44px;
   }
   .mark.missed {
-    min-width: 40px;
+    min-width: 44px;
     min-height: 44px;
   }
   .more-btn {
@@ -2940,23 +3020,15 @@ option {
   .nav a.nav-extra {
     display: none;
   }
-  .quick-add {
-    position: fixed;
-    right: max(16px, env(safe-area-inset-right));
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
-    width: 56px;
-    height: 56px;
+  .page-head .quick-add,
+  .date-head .quick-add {
+    min-width: 44px;
+    min-height: 44px;
     margin: 0;
-    padding: 0;
-    border-radius: 50%;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-    z-index: 16;
-  }
-  body:has(dialog[open]) .quick-add {
-    visibility: hidden;
+    padding: 8px 12px;
   }
   .quick-label {
-    display: none;
+    display: inline;
   }
   .main-foot {
     display: block;
@@ -2970,23 +3042,6 @@ option {
     padding: 12px max(12px, env(safe-area-inset-right))
       calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px) max(12px, env(safe-area-inset-left));
   }
-  body:has(.quick-add) .main {
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 88px);
-  }
-  /* Leave a right rail so the floating Add button sits beside cards, not on them. */
-  body:has(.quick-add) .list-head,
-  body:has(.quick-add) .habit-list,
-  body:has(.quick-add) .bonus-row,
-  body:has(.quick-add) .goal,
-  body:has(.quick-add) .wallet,
-  body:has(.quick-add) .featured,
-  body:has(.quick-add) .reward-grid,
-  body:has(.quick-add) .log,
-  body:has(.quick-add) .panel,
-  body:has(.quick-add) .chips,
-  body:has(.quick-add) .queue-group {
-    margin-right: 68px;
-  }
   .panel-body {
     padding: 12px;
   }
@@ -2996,9 +3051,6 @@ option {
   .toast-region {
     right: 12px;
     bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
-  }
-  body:has(.quick-add) .toast-region {
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 80px);
   }
   body dialog.modal .toast-region {
     top: calc(env(safe-area-inset-top) + 12px);
@@ -3051,9 +3103,14 @@ option {
     font-size: 1.35rem;
     min-height: 28px;
   }
-  .day-summary {
-    padding: 10px 12px;
-    gap: 6px;
+  .day-summary.kp-day {
+    padding: 0;
+  }
+  .kp-inner {
+    padding: 10px 14px 6px;
+  }
+  .kp-track {
+    height: 54px;
   }
   .tiles dd {
     font-size: 1.05rem;
@@ -3198,6 +3255,11 @@ option {
   .steps li + li::before {
     width: 8px;
     margin: 0 2px 0 4px;
+  }
+}
+@media (max-width: 370px) {
+  .habit .cat-icon {
+    display: none;
   }
 }
 @media (max-width: 480px) {

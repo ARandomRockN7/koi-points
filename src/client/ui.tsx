@@ -1,11 +1,15 @@
 import {
+  cloneElement,
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useId,
   useRef,
   useState,
   useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import type { Ledger } from '../domain/scoring';
@@ -51,6 +55,11 @@ export interface Ctx {
   openHabitProgress: (habitId: string, date: string) => void;
   progressHabit: string | null;
   clearProgressHabit: () => void;
+  pageAdd: boolean;
+  pickQuick: (kind: import('./Extras').QuickKind) => void;
+  openQueue: () => void;
+  queueIntent: boolean;
+  clearQueueIntent: () => void;
 }
 
 export const AppCtx = createContext<Ctx>(null!);
@@ -155,12 +164,38 @@ export function Modal({
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const described = [hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const child = isValidElement(children)
+    ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+        id: (children as ReactElement<{ id?: string }>).props.id ?? id,
+        'aria-describedby': described,
+        'aria-invalid': error ? true : undefined,
+      })
+    : children;
   return (
     <label className="field">
       <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
+      {child}
+      {hint && <small id={hintId}>{hint}</small>}
+      {error && (
+        <small id={errorId} className="field-error">
+          {error}
+        </small>
+      )}
     </label>
   );
 }
@@ -218,14 +253,16 @@ export function CommandForm({
   const { busy, lastError, submitting } = useApp();
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState('');
+  const [validated, setValidated] = useState(false);
   const errorId = useId();
   const form = useRef<HTMLFormElement>(null);
   return (
     <form
       ref={form}
-      className={`form ${error ? 'has-error' : ''}`}
+      className={`form ${error ? 'has-error' : ''} ${validated ? 'was-validated' : ''}`}
       aria-describedby={error ? errorId : undefined}
       onInvalidCapture={(e) => {
+        setValidated(true);
         // Reveal fields tucked inside a collapsed section so their message can be seen.
         for (
           let el = (e.target as HTMLElement).parentElement;
@@ -233,9 +270,12 @@ export function CommandForm({
           el = el.parentElement
         )
           if (el instanceof HTMLDetailsElement) el.open = true;
+        const first = form.current?.querySelector<HTMLElement>(':invalid');
+        first?.focus();
       }}
       onSubmit={async (e) => {
         e.preventDefault();
+        setValidated(true);
         setError('');
         lastError.current = '';
         const retry = () => {
@@ -378,31 +418,82 @@ export function CategoryFilter({
 }
 
 export function Tabs<T extends string>({
+  id,
   label,
   value,
   options,
   onChange,
   small,
 }: {
+  id: string;
   label: string;
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;
   small?: boolean;
 }) {
+  const move = (next: T) => {
+    onChange(next);
+    requestAnimationFrame(() => document.getElementById(`${id}-tab-${next}`)?.focus());
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = options.findIndex((o) => o.value === value);
+    if (i < 0) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const n = e.key === 'ArrowRight' ? (i + 1) % options.length : (i - 1 + options.length) % options.length;
+      move(options[n].value);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      move(options[0].value);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      move(options[options.length - 1].value);
+    }
+  };
   return (
-    <div className={`tabs ${small ? 'small' : ''}`} role="tablist" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="tab"
-          aria-selected={value === o.value}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
+    <div className={`tabs ${small ? 'small' : ''}`} role="tablist" aria-label={label} onKeyDown={onKey}>
+      {options.map((o) => {
+        const selected = value === o.value;
+        return (
+          <button
+            key={o.value}
+            id={`${id}-tab-${o.value}`}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            aria-controls={`${id}-panel-${o.value}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function TabPanel({
+  id,
+  value,
+  selected,
+  children,
+}: {
+  id: string;
+  value: string;
+  selected: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="tabpanel"
+      id={`${id}-panel-${value}`}
+      aria-labelledby={`${id}-tab-${value}`}
+      hidden={!selected}
+      tabIndex={selected ? 0 : undefined}
+    >
+      {selected ? children : null}
     </div>
   );
 }

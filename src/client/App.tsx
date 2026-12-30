@@ -15,6 +15,7 @@ import {
   VersionBadge,
   type QuickKind,
 } from './Extras';
+import { reviewQueue } from './presentation';
 import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
@@ -23,7 +24,7 @@ import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Avatar, Modal, profileName, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Avatar, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -269,6 +270,8 @@ function Workspace({
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
   const [tickTickStatus, setTickTickStatus] = useState<TickTickStatus | null>(null);
+  const [queueIntent, setQueueIntent] = useState(false);
+  const narrow = useNarrow(760);
   const told = useRef(new Set<string>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const shownView = useRef(view);
@@ -553,13 +556,22 @@ function Workspace({
     },
     progressHabit,
     clearProgressHabit: () => setProgressHabit(null),
+    pageAdd: state.data.settings.initialized && user.role !== 'viewer' && narrow,
+    pickQuick: setAdding,
+    openQueue: () => {
+      setQueueIntent(true);
+      sessionStorage.setItem(`khoi:${profile}:family-tab`, JSON.stringify('queue'));
+      go('family');
+    },
+    queueIntent,
+    clearQueueIntent: () => setQueueIntent(false),
   };
 
   const initialized = state.data.settings.initialized;
-  const pending =
-    state.data.purchases.filter((p) => p.status === 'Requested').length +
-    state.data.bonusTasks.filter((t) => t.status === 'Done').length +
-    tickTickIssues(tickTickStatus).length;
+  const pending = isReviewer
+    ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count
+    : 0;
+  const canAdd = initialized && user.role !== 'viewer';
 
   return (
     <AppCtx.Provider value={ctx}>
@@ -614,7 +626,7 @@ function Workspace({
         </div>
       </header>
       <nav className="nav" aria-label="Main">
-        {initialized && user.role !== 'viewer' && <QuickAdd onPick={setAdding} />}
+        {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
         {NAV.map((n) => (
           <a
             key={n.view}
