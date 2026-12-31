@@ -122,18 +122,18 @@ describe('Supabase connection', () => {
         })
       ).status,
     ).toBe(200);
-    expect((await call('workspaces/practice/setup', {})).status).toBe(200);
-    const r = await call('workspaces/practice/command', {
+    expect((await call('workspaces/personal/setup', {})).status).toBe(200);
+    const r = await call('workspaces/personal/command', {
       type: 'checkin.set',
       requestId: 'r1',
-      date: '2026-11-18',
+      date: '2026-12-05',
       habitId: 'G001',
-      status: 'Missed',
+      status: 'Done',
     });
-    expect(r.data.result.delta).toBe(-20);
+    expect(r.data.result.delta).toBeGreaterThan(0);
     // An expired access token is refreshed.
     cookie = cookie.replace(/khoi_at=[^;]*/, 'khoi_at=expired');
-    expect((await call('workspaces/practice/state')).status).toBe(200);
+    expect((await call('workspaces/personal/state')).status).toBe(200);
     expect(cookie).not.toContain('expired');
   });
 
@@ -206,27 +206,30 @@ describe('local persistence', () => {
     await db.admin('member.bootstrap', { user_id: id, email: 'p@example.com', display_name: 'P' });
     let token = (await db.signIn('p@example.com', 'long-password'))!.accessToken;
     let store = new Store(db, TEST_CLOCK);
-    await store.write(token, 'practice', (w) =>
-      w.applyImport(handoff.snapshot('practice', w.today()), { actor: 'P', kind: 'setup' }),
+    await store.write(token, 'personal', (w) =>
+      w.applyImport(handoff.snapshot('personal', w.today()), { actor: 'P', kind: 'setup' }),
     );
+    const before = await store.read(token, 'personal', (w) => w.ledger().wallet.available);
     const cmd = {
       type: 'checkin.set',
       requestId: 'x',
-      date: '2026-11-18',
+      date: '2026-12-05',
       habitId: 'G001',
-      status: 'Missed',
+      status: 'Done',
     };
     store.failNextCommit = true;
     await expect(
-      store.write(token, 'practice', (w) => w.execute(cmd, { name: 'P', role: 'reviewer' })),
+      store.write(token, 'personal', (w) => w.execute(cmd, { name: 'P', role: 'reviewer' })),
     ).rejects.toThrow();
-    expect(await store.read(token, 'practice', (w) => w.ledger().wallet.available)).toBe(5424);
-    await store.write(token, 'practice', (w) => w.execute(cmd, { name: 'P', role: 'reviewer' }));
+    expect(await store.read(token, 'personal', (w) => w.ledger().wallet.available)).toBe(before);
+    await store.write(token, 'personal', (w) => w.execute(cmd, { name: 'P', role: 'reviewer' }));
+    const after = await store.read(token, 'personal', (w) => w.ledger().wallet.available);
+    expect(after).toBeGreaterThan(before!);
     await db.close!();
     db = await localBackend(dir);
     token = (await db.signIn('p@example.com', 'long-password'))!.accessToken;
     store = new Store(db, TEST_CLOCK);
-    expect(await store.read(token, 'practice', (w) => w.ledger().wallet.available)).toBe(5404);
+    expect(await store.read(token, 'personal', (w) => w.ledger().wallet.available)).toBe(after);
     await db.close!();
     rmSync(dir, { recursive: true, force: true });
   });

@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Open http://127.0.0.1:4310. On the first start, the server writes a one-time setup code to `local-data/setup-code.txt`. Enter it with your name, email and a password to create the first family reviewer. Then choose **Set up Family** or **Set up Practice**.
+Open http://127.0.0.1:4310. On the first start, the server writes a one-time setup code to `local-data/setup-code.txt`. Enter it with your name, email and a password to create the first family reviewer. Sign-in then opens the family workspace. If it is not set up yet, a reviewer can load the starting data.
 
 Local data is stored in `local-data/pg`. Set `KHOI_DATA_DIR` to keep it somewhere else.
 
@@ -22,7 +22,7 @@ For development with live reload, run `npm run dev` and open the address Vite pr
 
 ## Supply the handoff data
 
-The starting habits, rewards and practice history come from the extracted handoff folder. They are not included in this source.
+The starting family habits and rewards come from the extracted handoff folder. They are not included in this source.
 
 By default the app looks in its parent folder, so placing this project at `Khoi/app` beside `Khoi/data` works as is. If the handoff lives elsewhere, point `KHOI_HANDOFF_DIR` at the folder that contains `data/`, or at the `data` folder itself:
 
@@ -30,7 +30,7 @@ By default the app looks in its parent folder, so placing this project at `Khoi/
 KHOI_HANDOFF_DIR=/path/to/Khoi npm start
 ```
 
-The app reads `personal.json`, `practice.json` and `starter-schedule.csv` into private storage. You can also import a snapshot or a V6 `.xlsx` workbook from **Family → Settings → Data and backups**.
+The app reads `personal.json` and `starter-schedule.csv` into private storage. Family history already stored from earlier imports stays in place and still counts toward points, check-ins and the log.
 
 ## Accounts and roles
 
@@ -46,7 +46,6 @@ The server checks every action, and Postgres row-level security enforces the sam
 
 ## Everyday use
 
-- Switch between the Family and Practice workspaces with the label in the top bar. Practice is marked in gold.
 - On **Today**, tap the round check to mark a habit done. Tap the habit’s name to clear a mark, add a note or see its progress.
 - **Progress** has week, month and year views.
 - **Log** lists each day’s activity, the points it changed and the running balance, with search and filters.
@@ -119,7 +118,7 @@ npx vercel env add SUPABASE_URL production
 npx vercel --prod
 ```
 
-`vercel.json` builds the site and sends `/api` requests to the function in `api/index.js`. `.vercelignore` keeps local data, databases, workbooks and secrets out of the upload. Do not upload `.env.local`, `local-data`, workbooks or login files.
+`vercel.json` builds the site and sends `/api` requests to the function in `api/index.js`. `.vercelignore` keeps local data, databases and secrets out of the upload. Do not upload `.env.local`, `local-data` or login files.
 
 ### Use a Cloudflare domain
 
@@ -161,7 +160,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm test` covers scoring, imports, roles, row-level security on local Postgres and TickTick sync against a mock API. `npm run test:e2e` builds the app and runs browser tests against a temporary database.
+`npm test` covers scoring, roles, row-level security on local Postgres and TickTick sync against a mock API. `npm run test:e2e` builds the app and runs browser tests against a temporary database.
 
 ## How it fits together
 

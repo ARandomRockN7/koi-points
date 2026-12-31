@@ -7,7 +7,7 @@ const today = '2026-12-30';
 function sample(): WorkspaceData {
   return {
     settings: {
-      profile: 'practice',
+      profile: 'personal',
       timeZone: 'America/Los_Angeles',
       selectedRewardId: 'R1',
       learnerName: 'Demo',

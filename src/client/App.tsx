@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { initialReview, type ReviewState } from '../domain/review';
 import { fmt, Ledger } from '../domain/scoring';
-import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
 import { Family, TaskForm } from './Family';
@@ -18,7 +17,7 @@ import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Modal, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -78,137 +77,44 @@ function FullMessage({ title, text, retry }: { title: string; text?: string; ret
   );
 }
 
-interface WsInfo {
-  profile: Profile;
-  initialized: boolean;
-  handoff: boolean;
-}
-
 function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => void }) {
   const [user, setUser] = useState(signedIn);
   useEffect(() => setUser(signedIn), [signedIn]);
-  const [list, setList] = useState<WsInfo[] | null>(null);
-  const [integrations, setIntegrations] = useState<string[]>([]);
-  const [profile, setProfile] = useState<Profile | null>(() => {
-    if (new URLSearchParams(location.search).has('ticktick')) {
-      sessionStorage.setItem('khoi:profile', 'personal');
-      sessionStorage.setItem('khoi:personal:family-tab', JSON.stringify('settings'));
-      return 'personal';
-    }
-    const p = sessionStorage.getItem('khoi:profile');
-    return isProfile(p) ? p : 'personal';
-  });
+  const [integrations, setIntegrations] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       setError(null);
       const r = await api('workspaces');
-      setList(r.workspaces);
       setIntegrations(r.integrations ?? []);
     } catch (e) {
       setError((e as Error).message);
     }
   }, []);
   useEffect(() => {
+    if (new URLSearchParams(location.search).has('ticktick')) {
+      sessionStorage.setItem('khoi:personal:family-tab', JSON.stringify('settings'));
+    }
+    sessionStorage.removeItem('khoi:profile');
     load();
   }, [load]);
-  const choose = (p: Profile | null) => {
-    if (p) sessionStorage.setItem('khoi:profile', p);
-    else sessionStorage.removeItem('khoi:profile');
-    setProfile(p);
-    if (!p) load();
-  };
   const signOut = async () => {
     await api('auth/logout', {}).catch(() => {});
     sessionStorage.clear();
     onSignOut();
   };
 
-  if (profile && list)
+  if (integrations)
     return (
       <Workspace
-        key={profile}
         user={user}
         setUser={setUser}
-        profile={profile}
-        ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-        onSwitch={() => choose(profile === 'personal' ? 'practice' : 'personal')}
+        ticktick={user.role !== 'viewer' && integrations.includes('ticktick')}
         onSignOut={signOut}
       />
     );
-  if (error && !list) return <FullMessage title="Couldn’t load workspaces" text={error} retry={load} />;
-  if (!list) return <FullMessage title="Loading…" />;
-
-  const setup = async (p: Profile) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`workspaces/${p}/setup`, {});
-      choose(p);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <main className="center-screen">
-      <div className="chooser">
-        <h1>Opening your space…</h1>
-        <p className="muted">Choose a workspace.</p>
-        {error && (
-          <p className="alert error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="chooser-grid">
-          {list.map((w) => (
-            <section key={w.profile} className={`panel choice ${w.profile}`}>
-              <div className="panel-body">
-                <h2>{w.profile === 'personal' ? 'Family' : 'Practice'}</h2>
-                <p>
-                  {w.profile === 'personal'
-                    ? 'Khoi’s real habits, points and rewards.'
-                    : 'Sample activity from fall 2026 to explore safely. It never touches family data.'}
-                </p>
-                {w.initialized ? (
-                  <button className="btn primary" onClick={() => choose(w.profile)}>
-                    Open {profileName(w.profile)}
-                  </button>
-                ) : user.role === 'reviewer' ? (
-                  w.handoff ? (
-                    <div className="row">
-                      <button className="btn primary" disabled={busy} onClick={() => setup(w.profile)}>
-                        Set up {profileName(w.profile)}
-                      </button>
-                      <button className="link small" onClick={() => choose(w.profile)}>
-                        Restore or import a file
-                      </button>
-                    </div>
-                  ) : (
-                    <button className="btn primary" onClick={() => choose(w.profile)}>
-                      Import data for {profileName(w.profile)}
-                    </button>
-                  )
-                ) : (
-                  <p className="muted">A reviewer needs to set this up first.</p>
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-        <div className="row">
-          <button className="btn ghost" onClick={signOut}>
-            Sign out
-          </button>
-          <ThemeToggle />
-          <VersionBadge />
-        </div>
-      </div>
-    </main>
-  );
+  if (error) return <FullMessage title="Couldn’t open the family workspace" text={error} retry={load} />;
+  return <FullMessage title="Loading…" />;
 }
 
 interface Toast {
@@ -254,18 +160,15 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
 function Workspace({
   user,
   setUser,
-  profile,
   ticktick,
-  onSwitch,
   onSignOut,
 }: {
   user: User;
   setUser: (user: User) => void;
-  profile: Profile;
   ticktick: boolean;
-  onSwitch: () => void;
   onSignOut: () => void;
 }) {
+  const profile = 'personal' as const;
   const [state, setStateRaw] = useState<AppState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [view, setView] = useState<View>(readView);
@@ -620,23 +523,12 @@ function Workspace({
       >
         Skip to content
       </a>
-      <header className={`topbar ${profile}`}>
+      <header className="topbar">
         <div className="topbar-inner">
           <span className="brand">
             <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
             Khoi’s points
           </span>
-          <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
-            {profile === 'practice' ? (
-              <>
-                PRACTICE<span className="ws-extra"> · sample data</span>
-              </>
-            ) : (
-              'Family'
-            )}
-            <span aria-hidden> ▾</span>
-            <span className="sr-only">, switch workspace</span>
-          </button>
           {initialized && (
             <button
               className="top-balance"
@@ -878,14 +770,6 @@ function Workspace({
                 Projects
               </button>
             )}
-            <button
-              onClick={() => {
-                setSheet(null);
-                onSwitch();
-              }}
-            >
-              Switch workspace
-            </button>
           </div>
         </Modal>
       )}

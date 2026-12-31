@@ -20,7 +20,7 @@ const backend = remote ?? (await localBackend(join(dataDir, 'pg')));
 let setupCode = process.env.KHOI_SETUP_CODE;
 
 if (!remote) {
-  if (existsSync(join(handoffDataDir(handoffDir), 'practice.json'))) {
+  if (existsSync(join(handoffDataDir(handoffDir), 'personal.json'))) {
     const seeded = await uploadSeeds(backend, handoffDir);
     if (seeded.length) console.log(`Loaded starting data: ${seeded.join(', ')}`);
   } else if (!(await backend.admin<string[]>('seed.list')).length) {

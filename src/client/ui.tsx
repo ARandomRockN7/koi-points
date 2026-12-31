@@ -70,15 +70,8 @@ export interface Ctx {
 export const AppCtx = createContext<Ctx>(null!);
 export const useApp = () => useContext(AppCtx);
 
-export const profileName = (p: Profile) => (p === 'practice' ? 'Practice' : 'Family');
-
 export function WorkspaceTag() {
-  const { profile } = useApp();
-  return (
-    <span className={`ws-tag ${profile}`}>
-      {profile === 'practice' ? 'Practice workspace' : 'Family workspace'}
-    </span>
-  );
+  return <span className="ws-tag personal">Family workspace</span>;
 }
 
 export function Panel({

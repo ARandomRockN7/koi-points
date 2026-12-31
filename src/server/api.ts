@@ -1,10 +1,10 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
-import { DomainError, isProfile, PROFILES, type Profile } from '../domain/types';
+import { DomainError } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
-import { pack, PRACTICE_OPENING_DATE, Seeds, unpack } from './handoff';
+import { pack, Seeds, unpack } from './handoff';
 import { CALLBACK_PATH, tickTickIntegration, type TickTickConfig } from './integrations';
 import { integrationCallback, integrationRoute } from './integrations/routes';
 import { sha256 } from './repo';
@@ -84,7 +84,6 @@ export function createApi(opts: ApiOptions) {
   const seeds = new Seeds(backend);
   const ticktick = opts.ticktick ? tickTickIntegration(opts.ticktick, store, clock) : null;
   const secure = opts.secureCookies ?? true;
-  const opening = (p: Profile) => (p === 'practice' ? PRACTICE_OPENING_DATE : null);
 
   const cookie = (name: string, value: string, maxAge: number) =>
     `${name}=${encodeURIComponent(value)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
@@ -363,15 +362,16 @@ export function createApi(opts: ApiOptions) {
 
       if (route === 'workspaces' && method === 'GET') {
         const available = new Set(await seeds.list(at));
-        const workspaces = [];
-        for (const p of PROFILES) {
-          const r = await store.revision(at, p);
-          workspaces.push({ profile: p, initialized: !!r.initialized, handoff: available.has(p) });
-        }
-        return respond(200, { workspaces, integrations: ticktick ? ['ticktick'] : [] });
+        const r = await store.revision(at, 'personal');
+        return respond(200, {
+          workspaces: [
+            { profile: 'personal', initialized: !!r.initialized, handoff: available.has('personal') },
+          ],
+          integrations: ticktick ? ['ticktick'] : [],
+        });
       }
-      if (parts[0] !== 'workspaces' || !isProfile(parts[1])) err('Not found.', 'not_found', 404);
-      const p = parts[1] as Profile;
+      if (parts[0] !== 'workspaces' || parts[1] !== 'personal') err('Not found.', 'not_found', 404);
+      const p = 'personal' as const;
       const sub = parts.slice(2).join('/');
       const state = () => store.read(at, p, (w) => view(w, user));
       const today = async () => localToday(clock, (await store.revision(at, p)).time_zone);
@@ -441,7 +441,7 @@ export function createApi(opts: ApiOptions) {
           const n = await seeds.snapshot(at, p, await today());
           await store.write(at, p, (w) => {
             if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
-            w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: opening(p) });
+            w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: null });
           });
           return respond(200, await state());
         }
@@ -464,17 +464,15 @@ export function createApi(opts: ApiOptions) {
           confirmed(b);
           const s = await take(b.stageId);
           if (s.kind === 'restore') err('Wrong preview.');
-          const fresh = !(await store.revision(at, p)).initialized;
           const out = await store.write(at, p, (w) =>
             w.applyImport(s.payload, {
               actor: user.display_name,
               kind: s.kind,
               replace: Array.isArray(b.replace) ? b.replace : [],
               revision: b.revision,
-              openingDate: opening(p),
+              openingDate: null,
             }),
           );
-          if (fresh && p === 'practice') await seeds.rememberPractice(s.payload);
           await backend.rpc(at, 'stage.delete', { id: s.id });
           return respond(200, { ...out, state: await state() });
         }
@@ -496,14 +494,6 @@ export function createApi(opts: ApiOptions) {
           if (s.kind !== 'restore') err('Wrong preview.');
           await store.write(at, p, (w) => w.restore(s.payload, user.display_name, b.revision));
           await backend.rpc(at, 'stage.delete', { id: s.id });
-          return respond(200, await state());
-        }
-        case 'reset': {
-          reviewer();
-          confirmed(b);
-          if (p !== 'practice') err('Only the practice workspace can be reset.', 'forbidden', 403);
-          const n = await seeds.snapshot(at, 'practice', await today());
-          await store.write(at, p, (w) => w.resetPractice(n, user.display_name, PRACTICE_OPENING_DATE));
           return respond(200, await state());
         }
       }

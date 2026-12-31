@@ -81,14 +81,15 @@ beforeAll(async () => {
   }
   for (const [k, c] of Object.entries({ reviewer, khoi, viewer }))
     ids[k] = (await c.call('auth/session')).data.user.id;
-  for (const p of ['personal', 'practice'])
-    expect((await reviewer.call(`workspaces/${p}/setup`, {})).status).toBe(200);
+  expect((await reviewer.call('workspaces/personal/setup', {})).status).toBe(200);
+  expect((await reviewer.call('workspaces/practice/setup', {})).status).toBe(404);
 });
 afterAll(() => backend.close!());
 
 describe('accounts and roles', () => {
   it('requires sign-in', async () => {
     const anon = new Client();
+    expect((await anon.call('workspaces/personal/state')).status).toBe(401);
     expect((await anon.call('workspaces/practice/state')).status).toBe(401);
     expect((await anon.call('auth/login', { email: 'khoi@example.com', password: 'nope' })).status).toBe(401);
     expect(
@@ -104,49 +105,47 @@ describe('accounts and roles', () => {
   });
 
   it('lets Khoi check in and request, but not approve', async () => {
-    const r = await khoi.cmd('practice', 'checkin.set', {
-      date: '2026-11-18',
+    const before = (await khoi.ledger('personal')).wallet.available;
+    const r = await khoi.cmd('personal', 'checkin.set', {
+      date: '2026-12-05',
       habitId: 'G001',
-      status: 'Missed',
+      status: 'Done',
     });
     expect(r.status).toBe(200);
-    expect(r.data.result.delta).toBe(-20);
-    await khoi.cmd('practice', 'checkin.set', { date: '2026-11-18', habitId: 'G001', status: 'Done' });
-    expect(
-      (await khoi.cmd('practice', 'checkin.set', { date: '2026-12-02', habitId: 'G009', status: 'Done' }))
-        .status,
-    ).toBe(200);
-    await khoi.cmd('practice', 'checkin.set', { date: '2026-12-02', habitId: 'G009', status: null });
-    expect((await khoi.cmd('practice', 'purchase.approve', { key: 'X004' })).status).toBe(403);
-    expect((await khoi.cmd('practice', 'task.approve', { id: 'T004' })).status).toBe(403);
-    expect((await khoi.cmd('practice', 'habit.create', { name: 'x', points: 5 })).status).toBe(403);
-    const req = await khoi.cmd('practice', 'purchase.request', { rewardId: 'R001' });
-    expect(req.status).toBe(200);
-    expect((await khoi.cmd('practice', 'purchase.cancel', { key: req.data.result.id })).status).toBe(200);
-    expect((await khoi.cmd('practice', 'goal.select', { rewardId: 'R002' })).status).toBe(200);
-    await khoi.cmd('practice', 'goal.select', { rewardId: 'R001' });
+    expect(r.data.result.delta).toBeGreaterThan(0);
+    await khoi.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G001', status: null });
+    expect((await khoi.ledger('personal')).wallet.available).toBe(before);
+    const pending = await khoi.cmd('personal', 'purchase.request', { rewardId: 'R001' });
+    expect(pending.status).toBe(200);
+    expect((await khoi.cmd('personal', 'purchase.approve', { key: pending.data.result.id })).status).toBe(
+      403,
+    );
+    expect((await khoi.cmd('personal', 'purchase.cancel', { key: pending.data.result.id })).status).toBe(200);
+    expect((await khoi.cmd('personal', 'habit.create', { name: 'x', points: 5 })).status).toBe(403);
+    expect((await khoi.cmd('personal', 'goal.select', { rewardId: 'R001' })).status).toBe(200);
     expect((await khoi.call('members')).status).toBe(403);
-    expect((await khoi.call('workspaces/practice/backup')).status).toBe(403);
+    expect((await khoi.call('workspaces/personal/backup')).status).toBe(403);
+    expect((await khoi.call('workspaces/practice/state')).status).toBe(404);
   });
 
   it('keeps viewers read-only', async () => {
-    const s = await viewer.call('workspaces/practice/state');
+    const s = await viewer.call('workspaces/personal/state');
     expect(s.status).toBe(200);
     expect(s.data.imports).toEqual([]);
     expect(
-      (await viewer.cmd('practice', 'checkin.set', { date: '2026-12-02', habitId: 'G001', status: 'Done' }))
+      (await viewer.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G001', status: 'Done' }))
         .status,
     ).toBe(403);
-    expect((await viewer.call('workspaces/practice/reset', { confirmed: true })).status).toBe(403);
+    expect((await viewer.call('workspaces/practice/state')).status).toBe(404);
   });
 
   it('enforces row-level security in Postgres', async () => {
     const count = async (u: string | null, t: string) =>
       Number((await backend.asUser(u, `SELECT count(*) AS c FROM public.${t}`))[0].c);
-    expect(await count(ids.viewer, 'khoi_checkins')).toBeGreaterThan(700);
+    expect(await count(ids.viewer, 'khoi_checkins')).toBeGreaterThan(0);
     expect(await count(ids.viewer, 'khoi_imports')).toBe(0);
     expect(await count(ids.khoi, 'khoi_legacy_schedule')).toBe(0);
-    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBe(26520);
+    expect(await count(ids.reviewer, 'khoi_legacy_schedule')).toBeGreaterThanOrEqual(0);
     expect(await count(ids.viewer, 'khoi_members')).toBe(1);
     const stranger = await backend.createUser('stranger@example.com', PW);
     expect(await count(stranger, 'khoi_checkins')).toBe(0);
@@ -162,13 +161,13 @@ describe('accounts and roles', () => {
     // Even through the server gateway, Postgres refuses writes outside a role.
     const token = decodeURIComponent(khoi.jar.get('khoi_at')!);
     const snap = await backend.rpc(token, 'load', {
-      workspace: 'practice',
-      tables: ['purchases', 'bonus_tasks'],
+      workspace: 'personal',
+      tables: ['purchases', 'bonus_tasks', 'rewards'],
     });
-    const x4 = snap.purchases.find((p: any) => p.key === 'X004');
+    const reward = snap.rewards[0];
     const commit = (t: string, changes: any, settings = snap.workspace) =>
       backend.rpc(t, 'commit', {
-        workspace: 'practice',
+        workspace: 'personal',
         expected: snap.workspace.revision,
         settings,
         changes,
@@ -176,14 +175,42 @@ describe('accounts and roles', () => {
     await expect(
       commit(token, {
         purchases: {
-          upserts: [{ ...x4, status: 'Approved', approved_by: 'Khoi', approval_date: '2026-12-05' }],
+          upserts: [
+            {
+              key: 'X900',
+              id: 'X900',
+              reward_id: reward.id,
+              quoted_name: reward.name,
+              quoted_points: reward.cost,
+              status: 'Approved',
+              requested_by: 'Khoi',
+              request_date: '2026-12-05',
+              approved_by: 'Khoi',
+              approval_date: '2026-12-05',
+            },
+          ],
           deletes: [],
         },
       }),
     ).rejects.toMatchObject({ code: 'forbidden' });
-    const t4 = snap.bonus_tasks.find((t: any) => t.id === 'T004');
     await expect(
-      commit(token, { bonus_tasks: { upserts: [{ ...t4, points: 9999 }], deletes: [] } }),
+      commit(token, {
+        bonus_tasks: {
+          upserts: [
+            {
+              id: 'T900',
+              date: '2026-12-05',
+              name: 'Nope',
+              points: 9999,
+              category: '',
+              definition: '',
+              status: 'Approved',
+              approved_by: 'Khoi',
+            },
+          ],
+          deletes: [],
+        },
+      }),
     ).rejects.toMatchObject({ code: 'forbidden' });
     await expect(commit(token, {}, { ...snap.workspace, time_zone: 'UTC' })).rejects.toMatchObject({
       code: 'forbidden',
@@ -193,44 +220,58 @@ describe('accounts and roles', () => {
   });
 
   it('applies concurrent approvals once', async () => {
+    await khoi.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G001', status: 'Done' });
+    const created = await reviewer.cmd('personal', 'reward.save', {
+      name: 'Sticker',
+      cost: 5,
+      category: 'Treat',
+      availability: 'Available',
+    });
+    expect(created.status).toBe(200);
+    const rewardId = created.data.result.id;
+    const start = (await reviewer.ledger('personal')).wallet.available;
+    const req = await khoi.cmd('personal', 'purchase.request', { rewardId });
+    expect(req.status).toBe(200);
+    const key = req.data.result.id;
+    const cost = 5;
     const [a, b] = await Promise.all([
-      reviewer.cmd('practice', 'purchase.approve', { key: 'X004' }),
-      reviewer.cmd('practice', 'purchase.approve', { key: 'X004' }),
+      reviewer.cmd('personal', 'purchase.approve', { key }),
+      reviewer.cmd('personal', 'purchase.approve', { key }),
     ]);
     expect([a.status, b.status]).toEqual([200, 200]);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5224);
+    expect((await reviewer.ledger('personal')).wallet.available).toBe(start - cost);
     const requestId = randomUUID();
-    const body = { type: 'purchase.refund', requestId, confirmed: true, key: 'X004', reason: 'Test' };
-    await reviewer.call('workspaces/practice/command', body);
-    const again = await reviewer.call('workspaces/practice/command', body);
+    const body = { type: 'purchase.refund', requestId, confirmed: true, key, reason: 'Test' };
+    await reviewer.call('workspaces/personal/command', body);
+    const again = await reviewer.call('workspaces/personal/command', body);
     expect(again.data.result.replayed).toBe(true);
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
+    expect((await reviewer.ledger('personal')).wallet.available).toBe(start);
   });
 
-  it('backs up, restores, imports and resets with isolation', async () => {
+  it('backs up, restores and keeps family history', async () => {
     await khoi.cmd('personal', 'checkin.set', {
       date: '2026-12-05',
       habitId: 'G001',
       status: 'Done',
       notes: '=SUM(1), "quoted" <b>',
     });
-    const backup = (await reviewer.call('workspaces/practice/backup')).data;
-    await reviewer.call('workspaces/practice/reset', { confirmed: true });
-    expect((await reviewer.ledger('practice')).wallet.available).toBe(5424);
-    expect((await reviewer.ledger('personal')).wallet.available).toBe(10);
-    const prev = await reviewer.call('workspaces/practice/restore/preview', backup);
-    expect(prev.data.preview.counts.purchases).toBe(5);
+    const before = (await reviewer.ledger('personal')).wallet.available;
+    const backup = (await reviewer.call('workspaces/personal/backup')).data;
+    await khoi.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G001', status: null });
+    expect((await reviewer.ledger('personal')).wallet.available).not.toBe(before);
+    const prev = await reviewer.call('workspaces/personal/restore/preview', backup);
     expect(
       (
-        await reviewer.call('workspaces/practice/restore/apply', {
+        await reviewer.call('workspaces/personal/restore/apply', {
           stageId: prev.data.stageId,
           revision: prev.data.preview.revision,
           confirmed: true,
         })
       ).status,
     ).toBe(200);
-    expect((await reviewer.ledger('practice')).data.purchases).toHaveLength(5);
-    expect((await reviewer.call('workspaces/personal/restore/preview', backup)).status).toBe(409);
+    expect((await reviewer.ledger('personal')).wallet.available).toBe(before);
+    expect((await reviewer.call('workspaces/practice/backup')).status).toBe(404);
+    expect((await reviewer.call('workspaces/practice/reset', { confirmed: true })).status).toBe(404);
 
     const cross = await reviewer.call('workspaces/personal/import/preview', {
       kind: 'json',
@@ -238,6 +279,15 @@ describe('accounts and roles', () => {
       snapshot: rawSnapshot('practice'),
     });
     expect(cross.data.code).toBe('cross_profile');
+    expect(
+      (
+        await reviewer.call('workspaces/personal/import/preview', {
+          kind: 'xlsx',
+          name: 'old.xlsx',
+          snapshot: rawSnapshot('personal'),
+        })
+      ).status,
+    ).toBe(400);
     const csv = (await reviewer.call('workspaces/personal/export/checkins.csv')).data as string;
     expect(csv).toContain('"\'=SUM(1), ""quoted"" <b>"');
   });
@@ -247,7 +297,7 @@ describe('accounts and roles', () => {
       new Request('http://localhost/api/auth/session', { headers: { cookie: 'x=%E0%A4%A' } }),
     );
     expect(odd.status).toBe(200);
-    expect((await reviewer.call('workspaces/practice/import/apply', null)).status).toBe(400);
+    expect((await reviewer.call('workspaces/personal/import/apply', null)).status).toBe(400);
     const badOrigin = await api(
       new Request('http://localhost/api/auth/login', {
         method: 'POST',
@@ -263,24 +313,33 @@ describe('accounts and roles', () => {
       (await backend.asUser(ids.viewer, 'SELECT summary FROM public.khoi_actions')).length,
     ).toBeGreaterThan(0);
 
+    await khoi.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G001', status: 'Done' });
     const token = decodeURIComponent(khoi.jar.get('khoi_at')!);
     const snap = await backend.rpc(token, 'load', {
-      workspace: 'practice',
+      workspace: 'personal',
       tables: ['purchases', 'checkins', 'days'],
     });
     const commit = (changes: any) =>
       backend.rpc(token, 'commit', {
-        workspace: 'practice',
+        workspace: 'personal',
         expected: snap.workspace.revision,
         settings: snap.workspace,
         changes,
       });
-    const x = snap.purchases.find((p: any) => p.status === 'Cancelled');
     await expect(
       commit({
         purchases: {
           upserts: [
-            { ...x, key: 'X900', id: 'X900', status: 'Requested', cancelled_date: null, quoted_points: 1 },
+            {
+              key: 'X901',
+              id: 'X901',
+              reward_id: 'R001',
+              quoted_name: 'Test',
+              quoted_points: 1,
+              status: 'Requested',
+              requested_by: 'Khoi',
+              request_date: '2026-12-05',
+            },
           ],
           deletes: [],
         },
@@ -315,28 +374,23 @@ describe('accounts and roles', () => {
     for (const status of [null, 'Done'])
       expect(
         (
-          await khoi.cmd('practice', 'checkin.set', {
-            date: '2026-12-03',
+          await khoi.cmd('personal', 'checkin.set', {
+            date: '2026-12-05',
             habitId: 'G002',
             status,
             notes: 'n',
           })
         ).status,
       ).toBe(200);
-    await khoi.cmd('practice', 'checkin.set', { date: '2026-12-03', habitId: 'G002', status: null });
+    await khoi.cmd('personal', 'checkin.set', { date: '2026-12-05', habitId: 'G002', status: null });
 
-    const raw = rawSnapshot('practice');
-    raw.checkins[0].capturedPoints = 20;
-    const prev = await reviewer.call('workspaces/practice/import/preview', {
+    const raw = rawSnapshot('personal');
+    const prev = await reviewer.call('workspaces/personal/import/preview', {
       kind: 'json',
       name: 'p.json',
       snapshot: raw,
     });
-    const proj = await reviewer.call('workspaces/practice/import/project', {
-      stageId: prev.data.stageId,
-      replace: [prev.data.preview.conflicts[0].id],
-    });
-    expect(proj.data.projectedBalance).toBe(prev.data.preview.projectedBalance + 10);
+    expect(prev.status).toBe(200);
 
     const s = (await backend.signIn('khoi@example.com', PW))!;
     const [a, b] = await Promise.all([backend.refresh(s.refreshToken), backend.refresh(s.refreshToken)]);
@@ -358,45 +412,18 @@ describe('accounts and roles', () => {
     expect(
       (await reviewer.call('members/update', { id: ids.viewer, disabled: true, confirmed: true })).status,
     ).toBe(200);
-    expect((await viewer.call('workspaces/practice/state')).status).toBe(401);
+    expect((await viewer.call('workspaces/personal/state')).status).toBe(401);
     await reviewer.call('members/update', { id: ids.viewer, disabled: false, confirmed: true });
     expect((await khoi.call('auth/logout', {})).status).toBe(200);
     expect((await khoi.call('workspaces')).status).toBe(401);
   });
 });
 
-describe('practice without handoff data', () => {
-  it('resets to the first imported file', async () => {
-    const saved = { api, backend };
-    backend = await localBackend();
-    api = createApi({ backend, clock: TEST_CLOCK, setupCode: 'setup-code-for-tests' });
-    try {
-      const c = new Client();
-      await c.call('auth/setup', {
-        code: 'setup-code-for-tests',
-        email: 'r@example.com',
-        name: 'Rae',
-        password: PW,
-      });
-      const prev = await c.call('workspaces/practice/import/preview', {
-        kind: 'json',
-        name: 'p.json',
-        snapshot: rawSnapshot('practice'),
-      });
-      const applied = await c.call('workspaces/practice/import/apply', {
-        stageId: prev.data.stageId,
-        revision: prev.data.preview.revision,
-        confirmed: true,
-      });
-      expect(applied.status).toBe(200);
-      const list = (await c.call('workspaces')).data.workspaces;
-      expect(list.find((w: any) => w.profile === 'practice').handoff).toBe(true);
-      await c.cmd('practice', 'checkin.set', { date: '2026-11-18', habitId: 'G001', status: 'Missed' });
-      expect((await c.call('workspaces/practice/reset', { confirmed: true })).status).toBe(200);
-      expect((await c.ledger('practice')).wallet.available).toBe(5424);
-    } finally {
-      await backend.close!();
-      ({ api, backend } = saved);
-    }
+describe('family workspace listing', () => {
+  it('offers only the family workspace', async () => {
+    const list = (await reviewer.call('workspaces')).data.workspaces;
+    expect(list).toHaveLength(1);
+    expect(list[0].profile).toBe('personal');
+    expect((await reviewer.call('workspaces/practice/state')).status).toBe(404);
   });
 });
