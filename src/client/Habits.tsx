@@ -237,6 +237,7 @@ export function HabitForm({
   });
   return (
     <CommandForm
+      className="habit-form"
       submit={
         draftMode
           ? 'Start this habit'
@@ -268,84 +269,80 @@ export function HabitForm({
           ))}
         </div>
       )}
-      <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
-      <Field label="Name">
-        <input required maxLength={120} {...bind('name')} />
-      </Field>
-      <Field label="What counts">
-        <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
-      </Field>
-      <Field label="Points" hint="pts">
-        <input type="number" min={1} max={100000} step={1} required={!draft} {...bind('points')} />
-      </Field>
-      <Presets
-        values={[5, 10, 15, 20]}
-        current={v.points}
-        onPick={(points) => setV((x) => ({ ...x, points }))}
-      />
-      {(v.name || v.definition || v.points) && (
-        <p className="form-preview small">
-          Preview: <strong>{v.name || 'Untitled habit'}</strong>
-          {v.definition ? ` · ${v.definition}` : ''}
-          {v.points ? ` · ${v.points} pts` : ''}
-          {v.startDate ? ` · starts ${formatDate(v.startDate)}` : ''}
-        </p>
-      )}
-      <fieldset className="role-cards">
-        <legend>When it starts</legend>
-        {(
-          [
-            ['today', 'Today', 'Show it on Today now'],
-            ['tomorrow', 'Tomorrow', 'Schedule it for tomorrow'],
-            ['later', 'Later', 'Pick the first day it is allowed'],
-          ] as const
-        ).map(([key, label, hint]) => {
-          const tomorrow = addDays(today, 1);
-          const on =
-            key === 'today'
-              ? v.startDate === today
-              : key === 'tomorrow'
-                ? v.startDate === tomorrow
-                : Boolean(v.startDate && v.startDate !== today && v.startDate !== tomorrow);
-          return (
-            <label key={key} className={`role-card ${on ? 'on' : ''}`}>
-              <input
-                type="radio"
-                name="habit-start"
-                checked={on}
-                onChange={() =>
-                  setV((x) => ({
-                    ...x,
-                    startDate: key === 'today' ? today : key === 'tomorrow' ? tomorrow : addDays(today, 2),
-                  }))
-                }
-              />
-              <span>
-                <strong>{label}</strong>
-                <small>{hint}</small>
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-      {v.startDate && v.startDate !== today && v.startDate !== addDays(today, 1) && (
-        <Field label="First day">
-          <input type="date" min={addDays(today, 2)} required={!draft} {...bind('startDate')} />
+      <div className="habit-form-main">
+        <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
+        <Field label="Name">
+          <input required maxLength={120} {...bind('name')} />
         </Field>
-      )}
-      <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
-      <Field label="Category" hint="Pick one or type a new one.">
-        <input list="habit-categories" maxLength={60} {...bind('category')} />
-      </Field>
-      <LearnerChecklist
-        learners={state.data.learners ?? []}
-        shared={shared}
-        assignedTo={assignedTo}
-        onChange={(next) => {
-          setShared(next.shared);
-          setAssignedTo(next.assignedTo);
-        }}
-      />
+        <Field label="What counts">
+          <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
+        </Field>
+        <Field label="Points" hint="pts">
+          <input type="number" min={1} max={100000} step={1} required={!draft} {...bind('points')} />
+        </Field>
+        <Presets
+          values={[5, 10, 15, 20]}
+          current={v.points}
+          onPick={(points) => setV((x) => ({ ...x, points }))}
+        />
+        <Field label="Category" hint="Pick one or type a new one.">
+          <input list="habit-categories" maxLength={60} {...bind('category')} />
+        </Field>
+      </div>
+      <div className="habit-form-side">
+        <fieldset className="role-cards">
+          <legend>When it starts</legend>
+          {(
+            [
+              ['today', 'Today', 'Show it on Today now'],
+              ['tomorrow', 'Tomorrow', 'Schedule it for tomorrow'],
+              ['later', 'Later', 'Pick the first day it is allowed'],
+            ] as const
+          ).map(([key, label, hint]) => {
+            const tomorrow = addDays(today, 1);
+            const on =
+              key === 'today'
+                ? v.startDate === today
+                : key === 'tomorrow'
+                  ? v.startDate === tomorrow
+                  : Boolean(v.startDate && v.startDate !== today && v.startDate !== tomorrow);
+            return (
+              <label key={key} className={`role-card ${on ? 'on' : ''}`}>
+                <input
+                  type="radio"
+                  name="habit-start"
+                  checked={on}
+                  onChange={() =>
+                    setV((x) => ({
+                      ...x,
+                      startDate: key === 'today' ? today : key === 'tomorrow' ? tomorrow : addDays(today, 2),
+                    }))
+                  }
+                />
+                <span>
+                  <strong>{label}</strong>
+                  <small>{hint}</small>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+        {v.startDate && v.startDate !== today && v.startDate !== addDays(today, 1) && (
+          <Field label="First day">
+            <input type="date" min={addDays(today, 2)} required={!draft} {...bind('startDate')} />
+          </Field>
+        )}
+        <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
+        <LearnerChecklist
+          learners={state.data.learners ?? []}
+          shared={shared}
+          assignedTo={assignedTo}
+          onChange={(next) => {
+            setShared(next.shared);
+            setAssignedTo(next.assignedTo);
+          }}
+        />
+      </div>
       <MoreOptions>
         <Field label="Type" hint="Habits and tasks use the repeat schedule above.">
           <select {...bind('habitType')}>
@@ -529,7 +526,7 @@ export function Habits() {
         </Modal>
       )}
       {addingHere && (
-        <Modal title={`Add a ${sectionLabel}`} onClose={() => setAddingHere(false)}>
+        <Modal title={`Add a ${sectionLabel}`} wide onClose={() => setAddingHere(false)}>
           <HabitForm
             defaults={
               section === 'chores'
@@ -543,7 +540,7 @@ export function Habits() {
         </Modal>
       )}
       {scheduling && (
-        <Modal title={`Schedule a ${sectionLabel}`} onClose={() => setScheduling(false)}>
+        <Modal title={`Schedule a ${sectionLabel}`} wide onClose={() => setScheduling(false)}>
           <HabitForm
             defaults={
               section === 'chores'

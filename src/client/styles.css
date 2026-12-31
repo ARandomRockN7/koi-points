@@ -579,11 +579,27 @@ input[type='checkbox'] {
 .nav-user small {
   color: var(--muted);
 }
+.nav-brand {
+  display: none;
+}
 @media (min-width: 761px) {
   .nav {
     top: 0;
-    padding-top: calc(12px + env(safe-area-inset-top));
+    height: 100dvh;
+    padding-top: calc(10px + env(safe-area-inset-top));
     z-index: 21;
+  }
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 8px 10px;
+    font-weight: 700;
+    color: var(--heading);
+  }
+  .topbar .brand {
+    display: none;
   }
 }
 .main {
@@ -3254,7 +3270,14 @@ option {
     --side: 72px;
   }
   .nav {
-    padding: calc(12px + env(safe-area-inset-top)) 4px 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 4px 12px;
+  }
+  .nav-brand {
+    justify-content: center;
+    padding: 4px 0 8px;
+  }
+  .nav-brand span {
+    display: none;
   }
   .nav a {
     flex-direction: column;
@@ -3811,6 +3834,70 @@ option {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.habit-form-main,
+.habit-form-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 761px) {
+  .modal:has(.habit-form) {
+    width: min(920px, calc(100vw - 32px));
+  }
+  .modal:has(.habit-form) .modal-body {
+    padding: 12px 16px 14px;
+  }
+  .habit-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 8px 16px;
+    align-items: start;
+  }
+  .habit-form-main,
+  .habit-form-side {
+    gap: 8px;
+  }
+  .habit-form .field {
+    gap: 2px;
+  }
+  .habit-form .role-card small,
+  .habit-form .field small,
+  .habit-form-side > p {
+    display: none;
+  }
+  .habit-form > .chips,
+  .habit-form > .more-options,
+  .habit-form > .form-actions,
+  .habit-form > .alert,
+  .habit-form > .check {
+    grid-column: 1 / -1;
+  }
+  .habit-form .role-cards {
+    gap: 6px;
+  }
+  .habit-form .role-card {
+    padding: 6px 10px;
+    align-items: center;
+  }
+  .habit-form .role-card input {
+    margin: 0;
+  }
+  .habit-form .look-preview .small {
+    display: none;
+  }
+  .habit-form .look-choice {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px;
+  }
+  .habit-form .look-choice span {
+    display: none;
+  }
+  .habit-form .look-fields {
+    gap: 8px;
+  }
 }
 .avatar-edit {
   padding: 0;

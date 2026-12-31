@@ -247,6 +247,7 @@ export function CommandForm({
   confirm,
   danger,
   locked = false,
+  className,
   children,
 }: {
   submit: string;
@@ -255,6 +256,7 @@ export function CommandForm({
   confirm?: string;
   danger?: boolean;
   locked?: boolean;
+  className?: string;
   children?: ReactNode;
 }) {
   const { busy, lastError, submitting } = useApp();
@@ -266,7 +268,7 @@ export function CommandForm({
   return (
     <form
       ref={form}
-      className={`form ${error ? 'has-error' : ''} ${validated ? 'was-validated' : ''}`}
+      className={`form ${className ?? ''} ${error ? 'has-error' : ''} ${validated ? 'was-validated' : ''}`}
       aria-describedby={error ? errorId : undefined}
       onInvalidCapture={(e) => {
         setValidated(true);
