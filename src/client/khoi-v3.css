@@ -133,12 +133,12 @@ span.version {
 }
 @media (max-height: 680px), (max-width: 480px) {
   .center-screen.auth {
-    padding-block: 24px max(16px, env(safe-area-inset-bottom));
-    align-content: safe center;
+    padding-block: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom));
+    justify-content: safe center;
   }
   .auth-tools {
     position: static;
-    justify-self: center;
+    justify-content: center;
   }
 }
 .top-btn,

@@ -623,6 +623,7 @@ function Workspace({
               aria-label="Your account"
               aria-haspopup="dialog"
               onClick={() => setSheet('account')}
+              title={user.photo ? 'Change photo' : 'Add photo'}
             >
               {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
             </button>

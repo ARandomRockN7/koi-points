@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import { addDays, formatDate } from '../domain/dates';
-import { assignmentLabel, fmt, habitIsShared, habitLifecycle, rateOn } from '../domain/scoring';
-import { HABIT_TYPES, type Habit, type LearnerRef } from '../domain/types';
+import {
+  assignmentLabel,
+  fmt,
+  habitIsShared,
+  habitLifecycle,
+  rateOn,
+  scheduleLabel,
+} from '../domain/scoring';
+import { HABIT_TYPES, type Habit, type LearnerRef, type RepeatMode } from '../domain/types';
 import { PageAdd } from './Extras';
-import { CategoryIcon } from './icons';
+import { ItemLookButton, LookFields } from './ItemLook';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
 
 function isChore(h: Habit) {
@@ -85,6 +92,67 @@ function LearnerChecklist({
   );
 }
 
+const WEEKDAY_CHOICES = [
+  [0, 'Sun'],
+  [1, 'Mon'],
+  [2, 'Tue'],
+  [3, 'Wed'],
+  [4, 'Thu'],
+  [5, 'Fri'],
+  [6, 'Sat'],
+] as const;
+
+export function RepeatFields({
+  mode,
+  days,
+  onMode,
+  onDays,
+}: {
+  mode: RepeatMode;
+  days: number[];
+  onMode: (mode: RepeatMode) => void;
+  onDays: (days: number[]) => void;
+}) {
+  return (
+    <fieldset className="role-cards">
+      <legend>Repeat</legend>
+      {(
+        [
+          ['daily', 'Daily', 'Show this every day'],
+          ['weekdays', 'Certain days', 'Choose days of the week, such as only Friday'],
+          ['occasional', 'Occasional', 'Show it on Today without requiring it every day'],
+        ] as const
+      ).map(([key, label, hint]) => (
+        <label key={key} className={`role-card ${mode === key ? 'on' : ''}`}>
+          <input type="radio" name="habit-repeat" checked={mode === key} onChange={() => onMode(key)} />
+          <span>
+            <strong>{label}</strong>
+            <small>{hint}</small>
+          </span>
+        </label>
+      ))}
+      {mode === 'weekdays' && (
+        <div className="weekday-picks" role="group" aria-label="Days of the week">
+          {WEEKDAY_CHOICES.map(([value, label]) => {
+            const on = days.includes(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`filter-chip ${on ? 'on' : ''}`}
+                aria-pressed={on}
+                onClick={() => onDays(on ? days.filter((d) => d !== value) : [...days, value].sort())}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 function Categories() {
   const { state } = useApp();
   const cats = [...new Set(state.data.habits.map((h) => h.category).filter(Boolean))].sort();
@@ -142,6 +210,9 @@ export function HabitForm({
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
   });
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit?.repeatMode ?? 'daily');
+  const [weekdays, setWeekdays] = useState<number[]>(habit?.weekdays ?? []);
+  const [look, setLook] = useState({ icon: habit?.icon ?? null, photo: habit?.photo ?? null });
   const [shared, setShared] = useState(habitIsShared({ assignedTo: habit?.assignedTo ?? [] }));
   const [assignedTo, setAssignedTo] = useState<string[]>(habit?.assignedTo ?? []);
   const [draft, setDraft] = useState(false);
@@ -159,6 +230,10 @@ export function HabitForm({
     definition: v.definition,
     notes: v.notes,
     assignedTo: shared ? [] : assignedTo,
+    repeatMode,
+    weekdays,
+    icon: look.icon,
+    photo: look.photo,
   });
   return (
     <CommandForm
@@ -193,6 +268,7 @@ export function HabitForm({
           ))}
         </div>
       )}
+      <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
@@ -257,6 +333,7 @@ export function HabitForm({
           <input type="date" min={addDays(today, 2)} required={!draft} {...bind('startDate')} />
         </Field>
       )}
+      <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
       <Field label="Category" hint="Pick one or type a new one.">
         <input list="habit-categories" maxLength={60} {...bind('category')} />
       </Field>
@@ -270,7 +347,7 @@ export function HabitForm({
         }}
       />
       <MoreOptions>
-        <Field label="Type" hint="Both repeat every day.">
+        <Field label="Type" hint="Habits and tasks use the repeat schedule above.">
           <select {...bind('habitType')}>
             {HABIT_TYPES.map((t) => (
               <option key={t}>{t}</option>
@@ -390,7 +467,14 @@ export function Habits() {
                 {items.map((h) => (
                   <li key={h.id} className="lib-row">
                     <div className="person">
-                      <CategoryIcon category={h.category} />
+                      <ItemLookButton
+                        kind="habit"
+                        id={h.id}
+                        name={h.name}
+                        category={h.category}
+                        icon={h.icon}
+                        photo={h.photo}
+                      />
                       <div>
                         <button className="habit-link" onClick={() => setDetail(h.id)}>
                           {h.name}
@@ -399,6 +483,7 @@ export function Habits() {
                         <p className="meta">
                           <span className="chip">{h.category || 'General'}</span>
                           <span>{catalogKind(h)}</span>
+                          <span>{scheduleLabel(h)}</span>
                           <span className="pts">{fmt(rateOn(h, today)?.points ?? 0)} pts</span>
                           {isReviewer && (
                             <span className="chip">{assignmentLabel(h, state.data.learners)}</span>
@@ -497,6 +582,9 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
     definition: habit.definition,
     notes: habit.notes ?? '',
   });
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit.repeatMode ?? 'daily');
+  const [weekdays, setWeekdays] = useState<number[]>(habit.weekdays ?? []);
+  const [look, setLook] = useState({ icon: habit.icon ?? null, photo: habit.photo ?? null });
   const [shared, setShared] = useState(habitIsShared(habit));
   const [assignedTo, setAssignedTo] = useState<string[]>(habit.assignedTo ?? []);
   const earliest = habit.startDate! > today ? habit.startDate! : today;
@@ -519,9 +607,20 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
         <CommandForm
           submit="Save details"
           onDone={onDone}
-          onSubmit={() => run('habit.update', { id: habit.id, ...d.v, assignedTo: shared ? [] : assignedTo })}
+          onSubmit={() =>
+            run('habit.update', {
+              id: habit.id,
+              ...d.v,
+              assignedTo: shared ? [] : assignedTo,
+              repeatMode,
+              weekdays,
+              icon: look.icon,
+              photo: look.photo,
+            })
+          }
         >
           <Categories />
+          <LookFields category={d.v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
           <Field label="Name">
             <input required maxLength={120} {...d.bind('name')} />
           </Field>
@@ -543,6 +642,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
           <Field label="Notes">
             <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
           </Field>
+          <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
           <LearnerChecklist
             learners={state.data.learners ?? []}
             shared={shared}

@@ -1,4 +1,4 @@
-import { dayKey, isIsoDate, monthDays, monthOf, yearMonths, type IsoDate } from './dates';
+import { dayKey, isIsoDate, monthDays, monthOf, weekday, yearMonths, type IsoDate } from './dates';
 import {
   inRange,
   LIMITS,
@@ -26,8 +26,43 @@ export function isValidHabit(h: Habit) {
   );
 }
 
-export function isEligible(h: Habit, date: IsoDate) {
+export function inHabitWindow(h: Habit, date: IsoDate) {
   return isValidHabit(h) && h.startDate! <= date && (h.endDate === null || date <= h.endDate);
+}
+
+export function habitRepeatMode(h: Pick<Habit, 'repeatMode'>) {
+  return h.repeatMode === 'weekdays' || h.repeatMode === 'occasional' ? h.repeatMode : 'daily';
+}
+
+/** Required on this date. Occasional habits are never required. */
+export function isEligible(h: Habit, date: IsoDate) {
+  if (!inHabitWindow(h, date)) return false;
+  const mode = habitRepeatMode(h);
+  if (mode === 'occasional') return false;
+  if (mode === 'weekdays') return (h.weekdays ?? []).includes(weekday(date));
+  return true;
+}
+
+/** Shown on Today, including occasional habits inside their date window. */
+export function showsOnDay(h: Habit, date: IsoDate) {
+  if (!inHabitWindow(h, date)) return false;
+  if (habitRepeatMode(h) === 'occasional') return true;
+  return isEligible(h, date);
+}
+
+export function canCheckIn(h: Habit, date: IsoDate) {
+  return showsOnDay(h, date);
+}
+
+export function scheduleLabel(h: Pick<Habit, 'repeatMode' | 'weekdays'>) {
+  const mode = habitRepeatMode(h);
+  if (mode === 'occasional') return 'Occasional';
+  if (mode === 'weekdays') {
+    const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const days = [...new Set(h.weekdays ?? [])].filter((d) => d >= 0 && d <= 6).sort((a, b) => a - b);
+    return days.length ? days.map((d) => names[d]).join(', ') : 'Certain days';
+  }
+  return 'Daily';
 }
 
 /** Unassigned items stay shared with every current learner. */
@@ -79,7 +114,7 @@ export function perfectRateOn(data: Pick<WorkspaceData, 'perfectRates'>, date: I
 }
 
 export function isValidMark(c: Checkin, h: Habit | undefined, today: IsoDate) {
-  if (!h || !isIsoDate(c.date) || c.date > today || !isEligible(h, c.date)) return false;
+  if (!h || !isIsoDate(c.date) || c.date > today || !canCheckIn(h, c.date)) return false;
   if (c.status === 'Done') return inRange(c.capturedPoints, LIMITS.habitPoints);
   return c.status === 'Missed';
 }
@@ -277,10 +312,12 @@ export class Ledger {
       this.marks.set(k, c);
       const d = this.ensureDay(c.date);
       d.recorded = true;
+      const habit = this.habits.get(c.habitId);
+      const required = !!habit && isEligible(habit, c.date);
       if (c.status === 'Done') {
-        d.done++;
+        if (required) d.done++;
         d.habitPoints += c.capturedPoints!;
-      } else d.missed++;
+      } else if (required) d.missed++;
     }
     for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
     for (const d of this.days.values()) this.finish(d);
@@ -348,8 +385,7 @@ export class Ledger {
 
   private eligibleCount(date: IsoDate) {
     let n = 0;
-    for (const h of this.validHabits)
-      if (h.startDate! <= date && (h.endDate === null || date <= h.endDate)) n++;
+    for (const h of this.validHabits) if (isEligible(h, date)) n++;
     return n;
   }
 
@@ -359,7 +395,7 @@ export class Ledger {
 
   eligibleHabits(date: IsoDate) {
     return this.validHabits
-      .filter((h) => isEligible(h, date))
+      .filter((h) => showsOnDay(h, date))
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id, 'en', { numeric: true }));
   }
 
@@ -385,9 +421,12 @@ export class Ledger {
   }
 
   cell(h: Habit, date: IsoDate): CellState {
-    if (!isEligible(h, date)) return 'inactive';
-    if (date > this.today) return 'future';
     const m = this.mark(date, h.id);
+    if (!showsOnDay(h, date)) {
+      if (!m) return 'inactive';
+      return m.status === 'Done' ? 'done' : 'missed';
+    }
+    if (date > this.today) return 'future';
     if (!m) return 'unmarked';
     return m.status === 'Done' ? 'done' : 'missed';
   }

@@ -11,7 +11,8 @@ import {
   WEEKDAYS,
 } from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
-import { fmt, funding } from '../domain/scoring';
+import { ItemLookButton } from './ItemLook';
+import { fmt, funding, scheduleLabel } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
@@ -40,15 +41,12 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
       </div>
     );
   return (
-    <details className={`wallet ${compact ? 'compact' : ''}`} open={sheet || undefined}>
-      <summary>
-        <span className="wallet-main">
-          <span className="label">Available</span>
-          <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
-          <span className="unit">points</span>
-        </span>
-        <span className="wallet-more">Details</span>
-      </summary>
+    <div className={`wallet ${compact ? 'compact' : ''}`}>
+      <div className="wallet-main">
+        <span className="label">Available</span>
+        <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
+        <span className="unit">points</span>
+      </div>
       <dl className="wallet-grid">
         <div>
           <dt>Lifetime earned</dt>
@@ -68,7 +66,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
         {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
       </p>
-    </details>
+    </div>
   );
 }
 
@@ -125,7 +123,7 @@ export function GoalCard() {
   return (
     <Panel title="Reward goal" className="goal">
       <p className="goal-name">
-        <CategoryIcon category={r.category} /> {r.name}
+        <CategoryIcon category={r.category} icon={r.icon} photo={r.photo} /> {r.name}
       </p>
       <p className="small">{g.guidance}</p>
       {g.orders.length ? (
@@ -698,7 +696,14 @@ export function HabitRow({
       className={`habit ${status ? status.toLowerCase() : 'unmarked'} ${focused ? 'focused' : ''} ${saving ? 'saving' : ''}`}
       aria-busy={saving || undefined}
     >
-      <CategoryIcon category={habit.category} />
+      <ItemLookButton
+        kind="habit"
+        id={habit.id}
+        name={habit.name}
+        category={habit.category}
+        icon={habit.icon}
+        photo={habit.photo}
+      />
       <div className="habit-text">
         <h3>
           {canMark && !inDialog && !future ? (
@@ -721,6 +726,7 @@ export function HabitRow({
         <p className="meta">
           <span>{habit.category || 'General'}</span>
           {catalogKind(habit) !== 'Habit' && <span className="chip alt">{catalogKind(habit)}</span>}
+          <span>{scheduleLabel(habit)}</span>
           <span className="pts">{fmt(points)} pts</span>
           <span id={descId} className="status-text">
             {stateLabel}

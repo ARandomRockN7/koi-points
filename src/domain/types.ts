@@ -11,6 +11,21 @@ export type TaskStatus = 'Not started' | 'In progress' | 'Done' | 'Approved' | '
 export type PurchaseStatus = 'Requested' | 'Approved' | 'Fulfilled' | 'Cancelled' | 'Refunded';
 
 export const HABIT_TYPES: HabitType[] = ['Habit', 'Daily Task'];
+export type RepeatMode = 'daily' | 'weekdays' | 'occasional';
+export const REPEAT_MODES: RepeatMode[] = ['daily', 'weekdays', 'occasional'];
+export const ITEM_ICONS = [
+  'habits',
+  'task',
+  'note',
+  'star',
+  'calendar',
+  'target',
+  'rewards',
+  'family',
+  'progress',
+  'check',
+] as const;
+export type ItemIcon = (typeof ITEM_ICONS)[number];
 export const AVAILABILITIES: Availability[] = ['Available', 'Paused', 'Retired'];
 export const TASK_STATUSES: TaskStatus[] = ['Not started', 'In progress', 'Done', 'Approved', 'Cancelled'];
 export const PURCHASE_STATUSES: PurchaseStatus[] = [
@@ -57,6 +72,11 @@ export interface Habit {
   rates: HabitRate[];
   /** Empty means shared with every current learner. */
   assignedTo: string[];
+  repeatMode?: RepeatMode;
+  /** Weekdays 0–6, Sunday first. Used when repeatMode is weekdays. */
+  weekdays?: number[];
+  icon?: string | null;
+  photo?: string | null;
 }
 
 export interface Checkin {
@@ -100,6 +120,8 @@ export interface Reward {
   cost: number;
   availability: Availability;
   notes: string | null;
+  icon?: string | null;
+  photo?: string | null;
 }
 
 export interface BonusTask {
@@ -113,6 +135,8 @@ export interface BonusTask {
   approvedBy: string | null;
   notes: string | null;
   person: string;
+  icon?: string | null;
+  photo?: string | null;
 }
 
 export type ProjectStatus = 'Planned' | 'Doing' | 'Done';
@@ -125,6 +149,8 @@ export interface Project {
   status: ProjectStatus;
   dueDate: IsoDate | null;
   person: string;
+  icon?: string | null;
+  photo?: string | null;
 }
 
 export interface RewardProposal {

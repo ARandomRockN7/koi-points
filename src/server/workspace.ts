@@ -4,6 +4,7 @@ import {
   addDays,
   dayKey,
   isIsoDate,
+  weekday,
   isValidTimeZone,
   isWeekStart,
   localToday,
@@ -15,6 +16,7 @@ import {
   describeChange,
   fmt,
   habitForLearner,
+  canCheckIn,
   isEligible,
   isValidHabit,
   Ledger,
@@ -38,6 +40,7 @@ import {
   type Purchase,
   type Reward,
 } from '../domain/types';
+import { parseLook, parseSchedule } from './look';
 import { Db } from './db';
 import { legacyChanges, planImport, writeImport } from './importer';
 import type { IntegrationHost } from './integrations/records';
@@ -94,6 +97,7 @@ const REVIEW_COMMANDS = new Set([
   'quarantine.resolve',
   'project.save',
   'project.delete',
+  'item.look',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -389,7 +393,7 @@ export class Workspace {
         const d = date(cmd.date, 'Date');
         this.notFuture(d, 'A check-in');
         const h = this.habit(cmd.habitId);
-        if (!isEligible(h, d)) fail(`${h.name} is not active on ${d}.`, 'ineligible');
+        if (!canCheckIn(h, d)) fail(`${h.name} is not active on ${d}.`, 'ineligible');
         const learnerId =
           actor.role === 'learner'
             ? (actor.id ?? '')
@@ -498,8 +502,13 @@ export class Workspace {
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
           assignedTo: this.parseAssigned(cmd, []),
+          ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }),
+          ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
-        const lost = draft ? 0 : this.bonusAtRisk(cmd, startDate!, h.assignedTo);
+        const dueToday =
+          h.repeatMode === 'daily' ||
+          (h.repeatMode === 'weekdays' && (h.weekdays ?? []).includes(weekday(startDate!)));
+        const lost = draft || !dueToday ? 0 : this.bonusAtRisk(cmd, startDate!, h.assignedTo);
         this.repo.putHabit(h);
         const message =
           (draft ? `Saved ${name} as a draft.` : `Added ${name} starting ${startDate}.`) +
@@ -524,6 +533,8 @@ export class Workspace {
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
           assignedTo: this.parseAssigned(cmd, h.assignedTo ?? []),
+          ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }, h),
+          ...parseLook({ icon: cmd.icon, photo: cmd.photo }, h),
         };
         let lost = 0;
         if (h.draft && cmd.activate) {
@@ -531,7 +542,10 @@ export class Workspace {
           const startDate = this.fromToday(date(cmd.startDate ?? today, 'Start date'), 'Start date');
           const endDate = cmd.endDate ? date(cmd.endDate, 'Last day') : null;
           if (endDate && endDate < startDate) fail('The last day cannot be before the start date.');
-          lost = this.bonusAtRisk(cmd, startDate, next.assignedTo);
+          const dueToday =
+            next.repeatMode === 'daily' ||
+            (next.repeatMode === 'weekdays' && (next.weekdays ?? []).includes(weekday(startDate)));
+          lost = dueToday ? this.bonusAtRisk(cmd, startDate, next.assignedTo) : 0;
           Object.assign(next, {
             draft: false,
             startDate,
@@ -660,6 +674,7 @@ export class Workspace {
           availability:
             existing?.availability ?? oneOf(cmd.availability ?? 'Available', AVAILABILITIES, 'Availability'),
           notes: opt(cmd.notes, 'Notes'),
+          ...parseLook({ icon: cmd.icon, photo: cmd.photo }, existing ?? {}),
         };
         this.repo.putReward(r);
         const message = existing
@@ -679,6 +694,7 @@ export class Workspace {
           status: oneOf(cmd.status ?? existing?.status ?? 'Planned', PROJECT_STATUSES, 'Status'),
           dueDate: cmd.dueDate ? date(cmd.dueDate, 'Due date') : null,
           person: opt(cmd.person, 'Person', 60)?.trim() ?? '',
+          ...parseLook({ icon: cmd.icon, photo: cmd.photo }, existing ?? {}),
         };
         this.repo.putProject(project);
         const message = existing ? `Updated ${project.name}.` : `Added ${project.name}.`;
@@ -694,6 +710,38 @@ export class Workspace {
         this.repo.deleteProject(existing!.id);
         const message = `Removed ${existing!.name}.`;
         this.log(cmd, actor, 'project', existing!.id, message, { detail: existing });
+        return { message, id: existing!.id };
+      }
+
+      case 'item.look': {
+        const kind = oneOf(cmd.kind, ['habit', 'reward', 'task', 'project'] as const, 'Item');
+        const look = parseLook({ icon: cmd.icon, photo: cmd.photo });
+        if (kind === 'habit') {
+          const h = this.habit(cmd.id);
+          this.repo.putHabit({ ...h, ...look });
+          const message = `Updated the picture for ${h.name}.`;
+          this.log(cmd, actor, 'habit', h.id, message, { detail: look });
+          return { message, id: h.id };
+        }
+        if (kind === 'reward') {
+          const r = this.reward(cmd.id);
+          this.repo.putReward({ ...r, ...look });
+          const message = `Updated the picture for ${r.name}.`;
+          this.log(cmd, actor, 'reward', r.id, message, { detail: look });
+          return { message, id: r.id };
+        }
+        if (kind === 'task') {
+          const t = this.task(cmd.id);
+          this.repo.putTask({ ...t, ...look });
+          const message = `Updated the picture for ${t.name}.`;
+          this.log(cmd, actor, 'bonusTask', t.id, message, { detail: look });
+          return { message, id: t.id };
+        }
+        const existing = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!existing) fail('That project is no longer here.', 'missing', 404);
+        this.repo.putProject({ ...existing!, ...look });
+        const message = `Updated the picture for ${existing!.name}.`;
+        this.log(cmd, actor, 'project', existing!.id, message, { detail: look });
         return { message, id: existing!.id };
       }
 
@@ -725,6 +773,8 @@ export class Workspace {
           cost: int(cmd.cost, 'Cost', LIMITS.rewardCost),
           availability: 'Available',
           notes: p.notes,
+          icon: null,
+          photo: null,
         };
         this.repo.putReward(r);
         this.repo.putProposal({ ...p, status: 'Added', rewardId: r.id });
@@ -765,6 +815,7 @@ export class Workspace {
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
           person: opt(cmd.person, 'Person', 60)?.trim() || actor.name,
+          ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
         this.repo.putTask(t);
         const message = `Added bonus task ${t.name}.`;

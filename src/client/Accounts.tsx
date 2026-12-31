@@ -278,6 +278,7 @@ export function PhotoEditor() {
       <label className="btn small">
         {user.photo ? 'Change photo' : 'Add photo'}
         <input
+          id="profile-photo-input"
           className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -370,7 +371,14 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
   return (
     <Panel title="Your account">
       <div className="person">
-        <Avatar name={user.name} photo={user.photo} />
+        <button
+          type="button"
+          className="avatar-edit"
+          aria-label={user.photo ? 'Change photo' : 'Add photo'}
+          onClick={() => document.getElementById('profile-photo-input')?.click()}
+        >
+          <Avatar name={user.name} photo={user.photo} />
+        </button>
         <span>
           <strong>{user.name}</strong> <span className="chip">{ROLE_LABEL[user.role]}</span>
           <br />

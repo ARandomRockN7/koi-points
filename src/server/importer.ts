@@ -226,6 +226,10 @@ export function writeImport(
         repo.putHabit({
           ...v,
           assignedTo: v.assignedTo?.length ? v.assignedTo : (cur?.assignedTo ?? []),
+          repeatMode: v.repeatMode ?? cur?.repeatMode ?? 'daily',
+          weekdays: v.weekdays?.length ? v.weekdays : (cur?.weekdays ?? []),
+          icon: v.icon ?? cur?.icon ?? null,
+          photo: v.photo ?? cur?.photo ?? null,
           rates: [...v.rates, ...keep].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)),
         });
         repo.reserveId('G', v.id);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { addDays, asWeekStart, daysFromWeekStart, formatDate, monthOf, weekdayOrder } from '../domain/dates';
 import { PROJECT_STATUSES, type Project, type ProjectStatus } from '../domain/types';
+import { ItemLookButton, LookFields } from './ItemLook';
 import { CommandForm, Empty, Field, Modal, useApp, useForm } from './ui';
 
 function ProjectForm({ project, onDone }: { project?: Project; onDone: () => void }) {
@@ -12,6 +13,7 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
     dueDate: project?.dueDate ?? '',
     person: project?.person ?? '',
   });
+  const [look, setLook] = useState({ icon: project?.icon ?? null, photo: project?.photo ?? null });
   return (
     <CommandForm
       submit={project ? 'Save project' : 'Add project'}
@@ -24,9 +26,12 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
           status: v.status,
           dueDate: v.dueDate || null,
           person: v.person,
+          icon: look.icon,
+          photo: look.photo,
         })
       }
     >
+      <LookFields icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>
@@ -137,6 +142,13 @@ export function Projects() {
                 ) : (
                   items.map((project) => (
                     <article key={project.id} className="project-card">
+                      <ItemLookButton
+                        kind="project"
+                        id={project.id}
+                        name={project.name}
+                        icon={project.icon}
+                        photo={project.photo}
+                      />
                       <strong>{project.name}</strong>
                       {project.person && <span className="small">{project.person}</span>}
                       {project.dueDate && <span className="small">Due {formatDate(project.dueDate)}</span>}

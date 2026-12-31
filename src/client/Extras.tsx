@@ -149,7 +149,7 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
               } else if (await run('goal.select', { rewardId: r.id })) onDone();
             }}
           >
-            <CategoryIcon category={r.category} />
+            <CategoryIcon category={r.category} icon={r.icon} photo={r.photo} />
             <span>
               <strong>{r.name}</strong>
               <small>

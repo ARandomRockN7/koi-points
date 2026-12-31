@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { ITEM_ICONS } from '../domain/types';
+import { CategoryIcon, Icon, type IconName } from './icons';
+import { PHOTO_ACCEPT, preparePhoto } from './photos';
+import { Field, Modal, useApp } from './ui';
+
+export type LookKind = 'habit' | 'reward' | 'task' | 'project';
+
+export function ItemLookButton({
+  kind,
+  id,
+  name,
+  category,
+  icon,
+  photo,
+  large,
+}: {
+  kind: LookKind;
+  id: string;
+  name: string;
+  category?: string | null;
+  icon?: string | null;
+  photo?: string | null;
+  large?: boolean;
+}) {
+  const { isReviewer } = useApp();
+  const [open, setOpen] = useState(false);
+  const mark = <CategoryIcon category={category} icon={icon} photo={photo} large={large} />;
+  if (!isReviewer) return mark;
+  return (
+    <>
+      <button
+        type="button"
+        className="item-look"
+        aria-label={`Edit picture for ${name}`}
+        onClick={() => setOpen(true)}
+      >
+        {mark}
+      </button>
+      {open && (
+        <ItemLookEditor
+          kind={kind}
+          id={id}
+          name={name}
+          category={category}
+          icon={icon ?? null}
+          photo={photo ?? null}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export function LookFields({
+  category,
+  icon,
+  photo,
+  onChange,
+}: {
+  category?: string | null;
+  icon: string | null;
+  photo: string | null;
+  onChange: (next: { icon: string | null; photo: string | null }) => void;
+}) {
+  const [error, setError] = useState('');
+  const [preparing, setPreparing] = useState(false);
+  return (
+    <fieldset className="look-fields">
+      <legend>Picture</legend>
+      <div className="look-preview">
+        <CategoryIcon category={category} icon={icon} photo={photo} large />
+        <span className="small muted">Starts from the default icon. Choose another icon or a photo.</span>
+      </div>
+      <div className="look-icons" role="listbox" aria-label="Default icons">
+        <button
+          type="button"
+          className={`look-choice ${!icon && !photo ? 'on' : ''}`}
+          aria-pressed={!icon && !photo}
+          onClick={() => onChange({ icon: null, photo: null })}
+        >
+          <CategoryIcon category={category} />
+          <span>Default</span>
+        </button>
+        {ITEM_ICONS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`look-choice ${icon === key && !photo ? 'on' : ''}`}
+            aria-pressed={icon === key && !photo}
+            onClick={() => onChange({ icon: key, photo: null })}
+          >
+            <Icon name={key as IconName} />
+            <span>{key}</span>
+          </button>
+        ))}
+      </div>
+      <Field label="Photo">
+        <input
+          type="file"
+          accept={PHOTO_ACCEPT}
+          disabled={preparing}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+              setError('');
+              setPreparing(true);
+              onChange({ icon: null, photo: await preparePhoto(file, 256) });
+            } catch (err) {
+              setError((err as Error).message);
+            } finally {
+              setPreparing(false);
+            }
+          }}
+        />
+      </Field>
+      {preparing && <span role="status">Preparing photo…</span>}
+      {photo && (
+        <button type="button" className="btn small" onClick={() => onChange({ icon, photo: null })}>
+          Use icon
+        </button>
+      )}
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function ItemLookEditor({
+  kind,
+  id,
+  name,
+  category,
+  icon,
+  photo,
+  onClose,
+}: {
+  kind: LookKind;
+  id: string;
+  name: string;
+  category?: string | null;
+  icon: string | null;
+  photo: string | null;
+  onClose: () => void;
+}) {
+  const { run } = useApp();
+  const [look, setLook] = useState({ icon, photo });
+  const [busy, setBusy] = useState(false);
+  return (
+    <Modal title={`Picture for ${name}`} onClose={onClose}>
+      <LookFields category={category} icon={look.icon} photo={look.photo} onChange={setLook} />
+      <div className="row">
+        <button type="button" className="btn" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const ok = await run('item.look', { kind, id, icon: look.icon, photo: look.photo });
+            setBusy(false);
+            if (ok) onClose();
+          }}
+        >
+          {busy ? 'Saving…' : 'Save picture'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
