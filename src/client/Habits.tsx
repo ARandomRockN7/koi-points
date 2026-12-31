@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addDays, formatDate } from '../domain/dates';
 import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
 import { HABIT_TYPES, type Habit } from '../domain/types';
@@ -240,7 +240,17 @@ export function HabitForm({
 export function Habits() {
   const { state, today, isReviewer, go } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
-  const [section, setSection] = useState<'habits' | 'tasks' | 'chores'>('habits');
+  const section = (
+    location.hash.slice(1) === 'tasks' || location.hash.slice(1) === 'chores'
+      ? location.hash.slice(1)
+      : 'habits'
+  ) as 'habits' | 'tasks' | 'chores';
+  const [, setSectionTick] = useState(0);
+  useEffect(() => {
+    const sync = () => setSectionTick((n) => n + 1);
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, []);
   const [detail, setDetail] = useState<string | null>(null);
   const inSection = (h: Habit) =>
     section === 'chores'
@@ -265,7 +275,7 @@ export function Habits() {
           <button className="link" onClick={() => go('today')}>
             ‹ Back to Today
           </button>
-          <h1>Catalog</h1>
+          <h1>{section === 'habits' ? 'Habits' : section === 'tasks' ? 'Tasks' : 'Chores'}</h1>
         </div>
         <div className="row">
           {isReviewer && (
@@ -281,14 +291,19 @@ export function Habits() {
           <PageAdd />
         </div>
       </div>
-      <label className="field">
-        <span>Show</span>
-        <select value={section} onChange={(e) => setSection(e.target.value as typeof section)}>
-          <option value="habits">Habits</option>
-          <option value="tasks">Tasks</option>
-          <option value="chores">Chores</option>
-        </select>
-      </label>
+      <div className="tabs" role="tablist" aria-label="Catalog sections">
+        {(
+          [
+            ['habits', 'Habits'],
+            ['tasks', 'Tasks'],
+            ['chores', 'Chores'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
       {groups.map(({ g, items }) =>
         g === 'draft' && !items.length ? null : (
           <Panel key={g} title={`${labels[g]} (${items.length})`}>

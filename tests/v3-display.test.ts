@@ -26,6 +26,7 @@ function sample(): WorkspaceData {
     ],
     purchases: [],
     rewardProposals: [],
+    projects: [],
     bonusTasks: [
       {
         id: 'T1',

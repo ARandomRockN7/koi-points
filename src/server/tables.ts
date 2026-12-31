@@ -57,6 +57,10 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
     pk: ['id'],
     cols: ['id', 'name', 'category', 'notes', 'requested_by', 'status', 'reward_id'],
   },
+  projects: {
+    pk: ['id'],
+    cols: ['id', 'name', 'notes', 'status', 'due_date', 'person'],
+  },
   purchases: {
     pk: ['key'],
     cols: [

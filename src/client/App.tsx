@@ -13,6 +13,7 @@ import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
 import { MyAccount } from './Accounts';
 import { HabitForm, Habits } from './Habits';
+import { Projects } from './Projects';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
@@ -220,7 +221,20 @@ interface Toast {
 
 function readView(): View {
   const v = location.hash.slice(1) as View;
-  return ['today', 'progress', 'log', 'rewards', 'family', 'habits', 'inbox'].includes(v) ? v : 'today';
+  return [
+    'today',
+    'progress',
+    'log',
+    'rewards',
+    'family',
+    'habits',
+    'tasks',
+    'chores',
+    'projects',
+    'inbox',
+  ].includes(v)
+    ? v
+    : 'today';
 }
 
 function navFor(role: User['role']): { view: View; label: string; icon: IconName }[] {
@@ -674,7 +688,11 @@ function Workspace({
           <a
             key={n.view}
             href={`#${n.view}`}
-            className={view === 'habits' && n.view === 'today' ? 'parent' : undefined}
+            className={
+              (view === 'habits' || view === 'tasks' || view === 'chores') && n.view === 'today'
+                ? 'parent'
+                : undefined
+            }
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
@@ -697,22 +715,31 @@ function Workspace({
             )}
           </a>
         ))}
-        {initialized && (
-          <a
-            className="nav-extra"
-            href="#habits"
-            aria-current={view === 'habits' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              go('habits');
-            }}
-          >
-            <span className="nav-icon" aria-hidden>
-              <Icon name="habits" />
-            </span>
-            <span>Habits</span>
-          </a>
-        )}
+        {initialized &&
+          (
+            [
+              ['habits', 'Habits', 'habits'],
+              ['tasks', 'Tasks', 'task'],
+              ['chores', 'Chores', 'note'],
+              ['projects', 'Projects', 'calendar'],
+            ] as const
+          ).map(([id, label, icon]) => (
+            <a
+              key={id}
+              className="nav-extra"
+              href={`#${id}`}
+              aria-current={view === id ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                go(id);
+              }}
+            >
+              <span className="nav-icon" aria-hidden>
+                <Icon name={icon} />
+              </span>
+              <span>{label}</span>
+            </a>
+          ))}
         <div className="nav-user">
           <strong>{user.name}</strong>
           <small>{ROLE_LABEL[user.role]}</small>
@@ -723,6 +750,28 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
+        {initialized && narrow && (
+          <nav className="section-links" aria-label="Habits, tasks, chores, and projects">
+            {(
+              [
+                ['habits', 'Habits'],
+                ['tasks', 'Tasks'],
+                ['chores', 'Chores'],
+                ['projects', 'Projects'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={view === id ? 'on' : ''}
+                aria-current={view === id ? 'page' : undefined}
+                onClick={() => go(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         {!online && (
           <div className="alert error" role="alert">
             You’re offline. Changes can’t be saved until the connection returns.{' '}
@@ -744,8 +793,10 @@ function Workspace({
           <DailyLog />
         ) : view === 'rewards' ? (
           <Rewards />
-        ) : view === 'habits' ? (
+        ) : view === 'habits' || view === 'tasks' || view === 'chores' ? (
           <Habits />
+        ) : view === 'projects' ? (
+          <Projects />
         ) : view === 'inbox' ? (
           <Family onSignOut={onSignOut} inbox />
         ) : (
@@ -794,7 +845,37 @@ function Workspace({
                   go('habits');
                 }}
               >
-                Catalog
+                Habits
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('tasks');
+                }}
+              >
+                Tasks
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('chores');
+                }}
+              >
+                Chores
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('projects');
+                }}
+              >
+                Projects
               </button>
             )}
             <button

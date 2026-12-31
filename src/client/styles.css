@@ -581,6 +581,82 @@ input[type='checkbox'] {
   border-radius: 8px;
   font-size: 0.9rem;
 }
+.section-links {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+}
+.section-links button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--heading-2);
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 44px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.section-links button.on {
+  background: var(--mint);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+.project-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.project-column,
+.project-card,
+.project-calendar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.project-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.project-day {
+  min-height: 72px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-day.today {
+  border-color: var(--teal);
+}
+.project-chip {
+  border: 0;
+  background: var(--mint);
+  color: var(--teal-dark);
+  border-radius: 6px;
+  padding: 4px 6px;
+  text-align: left;
+  font-size: 0.75rem;
+}
+@media (max-width: 760px) {
+  .project-board {
+    grid-template-columns: 1fr;
+  }
+}
 .page-head {
   display: flex;
   flex-wrap: wrap;

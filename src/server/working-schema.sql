@@ -121,6 +121,17 @@ CREATE TABLE reward_proposals (
   PRIMARY KEY (workspace, id)
 );
 
+CREATE TABLE projects (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  notes TEXT,
+  status TEXT NOT NULL CHECK (status IN ('Planned', 'Doing', 'Done')),
+  due_date TEXT,
+  person TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (workspace, id)
+);
+
 CREATE TABLE purchases (
   workspace TEXT NOT NULL,
   key TEXT NOT NULL,

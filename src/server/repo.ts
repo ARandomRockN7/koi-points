@@ -43,6 +43,7 @@ export const DATA_TABLES = [
   'days',
   'rewards',
   'reward_proposals',
+  'projects',
   'bonus_tasks',
   'purchases',
   'actions',
@@ -57,6 +58,7 @@ export const OPTIONAL_TABLES = new Set<string>([
   'integration_settings',
   'integration_links',
   'reward_proposals',
+  'projects',
 ]);
 
 export class Repo {
@@ -319,6 +321,41 @@ export class Repo {
       rewardId: r.reward_id,
     }));
   }
+  projects() {
+    return this.rows('projects', 'id').map((r) => ({
+      id: r.id,
+      name: r.name,
+      notes: r.notes,
+      status: r.status,
+      dueDate: r.due_date,
+      person: r.person ?? '',
+    }));
+  }
+  putProject(p: {
+    id: string;
+    name: string;
+    notes: string | null;
+    status: string;
+    dueDate: string | null;
+    person: string;
+  }) {
+    this.db.insert(
+      'projects',
+      {
+        workspace: this.ws,
+        id: p.id,
+        name: p.name,
+        notes: p.notes,
+        status: p.status,
+        due_date: p.dueDate,
+        person: p.person,
+      },
+      'INSERT OR REPLACE',
+    );
+  }
+  deleteProject(id: string) {
+    this.db.run('DELETE FROM projects WHERE workspace=? AND id=?', this.ws, id);
+  }
   putProposal(p: {
     id: string;
     name: string;
@@ -492,6 +529,7 @@ export class Repo {
       X: 'purchases',
       L: 'legacy_schedule',
       P: 'reward_proposals',
+      J: 'projects',
     }[prefix]!;
     const col = prefix === 'L' ? 'entry_id' : 'id';
     const used = this.db.all(`SELECT ${col} AS id FROM ${table} WHERE workspace=?`, this.ws).map((r) => r.id);
@@ -542,6 +580,7 @@ export class Repo {
       days: this.days(),
       rewards: this.rewards(),
       rewardProposals: this.proposals(),
+      projects: this.projects(),
       bonusTasks: this.tasks(),
       purchases: this.purchases(),
       legacyOverrides,

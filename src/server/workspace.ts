@@ -25,6 +25,7 @@ import {
   HABIT_TYPES,
   inRange,
   LIMITS,
+  PROJECT_STATUSES,
   PURCHASE_STATUSES,
   type BonusTask,
   type Checkin,
@@ -85,6 +86,8 @@ const REVIEW_COMMANDS = new Set([
   'purchase.repair',
   'settings.update',
   'quarantine.resolve',
+  'project.save',
+  'project.delete',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -571,6 +574,34 @@ export class Workspace {
           : `Added ${r.name}.`;
         this.log(cmd, actor, 'reward', r.id, message, { detail: { before: existing, after: r } });
         return { message, id: r.id };
+      }
+
+      case 'project.save': {
+        const existing = cmd.id ? this.repo.projects().find((p) => p.id === cmd.id) : undefined;
+        if (cmd.id && !existing) fail('That project is no longer here.', 'missing', 404);
+        const project = {
+          id: existing?.id ?? this.repo.nextId('J'),
+          name: str(cmd.name, 'Name', 120),
+          notes: opt(cmd.notes, 'Notes'),
+          status: oneOf(cmd.status ?? existing?.status ?? 'Planned', PROJECT_STATUSES, 'Status'),
+          dueDate: cmd.dueDate ? date(cmd.dueDate, 'Due date') : null,
+          person: opt(cmd.person, 'Person', 60)?.trim() ?? '',
+        };
+        this.repo.putProject(project);
+        const message = existing ? `Updated ${project.name}.` : `Added ${project.name}.`;
+        this.log(cmd, actor, 'project', project.id, message, {
+          detail: { before: existing ?? null, after: project },
+        });
+        return { message, id: project.id };
+      }
+
+      case 'project.delete': {
+        const existing = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!existing) fail('That project is no longer here.', 'missing', 404);
+        this.repo.deleteProject(existing!.id);
+        const message = `Removed ${existing!.name}.`;
+        this.log(cmd, actor, 'project', existing!.id, message, { detail: existing });
+        return { message, id: existing!.id };
       }
 
       case 'reward.propose': {
