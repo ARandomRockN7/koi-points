@@ -523,57 +523,64 @@ function Workspace({
       >
         Skip to content
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <span className="brand">
-            <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
-            KoiPoints
-          </span>
-          {initialized && (
-            <button
-              className="top-balance"
-              aria-haspopup="dialog"
-              title="Show wallet details"
-              aria-label={
-                ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
-              }
-              onClick={() => setSheet('wallet')}
-            >
-              {ledger.wallet.usable ? (
-                <>
-                  <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
-                </>
-              ) : (
-                'On hold'
+      <div className="app-chrome">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <span className="brand">
+              <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
+              KoiPoints
+            </span>
+            {initialized && (
+              <button
+                className="top-balance"
+                aria-haspopup="dialog"
+                title="Show wallet details"
+                aria-label={
+                  ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
+                }
+                onClick={() => setSheet('wallet')}
+              >
+                {ledger.wallet.usable ? (
+                  <>
+                    <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
+                  </>
+                ) : (
+                  'On hold'
+                )}
+              </button>
+            )}
+            <span className="save-state" role="status">
+              {busy ? 'Saving…' : !online ? 'Offline' : ''}
+            </span>
+            <span className={`top-tools ${initialized ? '' : 'push'}`}>
+              {user.role === 'reviewer' && (
+                <button className="btn small top-family" onClick={() => go('family')}>
+                  <Icon name="family" size={16} /> Family
+                </button>
               )}
-            </button>
-          )}
-          <span className="save-state" role="status">
-            {busy ? 'Saving…' : !online ? 'Offline' : ''}
-          </span>
-          <span className={`top-tools ${initialized ? '' : 'push'}`}>
-            {user.role === 'reviewer' && (
-              <button className="btn small top-family" onClick={() => go('family')}>
-                <Icon name="family" size={16} /> Family
+              {user.role === 'learner' && (
+                <button className="btn small primary" onClick={() => setProposal(true)}>
+                  Make a Request
+                </button>
+              )}
+              <ThemeToggle />
+              <button
+                className="top-btn account-btn"
+                aria-label="Your account"
+                aria-haspopup="dialog"
+                onClick={() => setSheet('account')}
+              >
+                {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
               </button>
-            )}
-            {user.role === 'learner' && (
-              <button className="btn small primary" onClick={() => setProposal(true)}>
-                Make a Request
-              </button>
-            )}
-            <ThemeToggle />
-            <button
-              className="top-btn account-btn"
-              aria-label="Your account"
-              aria-haspopup="dialog"
-              onClick={() => setSheet('account')}
-            >
-              {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
-            </button>
-          </span>
-        </div>
-      </header>
+            </span>
+          </div>
+        </header>
+        {initialized && (
+          <div className="points-strip">
+            <Wallet />
+          </div>
+        )}
+      </div>
       <nav className="nav" aria-label="Main">
         {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
         {navFor(user.role).map((n) => (

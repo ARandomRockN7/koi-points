@@ -5,7 +5,7 @@ import { CategoryIcon, Icon } from './icons';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
 import { PageAdd } from './Extras';
 import { goalView, openOrders } from './presentation';
-import { OpenGoalFacts, Wallet } from './Today';
+import { OpenGoalFacts } from './Today';
 import {
   Bar,
   CategoryFilter,
@@ -343,7 +343,6 @@ export function Rewards() {
           <PageAdd />
         </div>
       </div>
-      <Wallet compact />
       <Tabs
         id={tabsId}
         label="Rewards"

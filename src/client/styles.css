@@ -52,7 +52,8 @@
   color-scheme: light;
   accent-color: var(--teal);
   --radius: 12px;
-  --top: calc(52px + env(safe-area-inset-top));
+  --header: calc(52px + env(safe-area-inset-top));
+  --top: var(--header);
   --nav-h: 64px;
   --side: 196px;
   font-family:
@@ -433,16 +434,33 @@ input[type='checkbox'] {
 }
 
 /* Shell */
-.topbar {
+.app-chrome {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 20;
-  height: var(--top);
+}
+.topbar {
+  position: relative;
+  height: var(--header);
   padding-top: env(safe-area-inset-top);
   background: var(--brand-surface);
   color: #fff;
+}
+.points-strip {
+  background: var(--bg);
+  padding: 8px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+}
+.points-strip .wallet,
+.points-strip .alert {
+  margin: 0;
+}
+@media (min-width: 761px) {
+  .points-strip {
+    padding-left: calc(var(--side) + 24px);
+    padding-right: 24px;
+  }
 }
 .topbar.practice {
   box-shadow: inset 0 -4px 0 var(--gold);
@@ -3182,7 +3200,10 @@ option {
 @media (max-width: 760px) {
   .topbar {
     height: auto;
-    min-height: var(--top);
+    min-height: var(--header);
+  }
+  .points-strip {
+    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   }
   .topbar-inner {
     flex-wrap: wrap;
@@ -3283,7 +3304,7 @@ option {
   .toast-region {
     right: 12px;
     left: 12px;
-    top: calc(env(safe-area-inset-top) + 64px);
+    top: calc(var(--top) + 8px);
     bottom: auto;
     width: auto;
   }

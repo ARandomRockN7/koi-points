@@ -7,16 +7,23 @@ import './khoi-v3.css';
 
 initTheme();
 
-function syncTopbar() {
+function chromeEl() {
+  const chrome = document.querySelector('.app-chrome');
+  if (chrome instanceof HTMLElement) return chrome;
   const bar = document.querySelector('.topbar');
-  if (!(bar instanceof HTMLElement)) return;
-  document.documentElement.style.setProperty('--top', `${bar.getBoundingClientRect().height}px`);
+  return bar instanceof HTMLElement ? bar : null;
+}
+
+function syncTopbar() {
+  const chrome = chromeEl();
+  if (!chrome) return;
+  document.documentElement.style.setProperty('--top', `${chrome.getBoundingClientRect().height}px`);
 }
 
 const topbarSize = new ResizeObserver(syncTopbar);
 const watchTopbar = () => {
-  const bar = document.querySelector('.topbar');
-  if (bar instanceof HTMLElement) topbarSize.observe(bar);
+  const chrome = chromeEl();
+  if (chrome) topbarSize.observe(chrome);
   syncTopbar();
 };
 new MutationObserver(watchTopbar).observe(document.getElementById('root')!, {
