@@ -636,6 +636,12 @@ function Workspace({
         )}
       </div>
       <nav className="nav" aria-label="Main">
+        {!narrow && (
+          <div className="nav-brand">
+            <img className="brand-logo" src="/logo.png" alt="" width="28" height="28" />
+            <span>KoiPoints</span>
+          </div>
+        )}
         {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
         {navFor(user.role).map((n) => (
           <a
@@ -759,7 +765,7 @@ function Workspace({
         </Modal>
       )}
       {adding && (
-        <Modal title={QUICK_TITLE[adding]} onClose={() => setAdding(null)}>
+        <Modal title={QUICK_TITLE[adding]} wide={adding === 'habit'} onClose={() => setAdding(null)}>
           {adding === 'habit' ? (
             <HabitForm onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
