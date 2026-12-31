@@ -16,6 +16,7 @@ import {
   weekdayOrder,
 } from '../domain/dates';
 import { enterMeeting, exitMeeting, meetingAvailable, resolveReview, weekStart } from '../domain/review';
+import { checkinStats } from '../domain/routines';
 import { fmt, isValidHabit, percent, signed, type CellState, type PeriodSummary } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { Icon } from './icons';
@@ -411,26 +412,55 @@ function HabitSheet({ id, month, onClose }: { id: string; month: string; onClose
   const h = ledger.habits.get(id);
   if (!h) return null;
   const t = ledger.habitTotals(h, monthDays(month));
+  const stats = checkinStats(
+    monthDays(month).map((date) => ({ date, state: ledger.cell(h, date) })),
+    ledger.today,
+  );
+  const marked = stats.done + stats.missed;
   return (
     <>
       <Modal title={h.name} onClose={onClose}>
         <p className="muted">{formatMonth(month)}</p>
+        <p className="period-lead" data-testid="habit-scheduled">
+          {stats.due
+            ? `${stats.done} of ${stats.due} scheduled days done · ${percent(stats.completion ?? 0)}`
+            : 'No scheduled days yet'}
+        </p>
         <dl className="kv">
           <div>
-            <dt>Times done</dt>
+            <dt>Done on scheduled days</dt>
             <dd>
-              {t.done} of {t.eligible}
+              {stats.done} of {stats.due}
             </dd>
           </div>
           <div>
+            <dt>Done on marked days</dt>
+            <dd>{marked ? `${stats.done} of ${marked}` : 'No check-ins yet'}</dd>
+          </div>
+          <div>
+            <dt>Check-ins</dt>
+            <dd>{stats.checkins}</dd>
+          </div>
+          <div>
             <dt>Missed</dt>
-            <dd>{t.missed}</dd>
+            <dd>{stats.missed}</dd>
+          </div>
+          <div>
+            <dt>Unmarked</dt>
+            <dd>{stats.unmarked}</dd>
           </div>
           <div>
             <dt>Points earned</dt>
             <dd>{fmt(t.points)}</dd>
           </div>
         </dl>
+        <ol className="plain small" aria-label="Day list">
+          {monthDays(month).map((date) => (
+            <li key={date}>
+              {formatDate(date)} · {ledger.cell(h, date)}
+            </li>
+          ))}
+        </ol>
         <Calendar month={month}>
           {(d) => (
             <div className="cal-habit">

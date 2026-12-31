@@ -75,6 +75,9 @@ export function Projects() {
   const [view, setView] = useState<'board' | 'calendar'>('board');
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<Project | 'new' | null>(null);
+  const [detail, setDetail] = useState<Project | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState('');
+  const [jump, setJump] = useState(today);
   const byDay = useMemo(() => {
     const map = new Map<string, Project[]>();
     for (const project of projects) {
@@ -153,6 +156,12 @@ export function Projects() {
                       {project.person && <span className="small">{project.person}</span>}
                       {project.dueDate && <span className="small">Due {formatDate(project.dueDate)}</span>}
                       {project.notes && <p className="small">{project.notes}</p>}
+                      {(project.links ?? []).length > 0 && (
+                        <p className="small">{(project.links ?? []).length} linked items</p>
+                      )}
+                      <button className="btn small" onClick={() => setDetail(project)}>
+                        Details
+                      </button>
                       {isReviewer && (
                         <div className="row">
                           <label className="small">
@@ -190,6 +199,17 @@ export function Projects() {
             <button className="btn small" onClick={() => setMonth(monthOf(addDays(`${month}-28`, 7)))}>
               Next
             </button>
+            <label className="small">
+              Jump to date
+              <input
+                type="date"
+                value={jump}
+                onChange={(e) => {
+                  setJump(e.target.value);
+                  if (e.target.value) setMonth(monthOf(e.target.value));
+                }}
+              />
+            </label>
           </div>
           <div className="project-month">
             {weekdayOrder(weekStart).map((day) => (
@@ -205,7 +225,7 @@ export function Projects() {
                     key={project.id}
                     type="button"
                     className="project-chip"
-                    onClick={() => isReviewer && setEditing(project)}
+                    onClick={() => setDetail(project)}
                   >
                     {project.name}
                   </button>
@@ -232,14 +252,49 @@ export function Projects() {
         >
           <ProjectForm project={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
           {editing !== 'new' && (
-            <button
-              className="btn danger"
-              onClick={async () => {
-                const result = await run('project.delete', { id: editing.id });
-                if (result) setEditing(null);
-              }}
-            >
-              Delete project
+            <div className="delete-zone">
+              <p className="small">
+                Deleting removes the project. Linked habits and tasks stay, with their history.
+              </p>
+              <label className="small">
+                Type {editing.name} to confirm
+                <input value={confirmDelete} onChange={(e) => setConfirmDelete(e.target.value)} />
+              </label>
+              <button
+                className="btn danger"
+                disabled={confirmDelete !== editing.name}
+                onClick={async () => {
+                  const result = await run('project.delete', { id: editing.id, confirmName: confirmDelete });
+                  if (result) {
+                    setEditing(null);
+                    setConfirmDelete('');
+                  }
+                }}
+              >
+                Delete project
+              </button>
+            </div>
+          )}
+        </Modal>
+      )}
+      {detail && (
+        <Modal title={detail.name} onClose={() => setDetail(null)}>
+          <p>{detail.notes || 'No details yet.'}</p>
+          <p className="small muted">
+            {detail.status}
+            {detail.dueDate ? ` · Due ${formatDate(detail.dueDate)}` : ''}
+            {detail.person ? ` · ${detail.person}` : ''}
+          </p>
+          <ul className="plain">
+            {(detail.links ?? []).map((link) => (
+              <li key={`${link.kind}-${link.id}`}>
+                {link.kind} {link.id}
+              </li>
+            ))}
+          </ul>
+          {isReviewer && (
+            <button className="btn" onClick={() => setEditing(detail)}>
+              Edit
             </button>
           )}
         </Modal>

@@ -1,4 +1,4 @@
-import type { Ledger } from '../domain/scoring';
+import { checkinOwner, Ledger } from '../domain/scoring';
 
 /**
  * Text a spreadsheet could run as a formula, optionally after apostrophes. Such text gets one
@@ -28,22 +28,26 @@ export function checkinsCsv(l: Ledger) {
       'status',
       'capturedPoints',
       'earnedPoints',
+      'learnerId',
       'notes',
     ]),
   ];
   for (const c of l.data.checkins) {
     if (!c.status && !c.notes) continue;
-    const valid = l.mark(c.date, c.habitId);
+    const owner = checkinOwner(c, l.defaultLearnerId);
+    const scoped = owner ? new Ledger(l.data, l.today, { learnerId: owner }) : l;
+    const valid = scoped.mark(c.date, c.habitId);
     rows.push(
       line([
         c.entryId,
         c.dayId,
         c.date,
         c.habitId,
-        l.habits.get(c.habitId)?.name,
+        scoped.habits.get(c.habitId)?.name ?? l.data.habits.find((h) => h.id === c.habitId)?.name,
         c.status,
         c.capturedPoints,
         valid?.status === 'Done' ? c.capturedPoints : 0,
+        owner,
         c.notes,
       ]),
     );

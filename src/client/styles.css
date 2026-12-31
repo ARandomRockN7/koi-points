@@ -1840,8 +1840,9 @@ table.data {
 .toast-region {
   position: fixed;
   right: 16px;
-  bottom: 16px;
-  z-index: 30;
+  top: calc(var(--top) + 8px);
+  bottom: auto;
+  z-index: 40;
   width: min(440px, calc(100vw - 24px));
 }
 .toast-region:empty {

@@ -147,6 +147,8 @@ export function normalizeSnapshot(
       weekdays: [],
       icon: null,
       photo: null,
+      kind: '',
+      assignmentMode: 'shared',
     };
   });
 
@@ -192,6 +194,8 @@ export function normalizeSnapshot(
       person: text(r.person) ?? '',
       icon: null,
       photo: null,
+      learnerId: '',
+      dueDate: r.date,
     };
   });
 

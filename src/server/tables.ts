@@ -18,6 +18,13 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'weekdays',
       'icon',
       'photo',
+      'catalog_kind',
+      'assignment_mode',
+      'every_weeks',
+      'interval_days',
+      'exact_dates',
+      'week_anchor',
+      'reminders',
     ],
   },
   habit_rates: {
@@ -27,6 +34,14 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   habit_assignments: {
     pk: ['habit_id', 'learner_id'],
     cols: ['habit_id', 'learner_id'],
+  },
+  habit_schedule_versions: {
+    pk: ['habit_id', 'effective_date'],
+    cols: ['habit_id', 'effective_date', 'plans'],
+  },
+  habit_date_overrides: {
+    pk: ['habit_id', 'date'],
+    cols: ['habit_id', 'date', 'learner_ids'],
   },
   legacy_schedule: { pk: ['entry_id'], cols: ['entry_id', 'date', 'habit_id', 'captured_points', 'notes'] },
   checkins: {
@@ -62,6 +77,8 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'person',
       'icon',
       'photo',
+      'learner_id',
+      'due_date',
     ],
   },
   reward_proposals: {
@@ -70,7 +87,15 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   projects: {
     pk: ['id'],
-    cols: ['id', 'name', 'notes', 'status', 'due_date', 'person', 'icon', 'photo'],
+    cols: ['id', 'name', 'notes', 'status', 'due_date', 'person', 'icon', 'photo', 'owner_id', 'archived'],
+  },
+  project_links: {
+    pk: ['project_id', 'child_kind', 'child_id'],
+    cols: ['project_id', 'child_kind', 'child_id', 'sort_order'],
+  },
+  reminder_outbox: {
+    pk: ['slot_key'],
+    cols: ['slot_key', 'learner_id', 'habit_id', 'date', 'local_time', 'status', 'claimed_until', 'sent_at'],
   },
   purchases: {
     pk: ['key'],

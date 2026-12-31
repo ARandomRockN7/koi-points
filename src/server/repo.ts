@@ -4,13 +4,19 @@ import type { Db, Row } from './db';
 import { readRepeatMode, readWeekdays } from './look';
 import type {
   ActionRecord,
+  AssignmentMode,
   BonusTask,
+  CatalogKind,
   Checkin,
   DayRecord,
   Habit,
+  HabitDateOverride,
+  HabitReminders,
+  HabitScheduleVersion,
   LegacySlot,
   PerfectRate,
   Profile,
+  ProjectLink,
   Purchase,
   QuarantineItem,
   Reward,
@@ -19,6 +25,25 @@ import type {
 } from '../domain/types';
 
 export const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
+
+function parseJson<T>(raw: unknown, fallback: T): T {
+  if (raw == null || raw === '') return fallback;
+  if (typeof raw !== 'string') return (raw as T) ?? fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function readKind(raw: unknown): CatalogKind | '' {
+  return raw === 'habit' || raw === 'chore' || raw === 'task' ? raw : '';
+}
+
+function readAssignmentMode(raw: unknown, assignedTo: string[]): AssignmentMode {
+  if (raw === 'named' || raw === 'shared') return raw;
+  return assignedTo.length ? 'named' : 'shared';
+}
 
 export function stableJson(v: unknown): string {
   if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
@@ -40,6 +65,8 @@ export const DATA_TABLES = [
   'habits',
   'habit_rates',
   'habit_assignments',
+  'habit_schedule_versions',
+  'habit_date_overrides',
   'legacy_schedule',
   'checkins',
   'perfect_rates',
@@ -47,7 +74,9 @@ export const DATA_TABLES = [
   'rewards',
   'reward_proposals',
   'projects',
+  'project_links',
   'bonus_tasks',
+  'reminder_outbox',
   'purchases',
   'actions',
   'requests',
@@ -63,6 +92,10 @@ export const OPTIONAL_TABLES = new Set<string>([
   'reward_proposals',
   'projects',
   'habit_assignments',
+  'habit_schedule_versions',
+  'habit_date_overrides',
+  'project_links',
+  'reminder_outbox',
 ]);
 
 export class Repo {
@@ -126,6 +159,26 @@ export class Repo {
     } catch {
       // Older working copies have no assignment table.
     }
+    const versions = new Map<string, HabitScheduleVersion[]>();
+    try {
+      for (const r of this.rows('habit_schedule_versions', 'effective_date')) {
+        const list = versions.get(r.habit_id) ?? [];
+        list.push({ effectiveDate: r.effective_date, plans: parseJson(r.plans, []) });
+        versions.set(r.habit_id, list);
+      }
+    } catch {
+      // Older working copies have no schedule versions.
+    }
+    const overrides = new Map<string, HabitDateOverride[]>();
+    try {
+      for (const r of this.rows('habit_date_overrides', 'date')) {
+        const list = overrides.get(r.habit_id) ?? [];
+        list.push({ date: r.date, learnerIds: parseJson(r.learner_ids, []) });
+        overrides.set(r.habit_id, list);
+      }
+    } catch {
+      // Older working copies have no date overrides.
+    }
     return this.rows('habits', 'sort_order, id').map((r) => ({
       id: r.id,
       name: r.name,
@@ -143,6 +196,15 @@ export class Repo {
       weekdays: readWeekdays(r.weekdays),
       icon: r.icon ?? null,
       photo: r.photo ?? null,
+      kind: readKind(r.catalog_kind),
+      assignmentMode: readAssignmentMode(r.assignment_mode, assigned.get(r.id) ?? []),
+      everyWeeks: Number(r.every_weeks) >= 1 ? Number(r.every_weeks) : 1,
+      intervalDays: r.interval_days == null ? undefined : Number(r.interval_days),
+      exactDates: parseJson(r.exact_dates, []),
+      weekAnchor: r.week_anchor === 1 || r.week_anchor === 6 ? r.week_anchor : 0,
+      reminders: parseJson<HabitReminders>(r.reminders, { mode: 'off' }),
+      versions: versions.get(r.id) ?? [],
+      dateOverrides: overrides.get(r.id) ?? [],
     }));
   }
 
@@ -150,6 +212,12 @@ export class Repo {
     this.db.run('DELETE FROM checkins WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM habit_rates WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM habit_assignments WHERE workspace=? AND habit_id=?', this.ws, id);
+    try {
+      this.db.run('DELETE FROM habit_schedule_versions WHERE workspace=? AND habit_id=?', this.ws, id);
+      this.db.run('DELETE FROM habit_date_overrides WHERE workspace=? AND habit_id=?', this.ws, id);
+    } catch {
+      // Older working copies have no version tables.
+    }
     this.db.run('DELETE FROM legacy_schedule WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM habits WHERE workspace=? AND id=?', this.ws, id);
     try {
@@ -182,6 +250,13 @@ export class Repo {
         weekdays: JSON.stringify(h.weekdays ?? []),
         icon: h.icon ?? null,
         photo: h.photo ?? null,
+        catalog_kind: h.kind ?? '',
+        assignment_mode: h.assignmentMode ?? (h.assignedTo?.length ? 'named' : 'shared'),
+        every_weeks: h.everyWeeks ?? 1,
+        interval_days: h.intervalDays ?? null,
+        exact_dates: JSON.stringify(h.exactDates ?? []),
+        week_anchor: h.weekAnchor ?? 0,
+        reminders: JSON.stringify(h.reminders ?? { mode: 'off' }),
       },
       'INSERT OR REPLACE',
     );
@@ -201,6 +276,26 @@ export class Repo {
         habit_id: h.id,
         learner_id: learnerId,
       });
+    try {
+      this.db.run('DELETE FROM habit_schedule_versions WHERE workspace=? AND habit_id=?', this.ws, h.id);
+      for (const version of h.versions ?? [])
+        this.db.insert('habit_schedule_versions', {
+          workspace: this.ws,
+          habit_id: h.id,
+          effective_date: version.effectiveDate,
+          plans: JSON.stringify(version.plans ?? []),
+        });
+      this.db.run('DELETE FROM habit_date_overrides WHERE workspace=? AND habit_id=?', this.ws, h.id);
+      for (const override of h.dateOverrides ?? [])
+        this.db.insert('habit_date_overrides', {
+          workspace: this.ws,
+          habit_id: h.id,
+          date: override.date,
+          learner_ids: JSON.stringify(override.learnerIds ?? []),
+        });
+    } catch {
+      // Older working copies have no version tables.
+    }
   }
 
   private toCheckin = (r: Row): Checkin => ({
@@ -368,6 +463,8 @@ export class Repo {
       person: r.person ?? '',
       icon: r.icon ?? null,
       photo: r.photo ?? null,
+      learnerId: r.learner_id ?? '',
+      dueDate: r.due_date ?? null,
     }));
   }
   proposals() {
@@ -382,6 +479,16 @@ export class Repo {
     }));
   }
   projects() {
+    const links = new Map<string, ProjectLink[]>();
+    try {
+      for (const r of this.rows('project_links', 'sort_order, child_id')) {
+        const list = links.get(r.project_id) ?? [];
+        list.push({ kind: r.child_kind, id: r.child_id, sortOrder: r.sort_order });
+        links.set(r.project_id, list);
+      }
+    } catch {
+      // Older working copies have no project links.
+    }
     return this.rows('projects', 'id').map((r) => ({
       id: r.id,
       name: r.name,
@@ -391,6 +498,9 @@ export class Repo {
       person: r.person ?? '',
       icon: r.icon ?? null,
       photo: r.photo ?? null,
+      ownerId: r.owner_id ?? '',
+      archived: !!r.archived,
+      links: links.get(r.id) ?? [],
     }));
   }
   putProject(p: {
@@ -402,6 +512,9 @@ export class Repo {
     person: string;
     icon?: string | null;
     photo?: string | null;
+    ownerId?: string;
+    archived?: boolean;
+    links?: ProjectLink[];
   }) {
     this.db.insert(
       'projects',
@@ -415,11 +528,31 @@ export class Repo {
         person: p.person,
         icon: p.icon ?? null,
         photo: p.photo ?? null,
+        owner_id: p.ownerId ?? '',
+        archived: p.archived ? 1 : 0,
       },
       'INSERT OR REPLACE',
     );
+    try {
+      this.db.run('DELETE FROM project_links WHERE workspace=? AND project_id=?', this.ws, p.id);
+      for (const link of p.links ?? [])
+        this.db.insert('project_links', {
+          workspace: this.ws,
+          project_id: p.id,
+          child_kind: link.kind,
+          child_id: link.id,
+          sort_order: link.sortOrder,
+        });
+    } catch {
+      // Older working copies have no project links.
+    }
   }
   deleteProject(id: string) {
+    try {
+      this.db.run('DELETE FROM project_links WHERE workspace=? AND project_id=?', this.ws, id);
+    } catch {
+      // Older working copies have no project links.
+    }
     this.db.run('DELETE FROM projects WHERE workspace=? AND id=?', this.ws, id);
   }
   putProposal(p: {
@@ -463,6 +596,8 @@ export class Repo {
         person: t.person ?? '',
         icon: t.icon ?? null,
         photo: t.photo ?? null,
+        learner_id: t.learnerId ?? '',
+        due_date: t.dueDate ?? null,
       },
       'INSERT OR REPLACE',
     );

@@ -3,26 +3,24 @@ import { addDays, formatDate } from '../domain/dates';
 import {
   assignmentLabel,
   fmt,
+  habitCatalogKind,
   habitIsShared,
   habitLifecycle,
   rateOn,
   scheduleLabel,
 } from '../domain/scoring';
-import { HABIT_TYPES, type Habit, type LearnerRef, type RepeatMode } from '../domain/types';
+import { HABIT_TYPES, type CatalogKind, type Habit, type LearnerRef, type RepeatMode } from '../domain/types';
 import { PageAdd } from './Extras';
 import { ItemLookButton, LookFields } from './ItemLook';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
 
-function isChore(h: Habit) {
-  return (
-    /^(home|chore|chores)$/i.test(h.category.trim()) ||
-    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`)
-  );
+export function catalogKind(h: Habit) {
+  const kind = habitCatalogKind(h);
+  return kind === 'chore' ? 'Chore' : kind === 'task' ? 'Task' : 'Habit';
 }
 
-export function catalogKind(h: Habit) {
-  if (isChore(h)) return 'Chore';
-  return h.type === 'Daily Task' ? 'Task' : 'Habit';
+function sectionKind(section: 'habits' | 'tasks' | 'chores'): CatalogKind {
+  return section === 'chores' ? 'chore' : section === 'tasks' ? 'task' : 'habit';
 }
 
 const SUGGESTIONS = [
@@ -37,33 +35,37 @@ function LearnerChecklist({
   learners,
   shared,
   assignedTo,
+  requirePerson,
   onChange,
 }: {
   learners: LearnerRef[];
   shared: boolean;
   assignedTo: string[];
+  requirePerson?: boolean;
   onChange: (next: { shared: boolean; assignedTo: string[] }) => void;
 }) {
   const selected = shared ? learners.map((l) => l.id) : assignedTo;
   return (
     <fieldset className="role-cards">
       <legend>Who this is for</legend>
-      <label className={`role-card ${shared ? 'on' : ''}`}>
-        <input
-          type="checkbox"
-          checked={shared}
-          onChange={(e) =>
-            onChange({
-              shared: e.target.checked,
-              assignedTo: e.target.checked ? [] : learners.map((l) => l.id),
-            })
-          }
-        />
-        <span>
-          <strong>Shared with every learner</strong>
-          <small>Everyone sees this and checks in on their own.</small>
-        </span>
-      </label>
+      {!requirePerson && (
+        <label className={`role-card ${shared ? 'on' : ''}`}>
+          <input
+            type="checkbox"
+            checked={shared}
+            onChange={(e) =>
+              onChange({
+                shared: e.target.checked,
+                assignedTo: e.target.checked ? [] : assignedTo,
+              })
+            }
+          />
+          <span>
+            <strong>Shared with every learner</strong>
+            <small>Everyone sees this and checks in on their own.</small>
+          </span>
+        </label>
+      )}
       {learners.map((l) => {
         const on = selected.includes(l.id);
         return (
@@ -86,7 +88,14 @@ function LearnerChecklist({
         );
       })}
       {!learners.length && (
-        <p className="small muted">Invite a learner to assign this. Until then it stays shared.</p>
+        <p className="small muted">
+          {requirePerson
+            ? 'Add a learner before saving this chore.'
+            : 'Invite a learner to assign this. Until then it stays shared.'}
+        </p>
+      )}
+      {requirePerson && learners.length > 0 && !assignedTo.length && (
+        <p className="small">Choose who this chore is for, even when only one learner is listed.</p>
       )}
     </fieldset>
   );
@@ -107,22 +116,43 @@ export function RepeatFields({
   days,
   onMode,
   onDays,
+  everyWeeks,
+  intervalDays,
+  exactDates,
+  onEveryWeeks,
+  onIntervalDays,
+  onExactDates,
+  compact,
 }: {
   mode: RepeatMode;
   days: number[];
   onMode: (mode: RepeatMode) => void;
   onDays: (days: number[]) => void;
+  everyWeeks?: number;
+  intervalDays?: number;
+  exactDates?: string[];
+  onEveryWeeks?: (n: number) => void;
+  onIntervalDays?: (n: number) => void;
+  onExactDates?: (dates: string[]) => void;
+  compact?: boolean;
 }) {
+  const choices = compact
+    ? ([
+        ['daily', 'Daily', 'Show this every day'],
+        ['weekdays', 'Certain days', 'Choose days of the week, such as only Friday'],
+        ['occasional', 'Occasional', 'Show it on Today without requiring it every day'],
+      ] as const)
+    : ([
+        ['daily', 'Daily', 'Show this every day'],
+        ['weekdays', 'Certain days', 'Choose days of the week, such as only Friday'],
+        ['occasional', 'Occasional', 'Show it on Today without requiring it every day'],
+        ['interval', 'Every few days', 'Repeat on a fixed interval from the start date'],
+        ['dates', 'Exact dates', 'Show it only on the dates you pick'],
+      ] as const);
   return (
     <fieldset className="role-cards">
       <legend>Repeat</legend>
-      {(
-        [
-          ['daily', 'Daily', 'Show this every day'],
-          ['weekdays', 'Certain days', 'Choose days of the week, such as only Friday'],
-          ['occasional', 'Occasional', 'Show it on Today without requiring it every day'],
-        ] as const
-      ).map(([key, label, hint]) => (
+      {choices.map(([key, label, hint]) => (
         <label key={key} className={`role-card ${mode === key ? 'on' : ''}`}>
           <input type="radio" name="habit-repeat" checked={mode === key} onChange={() => onMode(key)} />
           <span>
@@ -132,22 +162,68 @@ export function RepeatFields({
         </label>
       ))}
       {mode === 'weekdays' && (
-        <div className="weekday-picks" role="group" aria-label="Days of the week">
-          {WEEKDAY_CHOICES.map(([value, label]) => {
-            const on = days.includes(value);
-            return (
-              <button
-                key={value}
-                type="button"
-                className={`filter-chip ${on ? 'on' : ''}`}
-                aria-pressed={on}
-                onClick={() => onDays(on ? days.filter((d) => d !== value) : [...days, value].sort())}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="weekday-picks" role="group" aria-label="Days of the week">
+            {WEEKDAY_CHOICES.map(([value, label]) => {
+              const on = days.includes(value);
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className={`filter-chip ${on ? 'on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => onDays(on ? days.filter((d) => d !== value) : [...days, value].sort())}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          {onEveryWeeks && (
+            <label className="small">
+              Repeat every
+              <input
+                type="number"
+                min={1}
+                max={52}
+                value={everyWeeks ?? 1}
+                onChange={(e) => onEveryWeeks(Number(e.target.value) || 1)}
+              />
+              weeks
+            </label>
+          )}
+        </>
+      )}
+      {mode === 'interval' && onIntervalDays && (
+        <label className="small">
+          Every
+          <input
+            type="number"
+            min={1}
+            max={365}
+            value={intervalDays ?? 3}
+            onChange={(e) => onIntervalDays(Number(e.target.value) || 1)}
+          />
+          days from the start date
+        </label>
+      )}
+      {mode === 'dates' && onExactDates && (
+        <label className="small">
+          Dates
+          <input
+            type="text"
+            value={(exactDates ?? []).join(', ')}
+            placeholder="2026-12-31, 2027-01-09"
+            onChange={(e) =>
+              onExactDates(
+                e.target.value
+                  .split(/[,\s]+/)
+                  .map((d) => d.trim())
+                  .filter(Boolean),
+              )
+            }
+          />
+        </label>
       )}
     </fieldset>
   );
@@ -191,7 +267,7 @@ export function HabitForm({
 }: {
   onDone: () => void;
   habit?: Habit;
-  defaults?: { type?: Habit['type']; category?: string; start?: 'later' };
+  defaults?: { type?: Habit['type']; category?: string; start?: 'later'; kind?: CatalogKind };
 }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
@@ -210,10 +286,14 @@ export function HabitForm({
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
   });
+  const kind = habit?.kind || defaults?.kind || (defaults?.type === 'Daily Task' ? 'task' : 'habit');
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit?.repeatMode ?? 'daily');
   const [weekdays, setWeekdays] = useState<number[]>(habit?.weekdays ?? []);
+  const [everyWeeks, setEveryWeeks] = useState(habit?.everyWeeks ?? 1);
+  const [intervalDays, setIntervalDays] = useState(habit?.intervalDays ?? 3);
+  const [exactDates, setExactDates] = useState<string[]>(habit?.exactDates ?? []);
   const [look, setLook] = useState({ icon: habit?.icon ?? null, photo: habit?.photo ?? null });
-  const [shared, setShared] = useState(habitIsShared({ assignedTo: habit?.assignedTo ?? [] }));
+  const [shared, setShared] = useState(kind === 'chore' ? false : habit ? habitIsShared(habit) : true);
   const [assignedTo, setAssignedTo] = useState<string[]>(habit?.assignedTo ?? []);
   const [draft, setDraft] = useState(false);
   const [loseBonus, setLoseBonus] = useState(false);
@@ -230,8 +310,13 @@ export function HabitForm({
     definition: v.definition,
     notes: v.notes,
     assignedTo: shared ? [] : assignedTo,
+    shared,
+    kind,
     repeatMode,
     weekdays,
+    everyWeeks,
+    intervalDays,
+    exactDates,
     icon: look.icon,
     photo: look.photo,
   });
@@ -332,11 +417,24 @@ export function HabitForm({
             <input type="date" min={addDays(today, 2)} required={!draft} {...bind('startDate')} />
           </Field>
         )}
-        <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
+        <RepeatFields
+          mode={repeatMode}
+          days={weekdays}
+          onMode={setRepeatMode}
+          onDays={setWeekdays}
+          everyWeeks={everyWeeks}
+          intervalDays={intervalDays}
+          exactDates={exactDates}
+          onEveryWeeks={setEveryWeeks}
+          onIntervalDays={setIntervalDays}
+          onExactDates={setExactDates}
+          compact={repeatMode !== 'interval' && repeatMode !== 'dates'}
+        />
         <LearnerChecklist
           learners={state.data.learners ?? []}
           shared={shared}
           assignedTo={assignedTo}
+          requirePerson={kind === 'chore'}
           onChange={(next) => {
             setShared(next.shared);
             setAssignedTo(next.assignedTo);
@@ -354,6 +452,33 @@ export function HabitForm({
         <Field label="Last day (optional)">
           <input type="date" min={v.startDate || today} {...bind('endDate')} />
         </Field>
+        <fieldset className="role-cards">
+          <legend>Other schedules</legend>
+          <label className={`role-card ${repeatMode === 'interval' ? 'on' : ''}`}>
+            <input
+              type="radio"
+              name="habit-repeat-more"
+              checked={repeatMode === 'interval'}
+              onChange={() => setRepeatMode('interval')}
+            />
+            <span>
+              <strong>Every few days</strong>
+              <small>Repeat on a fixed interval from the start date</small>
+            </span>
+          </label>
+          <label className={`role-card ${repeatMode === 'dates' ? 'on' : ''}`}>
+            <input
+              type="radio"
+              name="habit-repeat-more"
+              checked={repeatMode === 'dates'}
+              onChange={() => setRepeatMode('dates')}
+            />
+            <span>
+              <strong>Exact dates</strong>
+              <small>Show it only on the dates you pick</small>
+            </span>
+          </label>
+        </fieldset>
         <Field label="Notes (optional)">
           <textarea maxLength={1000} rows={2} {...bind('notes')} />
         </Field>
@@ -397,12 +522,7 @@ export function Habits() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   const [detail, setDetail] = useState<string | null>(null);
-  const inSection = (h: Habit) =>
-    section === 'chores'
-      ? isChore(h)
-      : section === 'tasks'
-        ? h.type === 'Daily Task' && !isChore(h)
-        : h.type === 'Habit' && !isChore(h);
+  const inSection = (h: Habit) => habitCatalogKind(h) === sectionKind(section);
   const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'task' : 'chore';
   const [addingHere, setAddingHere] = useState(false);
   const [scheduling, setScheduling] = useState(false);
@@ -523,6 +643,9 @@ export function Habits() {
             {open.category || 'General'} · {catalogKind(open)} · {fmt(rateOn(open, today)?.points ?? 0)} pts
             {isReviewer ? ` · ${assignmentLabel(open, state.data.learners)}` : ''}
           </p>
+          <button className="btn" onClick={() => go('progress')}>
+            Check-in statistics
+          </button>
         </Modal>
       )}
       {addingHere && (
@@ -530,10 +653,10 @@ export function Habits() {
           <HabitForm
             defaults={
               section === 'chores'
-                ? { type: 'Daily Task', category: 'Home' }
+                ? { type: 'Daily Task', category: 'Home', kind: 'chore' }
                 : section === 'tasks'
-                  ? { type: 'Daily Task' }
-                  : { type: 'Habit' }
+                  ? { type: 'Daily Task', kind: 'task' }
+                  : { type: 'Habit', kind: 'habit' }
             }
             onDone={() => setAddingHere(false)}
           />
@@ -544,10 +667,10 @@ export function Habits() {
           <HabitForm
             defaults={
               section === 'chores'
-                ? { type: 'Daily Task', category: 'Home', start: 'later' }
+                ? { type: 'Daily Task', category: 'Home', start: 'later', kind: 'chore' }
                 : section === 'tasks'
-                  ? { type: 'Daily Task', start: 'later' }
-                  : { type: 'Habit', start: 'later' }
+                  ? { type: 'Daily Task', start: 'later', kind: 'task' }
+                  : { type: 'Habit', start: 'later', kind: 'habit' }
             }
             onDone={() => setScheduling(false)}
           />
@@ -581,6 +704,9 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
   });
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit.repeatMode ?? 'daily');
   const [weekdays, setWeekdays] = useState<number[]>(habit.weekdays ?? []);
+  const [everyWeeks, setEveryWeeks] = useState(habit.everyWeeks ?? 1);
+  const [intervalDays, setIntervalDays] = useState(habit.intervalDays ?? 3);
+  const [exactDates, setExactDates] = useState<string[]>(habit.exactDates ?? []);
   const [look, setLook] = useState({ icon: habit.icon ?? null, photo: habit.photo ?? null });
   const [shared, setShared] = useState(habitIsShared(habit));
   const [assignedTo, setAssignedTo] = useState<string[]>(habit.assignedTo ?? []);
@@ -609,8 +735,13 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
               id: habit.id,
               ...d.v,
               assignedTo: shared ? [] : assignedTo,
+              shared,
+              kind: habit.kind || habitCatalogKind(habit),
               repeatMode,
               weekdays,
+              everyWeeks,
+              intervalDays,
+              exactDates,
               icon: look.icon,
               photo: look.photo,
             })
@@ -639,11 +770,23 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
           <Field label="Notes">
             <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
           </Field>
-          <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
+          <RepeatFields
+            mode={repeatMode}
+            days={weekdays}
+            onMode={setRepeatMode}
+            onDays={setWeekdays}
+            everyWeeks={everyWeeks}
+            intervalDays={intervalDays}
+            exactDates={exactDates}
+            onEveryWeeks={setEveryWeeks}
+            onIntervalDays={setIntervalDays}
+            onExactDates={setExactDates}
+          />
           <LearnerChecklist
             learners={state.data.learners ?? []}
             shared={shared}
             assignedTo={assignedTo}
+            requirePerson={habitCatalogKind(habit) === 'chore'}
             onChange={(next) => {
               setShared(next.shared);
               setAssignedTo(next.assignedTo);
