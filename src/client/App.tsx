@@ -698,7 +698,7 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {initialized && narrow && (
+        {initialized && narrow && view !== 'rewards' && (
           <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label]) => (
               <button

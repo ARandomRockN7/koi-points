@@ -266,6 +266,7 @@ function DateHead() {
           </button>
         </div>
       </div>
+      <LearnerPick />
       <div className="date-head">
         <div className="date-title">
           <div className="date-pick">
@@ -408,7 +409,6 @@ export function Today() {
     <div className="today-layout">
       <div className="today-main">
         <DateHead />
-        <LearnerPick />
 
         {emptyDay || future ? (
           <div className={`day-summary kp-day${day.perfect ? ' is-perfect' : ''}`} data-testid="day-summary">
