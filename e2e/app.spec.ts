@@ -201,6 +201,15 @@ for (const [w, h] of [
   test(`layout fits ${w}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await signIn(page);
+    const mainNav = page.getByRole('navigation', { name: 'Main' });
+    const navLabels = await mainNav
+      .getByRole('link')
+      .evaluateAll((els) =>
+        els.map((el) => el.querySelector('span:nth-of-type(2)')?.textContent?.trim() ?? ''),
+      );
+    expect(navLabels.slice(0, 5)).toEqual(['Family', 'Today', 'Log', 'Progress', 'Rewards']);
+    if (w > 760) expect(navLabels.slice(5)).toEqual(['Habits', 'Tasks', 'Chores', 'Projects']);
+    else expect(navLabels).toHaveLength(5);
     for (const ws of ['Practice', 'Family']) {
       await openWs(page, ws as 'Practice' | 'Family');
       for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
