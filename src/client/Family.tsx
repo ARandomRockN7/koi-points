@@ -137,6 +137,7 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
 function NeedsYou({ onSettings }: { onSettings: () => void }) {
   const { state, ledger, tickTickStatus, setState, notify } = useApp();
   const deliveries = state.data.purchases.filter((p) => p.status === 'Approved').length;
+  const proposals = (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open');
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
@@ -167,8 +168,29 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
     });
   };
   return (
-    <Panel title={`Needs you${count ? ` (${count})` : ''}`} className="needs-you">
-      {count === 0 ? (
+    <Panel
+      title={`Needs you${count + proposals.length ? ` (${count + proposals.length})` : ''}`}
+      className="needs-you"
+    >
+      {proposals.length > 0 && (
+        <ul className="plain divided">
+          {proposals.map((p) => (
+            <li key={p.id} className="lib-row">
+              <span>
+                <strong>{p.name}</strong>
+                <br />
+                <span className="small muted">
+                  {p.requestedBy} asked for this reward. Set a price to add it.
+                </span>
+              </span>
+              <a className="btn small primary" href="#rewards">
+                Set price
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {count === 0 && proposals.length === 0 ? (
         <Empty
           title="No decisions pending"
           action={

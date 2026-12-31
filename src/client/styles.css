@@ -1524,6 +1524,10 @@ table.data {
   min-height: 44px;
   min-width: 7.5rem;
 }
+.rewards-intro {
+  max-width: 28rem;
+  line-height: 1.4;
+}
 .reward-actions:empty {
   display: none;
 }
@@ -3034,9 +3038,9 @@ option {
     padding-bottom: 6px;
   }
   .top-tools {
-    flex: 1 0 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    margin-left: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
   }
   .top-family,
   .top-tools .btn.primary {
@@ -3051,7 +3055,7 @@ option {
     font-size: 16px;
   }
   .topbar-inner {
-    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
     gap: 6px;
   }
   .brand {
@@ -3114,7 +3118,8 @@ option {
   .main {
     margin-left: 0;
     padding: 12px max(12px, env(safe-area-inset-right))
-      calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px) max(12px, env(safe-area-inset-left));
+      calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px) max(12px, env(safe-area-inset-left));
+    scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
   }
   .panel-body {
     padding: 12px;
@@ -3124,7 +3129,10 @@ option {
   }
   .toast-region {
     right: 12px;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    left: 12px;
+    top: calc(env(safe-area-inset-top) + 64px);
+    bottom: auto;
+    width: auto;
   }
   body dialog.modal .toast-region {
     top: calc(env(safe-area-inset-top) + 12px);
@@ -3314,12 +3322,19 @@ option {
     margin: 0;
     padding: 0;
   }
+  .reward-actions .btn,
+  .reward-actions .link.small,
   .reward-actions .set-goal {
-    min-height: 32px;
+    min-height: 44px;
+    min-width: 7.5rem;
+    height: 44px;
+    margin: 0;
   }
   .reward-actions .more-btn {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
     margin: 0;
-    height: 36px;
   }
   .steps li + li::before {
     width: 8px;

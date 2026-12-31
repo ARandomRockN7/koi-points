@@ -45,7 +45,15 @@ export function LaterRate({
   );
 }
 
-export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit }) {
+export function HabitForm({
+  onDone,
+  habit,
+  defaults,
+}: {
+  onDone: () => void;
+  habit?: Habit;
+  defaults?: { type?: Habit['type']; category?: string };
+}) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
   const { v, setV, bind } = useForm({
@@ -53,8 +61,8 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
     points: habit?.rates[0] ? String(habit.rates[0].points) : '',
     startDate: habit?.startDate && habit.startDate >= today ? habit.startDate : today,
     endDate: habit?.endDate ?? '',
-    category: habit?.category ?? '',
-    habitType: habit?.type ?? 'Habit',
+    category: habit?.category ?? defaults?.category ?? '',
+    habitType: habit?.type ?? defaults?.type ?? 'Habit',
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
   });
@@ -177,17 +185,21 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
 }
 
 export function Habits() {
-  const { state, today, isReviewer, addHabit, go } = useApp();
+  const { state, today, isReviewer, go } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
   const [section, setSection] = useState<'habits' | 'tasks' | 'chores'>('habits');
   const [detail, setDetail] = useState<string | null>(null);
-  const chore = (h: Habit) => /chore/i.test(h.category) || /chore/i.test(h.name);
+  const chore = (h: Habit) =>
+    /^(home|chore|chores)$/i.test(h.category.trim()) ||
+    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`);
   const inSection = (h: Habit) =>
     section === 'chores'
       ? chore(h)
       : section === 'tasks'
         ? h.type === 'Daily Task' && !chore(h)
         : h.type === 'Habit' && !chore(h);
+  const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'task' : 'chore';
+  const [addingHere, setAddingHere] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
     items: state.data.habits.filter((h) => habitLifecycle(h, today) === g && inSection(h)),
@@ -206,8 +218,8 @@ export function Habits() {
         </div>
         <div className="row">
           {isReviewer && (
-            <button className="btn primary" onClick={addHabit}>
-              + Add habit
+            <button className="btn primary" onClick={() => setAddingHere(true)}>
+              + Add {sectionLabel}
             </button>
           )}
           <PageAdd />
@@ -240,9 +252,7 @@ export function Habits() {
                         <p className="meta">
                           <span className="chip">{h.category || 'General'}</span>
                           <span>{h.type}</span>
-                          {h.rates.length > 0 && (
-                            <span className="pts">{fmt(rateOn(h, today).points)} pts</span>
-                          )}
+                          <span className="pts">{fmt(rateOn(h, today)?.points ?? 0)} pts</span>
                           <span>
                             {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
                             {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
@@ -274,8 +284,22 @@ export function Habits() {
         <Modal title={open.name} onClose={() => setDetail(null)}>
           <p>{open.definition || 'No details yet.'}</p>
           <p className="small muted">
-            {open.category || 'General'} · {open.type} · {fmt(rateOn(open, today).points)} pts
+            {open.category || 'General'} · {open.type} · {fmt(rateOn(open, today)?.points ?? 0)} pts
           </p>
+        </Modal>
+      )}
+      {addingHere && (
+        <Modal title={`Add a ${sectionLabel}`} onClose={() => setAddingHere(false)}>
+          <HabitForm
+            defaults={
+              section === 'chores'
+                ? { type: 'Daily Task', category: 'Home' }
+                : section === 'tasks'
+                  ? { type: 'Daily Task' }
+                  : { type: 'Habit' }
+            }
+            onDone={() => setAddingHere(false)}
+          />
         </Modal>
       )}
       {current && (

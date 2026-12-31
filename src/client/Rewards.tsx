@@ -303,7 +303,9 @@ export function Rewards() {
         <div>
           <h1>Rewards</h1>
           {ledger.wallet.usable && (
-            <p className="muted">{affordable} of the available rewards can be afforded right now.</p>
+            <p className="muted rewards-intro">
+              {affordable} {affordable === 1 ? 'reward is' : 'rewards are'} ready to request.
+            </p>
           )}
         </div>
         <div className="row">

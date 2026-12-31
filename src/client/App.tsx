@@ -237,8 +237,8 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
       ? { view: 'family' as const, label: 'Family', icon: 'family' as const }
       : { view: 'inbox' as const, label: 'Inbox', icon: 'inbox' as const };
   return [
-    { view: 'log', label: 'Log', icon: 'log' },
     familyTab,
+    { view: 'log', label: 'Log', icon: 'log' },
     { view: 'today', label: 'Today', icon: 'today' },
     { view: 'progress', label: 'Progress', icon: 'progress' },
     { view: 'rewards', label: 'Rewards', icon: 'rewards' },
@@ -582,7 +582,8 @@ function Workspace({
 
   const initialized = state.data.settings.initialized;
   const pending = isReviewer
-    ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count
+    ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count +
+      (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open').length
     : 0;
   const canAdd = initialized && user.role !== 'viewer';
 
@@ -629,13 +630,12 @@ function Workspace({
             {busy ? 'Saving…' : !online ? 'Offline' : ''}
           </span>
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
-            <button
-              className="btn small top-family"
-              onClick={() => go(user.role === 'reviewer' ? 'family' : 'inbox')}
-            >
-              <Icon name="family" size={16} /> Family
-            </button>
-            {user.role !== 'viewer' && (
+            {user.role === 'reviewer' && (
+              <button className="btn small top-family" onClick={() => go('family')}>
+                <Icon name="family" size={16} /> Family
+              </button>
+            )}
+            {user.role === 'learner' && (
               <button className="btn small primary" onClick={() => setProposal(true)}>
                 Make a Request
               </button>
