@@ -343,7 +343,7 @@ function LearnerPick() {
 }
 
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state, learnerId } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
   const future = date > today;
@@ -393,7 +393,9 @@ export function Today() {
   }, [date]);
 
   const tasks = state.data.bonusTasks.filter(
-    (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
+    (t) =>
+      (t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done') &&
+      (!learnerId || !t.learnerId || t.learnerId === learnerId),
   );
   const shown = hideDone ? habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done') : habits;
   const addButton = isReviewer && (

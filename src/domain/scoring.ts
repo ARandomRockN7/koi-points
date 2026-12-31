@@ -1,8 +1,19 @@
-import { dayKey, isIsoDate, monthDays, monthOf, weekday, yearMonths, type IsoDate } from './dates';
+import {
+  dayKey,
+  isIsoDate,
+  monthDays,
+  monthOf,
+  weekday,
+  yearMonths,
+  type IsoDate,
+  type WeekStart,
+} from './dates';
+import { fallsOn, scheduledMembers, type Plan, type Schedule, type ScheduleVersion } from './routines';
 import {
   inRange,
   LIMITS,
   type BonusTask,
+  type CatalogKind,
   type Checkin,
   type Habit,
   type LearnerRef,
@@ -31,7 +42,117 @@ export function inHabitWindow(h: Habit, date: IsoDate) {
 }
 
 export function habitRepeatMode(h: Pick<Habit, 'repeatMode'>) {
-  return h.repeatMode === 'weekdays' || h.repeatMode === 'occasional' ? h.repeatMode : 'daily';
+  return h.repeatMode === 'weekdays' ||
+    h.repeatMode === 'occasional' ||
+    h.repeatMode === 'interval' ||
+    h.repeatMode === 'dates'
+    ? h.repeatMode
+    : 'daily';
+}
+
+export function habitCatalogKind(
+  h: Pick<Habit, 'kind' | 'category' | 'name' | 'definition' | 'type'>,
+): CatalogKind {
+  if (h.kind === 'habit' || h.kind === 'chore' || h.kind === 'task') return h.kind;
+  const chore =
+    /^(home|chore|chores)$/i.test((h.category ?? '').trim()) ||
+    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`);
+  if (chore) return 'chore';
+  return h.type === 'Daily Task' ? 'task' : 'habit';
+}
+
+export function habitSchedule(h: Habit): Schedule {
+  const start = h.startDate ?? '1900-01-01';
+  const end = h.endDate;
+  const mode = habitRepeatMode(h);
+  if (mode === 'weekdays')
+    return {
+      start,
+      end,
+      cadence: {
+        mode: 'weekly',
+        weekdays: [...new Set(h.weekdays ?? [])].filter((d) => d >= 0 && d <= 6),
+        every: h.everyWeeks && h.everyWeeks >= 1 ? h.everyWeeks : 1,
+        weekStart: (h.weekAnchor ?? 0) as WeekStart,
+      },
+    };
+  if (mode === 'interval')
+    return {
+      start,
+      end,
+      cadence: { mode: 'interval', days: h.intervalDays && h.intervalDays >= 1 ? h.intervalDays : 1 },
+    };
+  if (mode === 'dates') return { start, end, cadence: { mode: 'dates', dates: h.exactDates ?? [] } };
+  return { start, end, cadence: { mode: 'daily' } };
+}
+
+export function habitPlans(h: Habit): Plan[] {
+  const schedule = habitSchedule(h);
+  const named = h.assignmentMode === 'named' || (!!h.assignedTo?.length && h.assignmentMode !== 'shared');
+  if (named) return [{ schedule, assignment: { mode: 'selected', learnerIds: h.assignedTo ?? [] } }];
+  return [{ schedule, assignment: { mode: 'everyone' } }];
+}
+
+export function habitVersions(h: Habit): ScheduleVersion[] {
+  if (h.versions?.length)
+    return [...h.versions]
+      .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate))
+      .map((v) => ({ effective: v.effectiveDate, plans: v.plans }));
+  const start = h.startDate ?? '1900-01-01';
+  return [{ effective: start, plans: habitPlans(h) }];
+}
+
+export function rosterIds(learners: LearnerRef[] | undefined) {
+  return (learners ?? []).map((l) => l.id);
+}
+
+/** People responsible on this date, using stored versions and date overrides. */
+export function ownersOnDate(h: Habit, date: IsoDate, members: readonly string[]) {
+  const override = h.dateOverrides?.find((o) => o.date === date);
+  if (override) return override.learnerIds.filter((id) => !members.length || members.includes(id) || !id);
+  const versions = habitVersions(h);
+  try {
+    return scheduledMembers(
+      versions,
+      date,
+      members.length
+        ? members
+        : versions.flatMap((v) =>
+            v.plans.flatMap((p) => (p.assignment.mode === 'selected' ? p.assignment.learnerIds : [])),
+          ),
+    );
+  } catch {
+    return habitForLearner(h, members[0] ?? '') ? [...members] : [];
+  }
+}
+
+export function learnerOwnsOn(h: Habit, date: IsoDate, learnerId: string, members: readonly string[]) {
+  if (!learnerId) return true;
+  if (habitIsShared(h) && h.assignmentMode !== 'named') {
+    const override = h.dateOverrides?.find((o) => o.date === date);
+    if (override) return override.learnerIds.includes(learnerId);
+    if (!h.versions?.length) return true;
+  }
+  return ownersOnDate(h, date, members.length ? members : [learnerId]).includes(learnerId);
+}
+
+export function habitVisibleToLearner(
+  h: Habit,
+  learnerId: string,
+  members: readonly string[],
+  checkins: Checkin[] = [],
+) {
+  if (!learnerId) return true;
+  if (habitForLearner(h, learnerId)) return true;
+  if (checkins.some((c) => c.habitId === h.id && (c.learnerId === learnerId || (!c.learnerId && learnerId))))
+    return true;
+  for (const version of h.versions ?? []) {
+    for (const plan of version.plans) {
+      if (plan.assignment.mode === 'everyone') return true;
+      if (plan.assignment.learnerIds.includes(learnerId)) return true;
+    }
+  }
+  return (h.dateOverrides ?? []).some((o) => o.learnerIds.includes(learnerId));
 }
 
 /** Required on this date. Occasional habits are never required. */
@@ -39,8 +160,16 @@ export function isEligible(h: Habit, date: IsoDate) {
   if (!inHabitWindow(h, date)) return false;
   const mode = habitRepeatMode(h);
   if (mode === 'occasional') return false;
-  if (mode === 'weekdays') return (h.weekdays ?? []).includes(weekday(date));
-  return true;
+  try {
+    return fallsOn(habitSchedule(h), date);
+  } catch {
+    if (mode === 'weekdays') return (h.weekdays ?? []).includes(weekday(date));
+    return mode === 'daily';
+  }
+}
+
+export function isEligibleForLearner(h: Habit, date: IsoDate, learnerId: string, members: readonly string[]) {
+  return isEligible(h, date) && learnerOwnsOn(h, date, learnerId, members);
 }
 
 /** Shown on Today, including occasional habits inside their date window. */
@@ -54,23 +183,33 @@ export function canCheckIn(h: Habit, date: IsoDate) {
   return showsOnDay(h, date);
 }
 
-export function scheduleLabel(h: Pick<Habit, 'repeatMode' | 'weekdays'>) {
+export function scheduleLabel(
+  h: Pick<Habit, 'repeatMode' | 'weekdays' | 'everyWeeks' | 'intervalDays' | 'exactDates'>,
+) {
   const mode = habitRepeatMode(h);
   if (mode === 'occasional') return 'Occasional';
+  if (mode === 'interval') return `Every ${h.intervalDays ?? 1} days`;
+  if (mode === 'dates') {
+    const dates = h.exactDates ?? [];
+    return dates.length ? dates.join(', ') : 'Exact dates';
+  }
   if (mode === 'weekdays') {
     const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const days = [...new Set(h.weekdays ?? [])].filter((d) => d >= 0 && d <= 6).sort((a, b) => a - b);
-    return days.length ? days.map((d) => names[d]).join(', ') : 'Certain days';
+    const label = days.length ? days.map((d) => names[d]).join(', ') : 'Certain days';
+    return (h.everyWeeks ?? 1) > 1 ? `${label} every ${h.everyWeeks} weeks` : label;
   }
   return 'Daily';
 }
 
 /** Unassigned items stay shared with every current learner. */
-export function habitIsShared(h: Pick<Habit, 'assignedTo'>) {
+export function habitIsShared(h: Pick<Habit, 'assignedTo' | 'assignmentMode'>) {
+  if (h.assignmentMode === 'named') return false;
+  if (h.assignmentMode === 'shared') return true;
   return !h.assignedTo?.length;
 }
 
-export function habitForLearner(h: Pick<Habit, 'assignedTo'>, learnerId: string) {
+export function habitForLearner(h: Pick<Habit, 'assignedTo' | 'assignmentMode'>, learnerId: string) {
   if (habitIsShared(h) || !learnerId) return true;
   return h.assignedTo.includes(learnerId);
 }
@@ -84,10 +223,13 @@ export function checkinOwner(c: Pick<Checkin, 'learnerId'>, defaultId: string) {
   return c.learnerId || defaultId;
 }
 
-export function assignmentLabel(h: Pick<Habit, 'assignedTo'>, learners: LearnerRef[] | undefined) {
+export function assignmentLabel(
+  h: Pick<Habit, 'assignedTo' | 'assignmentMode'>,
+  learners: LearnerRef[] | undefined,
+) {
   if (habitIsShared(h)) return 'Shared';
   const names = (learners ?? []).filter((l) => h.assignedTo.includes(l.id)).map((l) => l.name);
-  return names.length ? names.join(', ') : 'Unique';
+  return names.length ? names.join(', ') : 'Choose a person';
 }
 
 export interface LedgerScope {
@@ -114,7 +256,8 @@ export function perfectRateOn(data: Pick<WorkspaceData, 'perfectRates'>, date: I
 }
 
 export function isValidMark(c: Checkin, h: Habit | undefined, today: IsoDate) {
-  if (!h || !isIsoDate(c.date) || c.date > today || !canCheckIn(h, c.date)) return false;
+  if (!h || !isIsoDate(c.date) || c.date > today) return false;
+  // Keep a recorded outcome even if a later schedule edit would hide the date.
   if (c.status === 'Done') return inRange(c.capturedPoints, LIMITS.habitPoints);
   return c.status === 'Missed';
 }
@@ -127,6 +270,12 @@ export function taskEarns(t: BonusTask, today: IsoDate) {
     t.date <= today &&
     inRange(t.points, LIMITS.taskPoints)
   );
+}
+
+export function taskForLearner(t: Pick<BonusTask, 'learnerId'>, learnerId: string) {
+  if (!t.learnerId) return true;
+  if (!learnerId) return true;
+  return t.learnerId === learnerId;
 }
 
 export interface PurchaseAssessment {
@@ -282,7 +431,10 @@ export class Ledger {
     this.defaultLearnerId = defaultLearnerId(learners, data.settings.learnerName);
     this.learnerId = scope?.learnerId ?? (learners.length ? this.defaultLearnerId : '');
     const scoped = !!this.learnerId;
-    const visible = scoped ? data.habits.filter((h) => habitForLearner(h, this.learnerId)) : data.habits;
+    const members = rosterIds(learners);
+    const visible = scoped
+      ? data.habits.filter((h) => habitVisibleToLearner(h, this.learnerId, members, data.checkins))
+      : data.habits;
     this.habits = new Map(visible.map((h) => [h.id, h]));
     this.validHabits = visible.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
@@ -313,13 +465,18 @@ export class Ledger {
       const d = this.ensureDay(c.date);
       d.recorded = true;
       const habit = this.habits.get(c.habitId);
-      const required = !!habit && isEligible(habit, c.date);
+      const required =
+        !!habit &&
+        isEligible(habit, c.date) &&
+        (!scoped || learnerOwnsOn(habit, c.date, this.learnerId, rosterIds(this.data.learners)));
       if (c.status === 'Done') {
         if (required) d.done++;
         d.habitPoints += c.capturedPoints!;
       } else if (required) d.missed++;
     }
-    for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    for (const t of data.bonusTasks)
+      if (taskEarns(t, today) && taskForLearner(t, this.learnerId))
+        this.ensureDay(t.date).taskPoints += t.points;
     for (const d of this.days.values()) this.finish(d);
 
     const ids = new Map<string, number>();
@@ -385,7 +542,9 @@ export class Ledger {
 
   private eligibleCount(date: IsoDate) {
     let n = 0;
-    for (const h of this.validHabits) if (isEligible(h, date)) n++;
+    const members = rosterIds(this.data.learners);
+    for (const h of this.validHabits)
+      if (isEligible(h, date) && (!this.learnerId || learnerOwnsOn(h, date, this.learnerId, members))) n++;
     return n;
   }
 
@@ -394,8 +553,11 @@ export class Ledger {
   }
 
   eligibleHabits(date: IsoDate) {
+    const members = rosterIds(this.data.learners);
     return this.validHabits
-      .filter((h) => showsOnDay(h, date))
+      .filter(
+        (h) => showsOnDay(h, date) && (!this.learnerId || learnerOwnsOn(h, date, this.learnerId, members)),
+      )
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id, 'en', { numeric: true }));
   }
 
@@ -422,7 +584,9 @@ export class Ledger {
 
   cell(h: Habit, date: IsoDate): CellState {
     const m = this.mark(date, h.id);
-    if (!showsOnDay(h, date)) {
+    const members = rosterIds(this.data.learners);
+    const owned = !this.learnerId || learnerOwnsOn(h, date, this.learnerId, members);
+    if (!showsOnDay(h, date) || !owned) {
       if (!m) return 'inactive';
       return m.status === 'Done' ? 'done' : 'missed';
     }
@@ -514,10 +678,21 @@ export class Ledger {
     let approved = 0,
       pending = 0;
     for (const t of this.data.bonusTasks) {
+      if (!taskForLearner(t, this.learnerId)) continue;
       if (taskEarns(t, this.today)) approved += t.points;
       else if (t.status === 'Done') pending += t.points;
     }
     return { approved, pending };
+  }
+
+  habitStats(h: Habit, dates: IsoDate[]) {
+    const rows = dates
+      .filter((date) => date <= this.today || this.cell(h, date) === 'future')
+      .map((date) => ({ date, state: this.cell(h, date) }));
+    const unique = [...new Map(rows.map((r) => [r.date, r])).values()].sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+    return unique;
   }
 }
 
@@ -600,7 +775,7 @@ export function dailyLog(l: Ledger): LogDay[] {
   for (const d of l.days.values())
     if (d.perfect) push(d.date, { kind: 'perfect', label: 'Perfect-day bonus', points: d.perfectBonus });
   for (const t of l.data.bonusTasks)
-    if (taskEarns(t, l.today))
+    if (taskEarns(t, l.today) && taskForLearner(t, l.learnerId))
       push(t.date, {
         kind: 'task',
         label: t.name,

@@ -897,7 +897,7 @@ function Tasks() {
 }
 
 export function TaskForm({ onDone }: { onDone: () => void }) {
-  const { run, today } = useApp();
+  const { run, today, state, learnerId } = useApp();
   const { v, setV, bind } = useForm({
     name: '',
     date: today,
@@ -905,13 +905,22 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
     category: '',
     definition: '',
     notes: '',
+    learnerId: learnerId || state.data.learners[0]?.id || '',
   });
   const [look, setLook] = useState({ icon: null as string | null, photo: null as string | null });
   return (
     <CommandForm
       submit="Add task"
       onDone={onDone}
-      onSubmit={() => run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo })}
+      onSubmit={() =>
+        run('task.create', {
+          ...v,
+          dueDate: v.date,
+          points: num(v.points),
+          icon: look.icon,
+          photo: look.photo,
+        })
+      }
     >
       <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
@@ -930,8 +939,17 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
       </Field>
       <MoreOptions>
         <div className="grid2">
-          <Field label="Date">
-            <input type="date" max={today} required {...bind('date')} />
+          <Field label="Due date">
+            <input type="date" required {...bind('date')} />
+          </Field>
+          <Field label="For">
+            <select {...bind('learnerId')}>
+              {(state.data.learners ?? []).map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Category">
             <input maxLength={60} {...bind('category')} />

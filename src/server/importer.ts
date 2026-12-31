@@ -40,7 +40,7 @@ function items(n: NormalizedImport): Item[] {
     ...n.perfectRates.map((r) => mk('perfectRate', r.startDate, r)),
     ...n.habits.map((h) => mk('habit', h.id, h)),
     ...n.rewards.map((r) => mk('reward', r.id, r)),
-    ...n.checkins.map((c) => mk('checkin', `${c.date}|${c.habitId}`, c)),
+    ...n.checkins.map((c) => mk('checkin', `${c.date}|${c.habitId}|${c.learnerId ?? ''}`, c)),
     ...n.bonusTasks.map((t) => mk('bonusTask', t.id, t)),
     ...n.purchases.map((p) => mk('purchase', p.key, p)),
   ];
@@ -51,7 +51,7 @@ function currentMap(d: WorkspaceData) {
   for (const r of d.perfectRates) m.set(`perfectRate:${r.startDate}`, r);
   for (const h of d.habits) m.set(`habit:${h.id}`, h);
   for (const r of d.rewards) m.set(`reward:${r.id}`, r);
-  for (const c of d.checkins) m.set(`checkin:${c.date}|${c.habitId}`, c);
+  for (const c of d.checkins) m.set(`checkin:${c.date}|${c.habitId}|${c.learnerId ?? ''}`, c);
   for (const t of d.bonusTasks) m.set(`bonusTask:${t.id}`, t);
   for (const p of d.purchases) m.set(`purchase:${p.key}`, p);
   return m;

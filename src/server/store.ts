@@ -55,7 +55,19 @@ export class Store {
           `INSERT INTO ${t} (workspace, ${def.cols.join(',')}) VALUES (?, ${def.cols.map(() => '?').join(',')})`,
         );
         for (const r of snap.tables[t] ?? [])
-          st.run(p, ...def.cols.map((c) => (c === 'learner_id' ? (r[c] ?? '') : (r[c] ?? null))));
+          st.run(
+            p,
+            ...def.cols.map((c) => {
+              if (c === 'learner_id' || c === 'owner_id' || c === 'catalog_kind') return r[c] ?? '';
+              if (c === 'assignment_mode') return r[c] ?? 'shared';
+              if (c === 'every_weeks' || c === 'week_anchor' || c === 'archived' || c === 'sort_order')
+                return r[c] ?? 0;
+              if (c === 'exact_dates' || c === 'weekdays' || c === 'learner_ids') return r[c] ?? '[]';
+              if (c === 'reminders') return r[c] ?? '{"mode":"off"}';
+              if (c === 'plans') return r[c] ?? '[]';
+              return r[c] ?? null;
+            }),
+          );
       }
     });
     return w;

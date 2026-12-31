@@ -5,14 +5,17 @@ export const PROFILES: Profile[] = ['personal', 'practice'];
 export const isProfile = (v: unknown): v is Profile => v === 'personal' || v === 'practice';
 
 export type HabitType = 'Habit' | 'Daily Task';
+export type CatalogKind = 'habit' | 'chore' | 'task';
+export type AssignmentMode = 'shared' | 'named';
 export type MarkStatus = 'Done' | 'Missed';
 export type Availability = 'Available' | 'Paused' | 'Retired';
 export type TaskStatus = 'Not started' | 'In progress' | 'Done' | 'Approved' | 'Cancelled';
 export type PurchaseStatus = 'Requested' | 'Approved' | 'Fulfilled' | 'Cancelled' | 'Refunded';
 
 export const HABIT_TYPES: HabitType[] = ['Habit', 'Daily Task'];
-export type RepeatMode = 'daily' | 'weekdays' | 'occasional';
-export const REPEAT_MODES: RepeatMode[] = ['daily', 'weekdays', 'occasional'];
+export const CATALOG_KINDS: CatalogKind[] = ['habit', 'chore', 'task'];
+export type RepeatMode = 'daily' | 'weekdays' | 'occasional' | 'interval' | 'dates';
+export const REPEAT_MODES: RepeatMode[] = ['daily', 'weekdays', 'occasional', 'interval', 'dates'];
 export const ITEM_ICONS = [
   'habits',
   'task',
@@ -70,13 +73,49 @@ export interface Habit {
   draft: boolean;
   sortOrder: number;
   rates: HabitRate[];
-  /** Empty means shared with every current learner. */
+  /** Empty means shared with every current learner unless assignmentMode is named. */
   assignedTo: string[];
   repeatMode?: RepeatMode;
   /** Weekdays 0–6, Sunday first. Used when repeatMode is weekdays. */
   weekdays?: number[];
   icon?: string | null;
   photo?: string | null;
+  /** Persisted catalog. Empty means the legacy name/category heuristic. */
+  kind?: CatalogKind | '';
+  assignmentMode?: AssignmentMode;
+  everyWeeks?: number;
+  intervalDays?: number;
+  exactDates?: string[];
+  weekAnchor?: 0 | 1 | 6;
+  reminders?: HabitReminders;
+  versions?: HabitScheduleVersion[];
+  dateOverrides?: HabitDateOverride[];
+}
+
+export type HabitReminders =
+  | { mode: 'off' }
+  | { mode: 'times'; times: string[] }
+  | { mode: 'repeat'; from: string; through: string; everyMinutes: number };
+
+export interface HabitScheduleVersion {
+  effectiveDate: IsoDate;
+  plans: {
+    schedule: {
+      start: IsoDate;
+      end: IsoDate | null;
+      cadence:
+        | { mode: 'daily' }
+        | { mode: 'weekly'; weekdays: number[]; every: number; weekStart: 0 | 1 | 6 }
+        | { mode: 'interval'; days: number }
+        | { mode: 'dates'; dates: string[] };
+    };
+    assignment: { mode: 'everyone' } | { mode: 'selected'; learnerIds: string[] };
+  }[];
+}
+
+export interface HabitDateOverride {
+  date: IsoDate;
+  learnerIds: string[];
 }
 
 export interface Checkin {
@@ -137,6 +176,9 @@ export interface BonusTask {
   person: string;
   icon?: string | null;
   photo?: string | null;
+  /** Empty keeps a legacy household award until a reviewer reconciles it. */
+  learnerId?: string;
+  dueDate?: IsoDate | null;
 }
 
 export type ProjectStatus = 'Planned' | 'Doing' | 'Done';
@@ -151,6 +193,15 @@ export interface Project {
   person: string;
   icon?: string | null;
   photo?: string | null;
+  ownerId?: string;
+  archived?: boolean;
+  links?: ProjectLink[];
+}
+
+export interface ProjectLink {
+  kind: 'habit' | 'task';
+  id: string;
+  sortOrder: number;
 }
 
 export interface RewardProposal {

@@ -4,7 +4,6 @@ import {
   addDays,
   dayKey,
   isIsoDate,
-  weekday,
   isValidTimeZone,
   isWeekStart,
   localToday,
@@ -15,15 +14,19 @@ import {
   defaultLearnerId,
   describeChange,
   fmt,
-  habitForLearner,
+  habitCatalogKind,
+  habitPlans,
   canCheckIn,
   isEligible,
   isValidHabit,
+  learnerOwnsOn,
   Ledger,
   perfectRateOn,
   rateOn,
+  rosterIds,
   signed,
 } from '../domain/scoring';
+import { validatePlan } from '../domain/routines';
 import {
   AVAILABILITIES,
   DomainError,
@@ -33,14 +36,17 @@ import {
   PROJECT_STATUSES,
   PURCHASE_STATUSES,
   type BonusTask,
+  type CatalogKind,
   type Checkin,
   type Habit,
+  type HabitScheduleVersion,
   type LearnerRef,
   type Profile,
+  type ProjectLink,
   type Purchase,
   type Reward,
 } from '../domain/types';
-import { parseLook, parseSchedule } from './look';
+import { assignmentModeOf, parseKind, parseLook, parseReminders, parseSchedule } from './look';
 import { Db } from './db';
 import { legacyChanges, planImport, writeImport } from './importer';
 import type { IntegrationHost } from './integrations/records';
@@ -97,7 +103,9 @@ const REVIEW_COMMANDS = new Set([
   'quarantine.resolve',
   'project.save',
   'project.delete',
+  'project.link',
   'item.look',
+  'habit.override',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -256,7 +264,10 @@ export class Workspace {
       );
       if (prior) {
         if (prior.command !== cmd.type) fail('This request ID was already used.', 'conflict', 409);
-        return { ...JSON.parse(prior.result), replayed: true };
+        const saved = JSON.parse(prior.result);
+        if (saved.actorId && actor.id && saved.actorId !== actor.id)
+          fail('This request ID was already used.', 'conflict', 409);
+        return { ...saved, replayed: true };
       }
       if (!this.repo.settings().initialized) fail('Set up this workspace first.', 'not_initialized', 409);
       const result = this.dispatch(cmd, actor);
@@ -264,7 +275,7 @@ export class Workspace {
         workspace: this.profile,
         request_id: requestId,
         command: cmd.type,
-        result: JSON.stringify(result),
+        result: JSON.stringify({ ...result, actorId: actor.id ?? actor.name }),
         created_at: this.now(),
       });
       if (!result.unchanged) this.repo.bump();
@@ -334,10 +345,39 @@ export class Workspace {
     if (this.learners.length) {
       const known = new Set(this.learners.map((l) => l.id));
       if (ids.some((id) => !known.has(id))) fail('That learner is not in this family.');
-      if (!ids.length) return [];
-      if (ids.length === this.learners.length && this.learners.every((l) => ids.includes(l.id))) return [];
     }
     return ids;
+  }
+
+  private requireChorePeople(kind: CatalogKind | '', assignedTo: string[], draft: boolean) {
+    if (draft || kind !== 'chore') return;
+    if (!this.learners.length) fail('Add a learner before saving this chore.');
+    if (!assignedTo.length) fail('Choose who this chore is for, even when only one learner is listed.');
+  }
+
+  private stampSchedule(h: Habit, effectiveDate: string, previous?: Habit): Habit {
+    const versions = [...(previous?.versions?.length ? previous.versions : (h.versions ?? []))];
+    if (!versions.length && previous?.startDate)
+      versions.push({ effectiveDate: previous.startDate, plans: habitPlans(previous) });
+    const nextVersion: HabitScheduleVersion = { effectiveDate, plans: habitPlans(h) };
+    const kept = versions.filter((v) => v.effectiveDate !== effectiveDate && v.effectiveDate < effectiveDate);
+    const later = versions.filter((v) => v.effectiveDate > effectiveDate);
+    const members = rosterIds(this.learners);
+    if (members.length) {
+      try {
+        for (const plan of nextVersion.plans)
+          validatePlan(plan, members, (h.kind || habitCatalogKind(h)) as CatalogKind);
+      } catch (e) {
+        fail(e instanceof Error ? e.message : 'Choose the people responsible.');
+      }
+    }
+    return {
+      ...h,
+      versions: [...kept, nextVersion, ...later].sort((a, b) =>
+        a.effectiveDate.localeCompare(b.effectiveDate),
+      ),
+      dateOverrides: h.dateOverrides ?? previous?.dateOverrides ?? [],
+    };
   }
 
   /** Default learner keeps the legacy empty id so existing check-ins stay put. */
@@ -400,11 +440,12 @@ export class Workspace {
             : typeof cmd.learnerId === 'string' && cmd.learnerId
               ? cmd.learnerId
               : this.defaultLearner();
-        if (actor.role === 'learner' && learnerId && !habitForLearner(h, learnerId))
+        const members = rosterIds(this.learners);
+        if (actor.role === 'learner' && learnerId && !learnerOwnsOn(h, d, learnerId, members))
           fail('This habit is not assigned to you.', 'forbidden', 403);
         if (learnerId && this.learners.length && !this.learners.some((l) => l.id === learnerId))
           fail('That learner is not in this family.');
-        if (learnerId && !habitForLearner(h, learnerId))
+        if (learnerId && !learnerOwnsOn(h, d, learnerId, members))
           fail(`${h.name} is not assigned to that learner.`, 'ineligible');
         const status = cmd.status === null ? null : oneOf(cmd.status, ['Done', 'Missed'] as const, 'Outcome');
         const before = this.ledger(learnerId);
@@ -502,14 +543,27 @@ export class Workspace {
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
           assignedTo: this.parseAssigned(cmd, []),
-          ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }),
+          ...parseSchedule(
+            {
+              repeatMode: cmd.repeatMode,
+              weekdays: cmd.weekdays,
+              everyWeeks: cmd.everyWeeks,
+              intervalDays: cmd.intervalDays,
+              exactDates: cmd.exactDates,
+              weekAnchor: cmd.weekAnchor ?? this.repo.settings().weekStart,
+            },
+            {},
+          ),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
+          kind: parseKind(cmd.kind, type === 'Daily Task' ? 'task' : 'habit'),
+          assignmentMode: assignmentModeOf(this.parseAssigned(cmd, []), cmd.shared),
+          reminders: parseReminders(cmd.reminders),
         };
-        const dueToday =
-          h.repeatMode === 'daily' ||
-          (h.repeatMode === 'weekdays' && (h.weekdays ?? []).includes(weekday(startDate!)));
-        const lost = draft || !dueToday ? 0 : this.bonusAtRisk(cmd, startDate!, h.assignedTo);
-        this.repo.putHabit(h);
+        this.requireChorePeople(h.kind ?? '', h.assignedTo, draft);
+        const stamped = this.stampSchedule(h, startDate ?? today);
+        const dueToday = isEligible(stamped, startDate ?? today);
+        const lost = draft || !dueToday ? 0 : this.bonusAtRisk(cmd, startDate!, stamped.assignedTo);
+        this.repo.putHabit(stamped);
         const message =
           (draft ? `Saved ${name} as a draft.` : `Added ${name} starting ${startDate}.`) +
           (lost ? ` Today’s ${fmt(lost)}-point perfect-day bonus was removed until ${name} is done.` : '');
@@ -533,27 +587,47 @@ export class Workspace {
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
           assignedTo: this.parseAssigned(cmd, h.assignedTo ?? []),
-          ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }, h),
+          ...parseSchedule(
+            {
+              repeatMode: cmd.repeatMode,
+              weekdays: cmd.weekdays,
+              everyWeeks: cmd.everyWeeks,
+              intervalDays: cmd.intervalDays,
+              exactDates: cmd.exactDates,
+              weekAnchor: cmd.weekAnchor,
+            },
+            h,
+          ),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }, h),
+          kind: parseKind(cmd.kind, h.kind || habitCatalogKind(h)),
+          assignmentMode: assignmentModeOf(
+            this.parseAssigned(cmd, h.assignedTo ?? []),
+            cmd.shared,
+            h.assignmentMode,
+          ),
+          reminders: parseReminders(cmd.reminders, h.reminders ?? { mode: 'off' }),
         };
+        this.requireChorePeople(next.kind ?? '', next.assignedTo, !!next.draft && !cmd.activate);
         let lost = 0;
         if (h.draft && cmd.activate) {
           const points = int(cmd.points, 'Points', LIMITS.habitPoints);
           const startDate = this.fromToday(date(cmd.startDate ?? today, 'Start date'), 'Start date');
           const endDate = cmd.endDate ? date(cmd.endDate, 'Last day') : null;
           if (endDate && endDate < startDate) fail('The last day cannot be before the start date.');
-          const dueToday =
-            next.repeatMode === 'daily' ||
-            (next.repeatMode === 'weekdays' && (next.weekdays ?? []).includes(weekday(startDate)));
-          lost = dueToday ? this.bonusAtRisk(cmd, startDate, next.assignedTo) : 0;
           Object.assign(next, {
             draft: false,
             startDate,
             endDate,
             rates: [{ effectiveDate: startDate, points, origin: 'app' }],
           });
+          const dueToday = isEligible(next, startDate);
+          lost = dueToday ? this.bonusAtRisk(cmd, startDate, next.assignedTo) : 0;
         }
-        this.repo.putHabit(next);
+        const effective =
+          cmd.effectiveDate && typeof cmd.effectiveDate === 'string'
+            ? this.fromToday(date(cmd.effectiveDate, 'Effective date'), 'This change')
+            : today;
+        this.repo.putHabit(this.stampSchedule(next, h.draft ? (next.startDate ?? today) : effective, h));
         const message =
           `Updated ${next.name}.` +
           (lost
@@ -687,6 +761,13 @@ export class Workspace {
       case 'project.save': {
         const existing = cmd.id ? this.repo.projects().find((p) => p.id === cmd.id) : undefined;
         if (cmd.id && !existing) fail('That project is no longer here.', 'missing', 404);
+        const links = Array.isArray(cmd.links)
+          ? (cmd.links as ProjectLink[]).map((link, i) => ({
+              kind: oneOf(link.kind, ['habit', 'task'] as const, 'Linked item'),
+              id: str(link.id, 'Linked item', 32),
+              sortOrder: Number.isInteger(link.sortOrder) ? link.sortOrder : i,
+            }))
+          : (existing?.links ?? []);
         const project = {
           id: existing?.id ?? this.repo.nextId('J'),
           name: str(cmd.name, 'Name', 120),
@@ -694,6 +775,9 @@ export class Workspace {
           status: oneOf(cmd.status ?? existing?.status ?? 'Planned', PROJECT_STATUSES, 'Status'),
           dueDate: cmd.dueDate ? date(cmd.dueDate, 'Due date') : null,
           person: opt(cmd.person, 'Person', 60)?.trim() ?? '',
+          ownerId: typeof cmd.ownerId === 'string' ? cmd.ownerId : (existing?.ownerId ?? ''),
+          archived: cmd.archived === true || existing?.archived === true,
+          links,
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }, existing ?? {}),
         };
         this.repo.putProject(project);
@@ -707,10 +791,70 @@ export class Workspace {
       case 'project.delete': {
         const existing = this.repo.projects().find((p) => p.id === cmd.id);
         if (!existing) fail('That project is no longer here.', 'missing', 404);
+        if (cmd.confirmName !== existing!.name)
+          fail(
+            `Type ${existing!.name} to delete this project. Linked work stays in place.`,
+            'confirm_required',
+            409,
+          );
         this.repo.deleteProject(existing!.id);
-        const message = `Removed ${existing!.name}.`;
+        const message = `Removed ${existing!.name}. Linked habits and tasks were kept.`;
         this.log(cmd, actor, 'project', existing!.id, message, { detail: existing });
         return { message, id: existing!.id };
+      }
+
+      case 'project.link': {
+        const existing = this.repo.projects().find((p) => p.id === cmd.id);
+        if (!existing) fail('That project is no longer here.', 'missing', 404);
+        const kind = oneOf(cmd.kind, ['habit', 'task'] as const, 'Linked item');
+        const childId = str(cmd.childId, 'Linked item', 32);
+        if (kind === 'habit') this.habit(childId);
+        else this.task(childId);
+        const links = [...(existing!.links ?? [])];
+        if (cmd.remove === true) {
+          const next = links.filter((l) => !(l.kind === kind && l.id === childId));
+          this.repo.putProject({ ...existing!, links: next });
+          return { message: `Removed the link from ${existing!.name}.`, id: existing!.id };
+        }
+        if (!links.some((l) => l.kind === kind && l.id === childId))
+          links.push({ kind, id: childId, sortOrder: links.length });
+        if (cmd.move === 'up' || cmd.move === 'down') {
+          const i = links.findIndex((l) => l.kind === kind && l.id === childId);
+          const j = cmd.move === 'up' ? i - 1 : i + 1;
+          if (i >= 0 && j >= 0 && j < links.length) [links[i], links[j]] = [links[j]!, links[i]!];
+          links.forEach((l, n) => (l.sortOrder = n));
+        }
+        this.repo.putProject({ ...existing!, links });
+        return { message: `Updated links for ${existing!.name}.`, id: existing!.id };
+      }
+
+      case 'reminder.save': {
+        const h = this.habit(cmd.id);
+        if (
+          actor.role === 'learner' &&
+          actor.id &&
+          !learnerOwnsOn(h, today, actor.id, rosterIds(this.learners))
+        )
+          fail('This habit is not assigned to you.', 'forbidden', 403);
+        const reminders = parseReminders(cmd.reminders, h.reminders ?? { mode: 'off' });
+        this.repo.putHabit({ ...h, reminders });
+        const message =
+          reminders.mode === 'off' ? `Reminders for ${h.name} are off.` : `Saved reminders for ${h.name}.`;
+        this.log(cmd, actor, 'habit', h.id, message, { detail: reminders });
+        return { message, id: h.id };
+      }
+
+      case 'habit.override': {
+        const h = this.habit(cmd.id);
+        const d = date(cmd.date, 'Date');
+        const learnerIds = this.parseAssigned({ ...cmd, assignedTo: cmd.learnerIds ?? cmd.assignedTo }, []);
+        const overrides = [...(h.dateOverrides ?? []).filter((o) => o.date !== d), { date: d, learnerIds }];
+        this.repo.putHabit({ ...h, dateOverrides: overrides });
+        const message = learnerIds.length
+          ? `Changed who does ${h.name} on ${d}.`
+          : `Skipped ${h.name} on ${d}.`;
+        this.log(cmd, actor, 'habit', h.id, message, { date: d, detail: { learnerIds } });
+        return { message, id: h.id };
       }
 
       case 'item.look': {
@@ -804,9 +948,20 @@ export class Workspace {
       }
 
       case 'task.create': {
+        const due = cmd.dueDate ? date(cmd.dueDate, 'Due date') : cmd.date ? date(cmd.date, 'Date') : today;
+        const learnerId =
+          typeof cmd.learnerId === 'string' && cmd.learnerId
+            ? cmd.learnerId
+            : actor.role === 'learner'
+              ? (actor.id ?? '')
+              : this.defaultLearner();
+        if (learnerId && this.learners.length && !this.learners.some((l) => l.id === learnerId))
+          fail('That learner is not in this family.');
+        const learner = this.learners.find((l) => l.id === learnerId);
         const t: BonusTask = {
           id: this.repo.nextId('T'),
-          date: this.notFuture(date(cmd.date ?? today, 'Date'), 'The task date'),
+          date: today,
+          dueDate: due,
           name: str(cmd.name, 'Name', 120),
           category: opt(cmd.category, 'Category', 60)?.trim() ?? 'General',
           definition: opt(cmd.definition, 'What counts', 300)?.trim() ?? '',
@@ -814,7 +969,8 @@ export class Workspace {
           status: 'Not started',
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
-          person: opt(cmd.person, 'Person', 60)?.trim() || actor.name,
+          person: opt(cmd.person, 'Person', 60)?.trim() || learner?.name || actor.name,
+          learnerId,
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
         this.repo.putTask(t);
@@ -828,6 +984,8 @@ export class Workspace {
         const status = oneOf(cmd.status, ['Not started', 'In progress', 'Done'] as const, 'Status');
         if (t.status === 'Approved' || t.status === 'Cancelled')
           fail(`This task is ${t.status}.`, 'state', 409);
+        if (actor.role === 'learner' && t.learnerId && actor.id && t.learnerId !== actor.id)
+          fail('This task is assigned to someone else.', 'forbidden', 403);
         if (t.status === status) return { message: `${t.name} is already ${status}.`, unchanged: true };
         this.repo.putTask({ ...t, status });
         const message =
@@ -841,10 +999,10 @@ export class Workspace {
         if (t.status === 'Approved')
           return { message: `${t.name} was already approved.`, unchanged: true, delta: 0 };
         if (t.status !== 'Done') fail('Only a task marked Done can be approved.', 'state', 409);
-        this.notFuture(t.date, 'The task date');
-        this.repo.putTask({ ...t, status: 'Approved', approvedBy: actor.name });
-        const message = `Approved ${t.name}. ${signed(t.points)} points on ${t.date}.`;
-        this.log(cmd, actor, 'bonusTask', t.id, message, { date: t.date, delta: t.points });
+        const earned = today;
+        this.repo.putTask({ ...t, date: earned, status: 'Approved', approvedBy: actor.name });
+        const message = `Approved ${t.name}. ${signed(t.points)} points on ${earned}.`;
+        this.log(cmd, actor, 'bonusTask', t.id, message, { date: earned, delta: t.points });
         return { message, id: t.id, delta: t.points };
       }
 

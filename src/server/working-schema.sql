@@ -28,10 +28,17 @@ CREATE TABLE habits (
   notes TEXT,
   draft INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
-  repeat_mode TEXT NOT NULL DEFAULT 'daily' CHECK (repeat_mode IN ('daily', 'weekdays', 'occasional')),
+  repeat_mode TEXT NOT NULL DEFAULT 'daily' CHECK (repeat_mode IN ('daily', 'weekdays', 'occasional', 'interval', 'dates')),
   weekdays TEXT NOT NULL DEFAULT '[]',
   icon TEXT,
   photo TEXT,
+  catalog_kind TEXT NOT NULL DEFAULT '',
+  assignment_mode TEXT NOT NULL DEFAULT 'shared',
+  every_weeks INTEGER NOT NULL DEFAULT 1,
+  interval_days INTEGER,
+  exact_dates TEXT NOT NULL DEFAULT '[]',
+  week_anchor INTEGER NOT NULL DEFAULT 0,
+  reminders TEXT NOT NULL DEFAULT '{"mode":"off"}',
   PRIMARY KEY (workspace, id),
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
@@ -50,6 +57,22 @@ CREATE TABLE habit_assignments (
   habit_id TEXT NOT NULL,
   learner_id TEXT NOT NULL,
   PRIMARY KEY (workspace, habit_id, learner_id)
+);
+
+CREATE TABLE habit_schedule_versions (
+  workspace TEXT NOT NULL,
+  habit_id TEXT NOT NULL,
+  effective_date TEXT NOT NULL,
+  plans TEXT NOT NULL,
+  PRIMARY KEY (workspace, habit_id, effective_date)
+);
+
+CREATE TABLE habit_date_overrides (
+  workspace TEXT NOT NULL,
+  habit_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  learner_ids TEXT NOT NULL DEFAULT '[]',
+  PRIMARY KEY (workspace, habit_id, date)
 );
 
 CREATE TABLE legacy_schedule (
@@ -123,6 +146,8 @@ CREATE TABLE bonus_tasks (
   person TEXT NOT NULL DEFAULT '',
   icon TEXT,
   photo TEXT,
+  learner_id TEXT NOT NULL DEFAULT '',
+  due_date TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -148,7 +173,31 @@ CREATE TABLE projects (
   person TEXT NOT NULL DEFAULT '',
   icon TEXT,
   photo TEXT,
+  owner_id TEXT NOT NULL DEFAULT '',
+  archived INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE project_links (
+  workspace TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  child_kind TEXT NOT NULL CHECK (child_kind IN ('habit', 'task')),
+  child_id TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (workspace, project_id, child_kind, child_id)
+);
+
+CREATE TABLE reminder_outbox (
+  workspace TEXT NOT NULL,
+  slot_key TEXT NOT NULL,
+  learner_id TEXT NOT NULL,
+  habit_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  local_time TEXT NOT NULL,
+  status TEXT NOT NULL,
+  claimed_until TEXT,
+  sent_at TEXT,
+  PRIMARY KEY (workspace, slot_key)
 );
 
 CREATE TABLE purchases (

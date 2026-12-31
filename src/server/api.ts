@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
-import { checkinOwner, defaultLearnerId, habitForLearner } from '../domain/scoring';
+import { checkinOwner, defaultLearnerId, habitVisibleToLearner, rosterIds } from '../domain/scoring';
 import { DomainError, type LearnerRef } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
@@ -161,7 +161,11 @@ export function createApi(opts: ApiOptions) {
     const learnerId =
       m.role === 'learner' ? m.user_id : defaultLearnerId(s.data.learners, s.data.settings.learnerName);
     const habits =
-      m.role === 'learner' ? s.data.habits.filter((h) => habitForLearner(h, learnerId)) : s.data.habits;
+      m.role === 'learner'
+        ? s.data.habits.filter((h) =>
+            habitVisibleToLearner(h, learnerId, rosterIds(s.data.learners), s.data.checkins),
+          )
+        : s.data.habits;
     const habitIds = new Set(habits.map((h) => h.id));
     const checkins =
       m.role === 'learner'
