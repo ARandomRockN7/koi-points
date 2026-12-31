@@ -1001,7 +1001,7 @@ export class Workspace {
     if (!plan.preview.noop) {
       this.db.raw.exec('BEGIN IMMEDIATE');
       try {
-        writeImport(this.repo, n, plan.adds, plan.preview.conflicts, new Set(replace), kind === 'xlsx');
+        writeImport(this.repo, n, plan.adds, plan.preview.conflicts, new Set(replace));
         const l = this.ledger();
         projected = l.wallet.usable ? l.wallet.available : null;
       } finally {
@@ -1032,7 +1032,7 @@ export class Workspace {
         !fresh &&
         !plan.adds.length &&
         !plan.preview.conflicts.some((c) => replace.has(c.id)) &&
-        !legacyChanges(this.repo, n, opts.kind === 'xlsx').length
+        !legacyChanges(this.repo, n).length
       )
         return { noop: true, applied: 0 };
       const rollback = fresh ? null : this.repo.dump();
@@ -1042,7 +1042,6 @@ export class Workspace {
         plan.adds,
         plan.preview.conflicts,
         new Set(opts.replace ?? []),
-        opts.kind === 'xlsx',
       );
       if (fresh && opts.openingDate !== undefined)
         this.repo.updateSettings({ openingDate: opts.openingDate });
@@ -1185,28 +1184,6 @@ export class Workspace {
         recordedAt: this.now(),
         summary: 'Restored from a backup.',
       });
-      this.repo.bump();
-    });
-  }
-
-  resetPractice(n: NormalizedImport, actor: string, openingDate: IsoDate | null) {
-    if (this.profile !== 'practice') fail('Only the practice workspace can be reset.', 'forbidden', 403);
-    this.db.tx(() => {
-      const rollback = this.repo.dump();
-      const empty = Object.fromEntries(DATA_TABLES.map((t) => [t, []]));
-      this.repo.replaceAll({
-        settings: { initialized: false, timeZone: 'America/Los_Angeles', learnerName: 'Khoi' },
-        tables: empty,
-      });
-      this.db.run(
-        'UPDATE imports SET rolled_back_at=? WHERE workspace=? AND rolled_back_at IS NULL',
-        this.now(),
-        this.profile,
-      );
-      const plan = planImport(this.repo, n, this.today());
-      const applied = writeImport(this.repo, n, plan.adds, [], new Set());
-      this.repo.updateSettings({ openingDate });
-      this.recordImport('reset', n.sourceName, n.sourceHash, actor, { applied }, rollback);
       this.repo.bump();
     });
   }

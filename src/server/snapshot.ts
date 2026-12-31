@@ -87,8 +87,7 @@ export function normalizeSnapshot(
   if (!raw || typeof raw !== 'object') throw new DomainError('This file is not a snapshot.');
   if (raw.schemaVersion !== 1)
     throw new DomainError(`Unsupported snapshot version ${String(raw.schemaVersion)}.`);
-  if (!isProfile(raw.profile))
-    throw new DomainError('The snapshot does not say whether it is personal or practice.');
+  if (!isProfile(raw.profile)) throw new DomainError('The snapshot does not name a supported workspace.');
   for (const k of ['habits', 'rewards', 'checkins', 'bonusTasks', 'purchases']) {
     if (!Array.isArray(raw[k])) throw new DomainError(`The snapshot is missing ${k}.`);
     if (raw[k].length > MAX_ROWS) throw new DomainError(`Too many ${k} records.`);

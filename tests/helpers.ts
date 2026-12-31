@@ -10,7 +10,7 @@ import { Workspace, type Actor } from '../src/server/workspace';
 
 export const HANDOFF_DIR = resolve(process.env.KHOI_HANDOFF_DIR ?? '..');
 const dataDir = handoffDataDir(HANDOFF_DIR);
-if (!existsSync(resolve(dataDir, 'practice.json')))
+if (!existsSync(resolve(dataDir, 'personal.json')) || !existsSync(resolve(dataDir, 'practice.json')))
   throw new Error(
     `Handoff data not found in ${HANDOFF_DIR}. Set KHOI_HANDOFF_DIR to the extracted handoff folder.`,
   );
@@ -60,9 +60,3 @@ export const mark = (w: Workspace, date: string, habitId: string, status: 'Done'
   run(w, 'checkin.set', { date, habitId, status }, learner);
 
 export const balance = (w: Workspace) => w.ledger().wallet.available;
-
-const workbookDir =
-  [HANDOFF_DIR, resolve(dataDir, '..')].map((d) => resolve(d, 'workbooks')).find((d) => existsSync(d)) ??
-  resolve(HANDOFF_DIR, 'workbooks');
-export const workbookPath = (name: string) => resolve(workbookDir, name);
-export const hasWorkbooks = existsSync(workbookPath('Khoi_Point_System_V6_Practice.xlsx'));
