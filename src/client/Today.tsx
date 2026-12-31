@@ -423,7 +423,7 @@ export function Today() {
               </label>
             )}
             <button className="link small" onClick={() => go('habits')}>
-              Habit library
+              Catalog
             </button>
           </div>
         </div>

@@ -105,6 +105,19 @@ CREATE TABLE bonus_tasks (
   status TEXT NOT NULL CHECK (status IN ('Not started', 'In progress', 'Done', 'Approved', 'Cancelled')),
   approved_by TEXT,
   notes TEXT,
+  person TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE reward_proposals (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT '',
+  notes TEXT,
+  requested_by TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('Open', 'Added', 'Declined')),
+  reward_id TEXT,
   PRIMARY KEY (workspace, id)
 );
 

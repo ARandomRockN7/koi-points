@@ -184,6 +184,8 @@ function FeaturedGoal() {
 export function Rewards() {
   const { ledger, state, canMark, isReviewer, requestReward, run, busy, focusReward, openReward } = useApp();
   const [editing, setEditing] = useState<Reward | 'new' | null>(null);
+  const [pricing, setPricing] = useState<string | null>(null);
+  const proposals = (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open');
   const [menu, setMenu] = useState<Reward | null>(null);
   const [tab, setTab] = useState<'catalog' | 'mine'>(focusReward ? 'mine' : 'catalog');
   const [cat, setCat] = useSession('reward-cat', '');
@@ -328,6 +330,28 @@ export function Rewards() {
         <PurchaseTimeline focus={focusReward} filter={historyFilter} onFilter={setHistoryFilter} />
       </TabPanel>
       <TabPanel id={tabsId} value="catalog" selected={tab === 'catalog'}>
+        {proposals.length > 0 && (
+          <Panel title={`Reward requests (${proposals.length})`}>
+            <ul className="plain divided">
+              {proposals.map((p) => (
+                <li key={p.id} className="lib-row">
+                  <span>
+                    <strong>{p.name}</strong>
+                    <br />
+                    <span className="small muted">
+                      {p.requestedBy} · {p.category || 'General'} · price not set
+                    </span>
+                  </span>
+                  {isReviewer && (
+                    <button className="btn small primary" onClick={() => setPricing(p.id)}>
+                      Set price
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
         {visible.length === 0 ? (
           <Empty title="No rewards yet">A family reviewer can add rewards here.</Empty>
         ) : (
@@ -358,6 +382,11 @@ export function Rewards() {
           </div>
         </Modal>
       )}
+      {pricing && (
+        <Modal title="Set the price" onClose={() => setPricing(null)}>
+          <PriceForm id={pricing} onDone={() => setPricing(null)} />
+        </Modal>
+      )}
       {editing && (
         <Modal
           title={editing === 'new' ? 'Add a reward' : `Edit ${editing.name}`}
@@ -367,6 +396,44 @@ export function Rewards() {
         </Modal>
       )}
     </div>
+  );
+}
+
+function PriceForm({ id, onDone }: { id: string; onDone: () => void }) {
+  const { run } = useApp();
+  const { v, setV, bind } = useForm({ cost: '' });
+  return (
+    <CommandForm
+      submit="Add to marketplace"
+      onDone={onDone}
+      onSubmit={() => run('reward.price', { id, cost: num(v.cost) })}
+    >
+      <Field label="Cost in points" hint="pts">
+        <input type="number" min={1} max={1000000} required {...bind('cost')} />
+      </Field>
+      <Presets values={[50, 100, 250, 500]} current={v.cost} onPick={(cost) => setV({ cost })} />
+    </CommandForm>
+  );
+}
+
+export function RewardProposalForm({ onDone }: { onDone: () => void }) {
+  const { run } = useApp();
+  const { v, bind } = useForm({ name: '', category: '', notes: '' });
+  return (
+    <CommandForm submit="Send request" onDone={onDone} onSubmit={() => run('reward.propose', v)}>
+      <p className="small muted">
+        Ask for a new reward. An observer sets the price before it goes on the marketplace.
+      </p>
+      <Field label="Reward name">
+        <input required maxLength={120} {...bind('name')} />
+      </Field>
+      <Field label="Category">
+        <input maxLength={60} {...bind('category')} />
+      </Field>
+      <Field label="Note">
+        <input maxLength={300} {...bind('notes')} />
+      </Field>
+    </CommandForm>
   );
 }
 

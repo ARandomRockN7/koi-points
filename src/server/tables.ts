@@ -40,7 +40,22 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes'] },
   bonus_tasks: {
     pk: ['id'],
-    cols: ['id', 'date', 'name', 'category', 'definition', 'points', 'status', 'approved_by', 'notes'],
+    cols: [
+      'id',
+      'date',
+      'name',
+      'category',
+      'definition',
+      'points',
+      'status',
+      'approved_by',
+      'notes',
+      'person',
+    ],
+  },
+  reward_proposals: {
+    pk: ['id'],
+    cols: ['id', 'name', 'category', 'notes', 'requested_by', 'status', 'reward_id'],
   },
   purchases: {
     pk: ['key'],

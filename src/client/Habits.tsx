@@ -179,10 +179,20 @@ export function HabitForm({ onDone, habit }: { onDone: () => void; habit?: Habit
 export function Habits() {
   const { state, today, isReviewer, addHabit, go } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
+  const [section, setSection] = useState<'habits' | 'tasks' | 'chores'>('habits');
+  const [detail, setDetail] = useState<string | null>(null);
+  const chore = (h: Habit) => /chore/i.test(h.category) || /chore/i.test(h.name);
+  const inSection = (h: Habit) =>
+    section === 'chores'
+      ? chore(h)
+      : section === 'tasks'
+        ? h.type === 'Daily Task' && !chore(h)
+        : h.type === 'Habit' && !chore(h);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
-    items: state.data.habits.filter((h) => habitLifecycle(h, today) === g),
+    items: state.data.habits.filter((h) => habitLifecycle(h, today) === g && inSection(h)),
   }));
+  const open = state.data.habits.find((h) => h.id === detail);
   const labels = { active: 'Active', upcoming: 'Upcoming', archived: 'Archived', draft: 'Drafts' };
   const current = state.data.habits.find((h) => h.id === editing);
   return (
@@ -192,7 +202,7 @@ export function Habits() {
           <button className="link" onClick={() => go('today')}>
             ‹ Back to Today
           </button>
-          <h1>Habit library</h1>
+          <h1>Catalog</h1>
         </div>
         <div className="row">
           {isReviewer && (
@@ -203,11 +213,19 @@ export function Habits() {
           <PageAdd />
         </div>
       </div>
+      <label className="field">
+        <span>Show</span>
+        <select value={section} onChange={(e) => setSection(e.target.value as typeof section)}>
+          <option value="habits">Habits</option>
+          <option value="tasks">Tasks</option>
+          <option value="chores">Chores</option>
+        </select>
+      </label>
       {groups.map(({ g, items }) =>
         g === 'draft' && !items.length ? null : (
           <Panel key={g} title={`${labels[g]} (${items.length})`}>
             {items.length === 0 ? (
-              <Empty title={`No ${labels[g].toLowerCase()} habits`} />
+              <Empty title={`No ${labels[g].toLowerCase()} ${section}`} />
             ) : (
               <ul className="plain divided">
                 {items.map((h) => (
@@ -215,7 +233,9 @@ export function Habits() {
                     <div className="person">
                       <CategoryIcon category={h.category} />
                       <div>
-                        <strong>{h.name}</strong>
+                        <button className="habit-link" onClick={() => setDetail(h.id)}>
+                          {h.name}
+                        </button>
                         <p className="small">{h.definition}</p>
                         <p className="meta">
                           <span className="chip">{h.category || 'General'}</span>
@@ -249,6 +269,14 @@ export function Habits() {
             )}
           </Panel>
         ),
+      )}
+      {open && (
+        <Modal title={open.name} onClose={() => setDetail(null)}>
+          <p>{open.definition || 'No details yet.'}</p>
+          <p className="small muted">
+            {open.category || 'General'} · {open.type} · {fmt(rateOn(open, today).points)} pts
+          </p>
+        </Modal>
       )}
       {current && (
         <Modal

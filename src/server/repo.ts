@@ -42,6 +42,7 @@ export const DATA_TABLES = [
   'perfect_rates',
   'days',
   'rewards',
+  'reward_proposals',
   'bonus_tasks',
   'purchases',
   'actions',
@@ -52,7 +53,11 @@ export const DATA_TABLES = [
   'integration_links',
 ] as const;
 /** Tables added after the first backups were made. */
-export const OPTIONAL_TABLES = new Set<string>(['integration_settings', 'integration_links']);
+export const OPTIONAL_TABLES = new Set<string>([
+  'integration_settings',
+  'integration_links',
+  'reward_proposals',
+]);
 
 export class Repo {
   constructor(
@@ -300,7 +305,43 @@ export class Repo {
       status: r.status,
       approvedBy: r.approved_by,
       notes: r.notes,
+      person: r.person ?? '',
     }));
+  }
+  proposals() {
+    return this.rows('reward_proposals', 'id').map((r) => ({
+      id: r.id,
+      name: r.name,
+      category: r.category,
+      notes: r.notes,
+      requestedBy: r.requested_by,
+      status: r.status,
+      rewardId: r.reward_id,
+    }));
+  }
+  putProposal(p: {
+    id: string;
+    name: string;
+    category: string;
+    notes: string | null;
+    requestedBy: string;
+    status: string;
+    rewardId: string | null;
+  }) {
+    this.db.insert(
+      'reward_proposals',
+      {
+        workspace: this.ws,
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        notes: p.notes,
+        requested_by: p.requestedBy,
+        status: p.status,
+        reward_id: p.rewardId,
+      },
+      'INSERT OR REPLACE',
+    );
   }
   putTask(t: BonusTask) {
     this.db.insert(
@@ -316,6 +357,7 @@ export class Repo {
         status: t.status,
         approved_by: t.approvedBy,
         notes: t.notes,
+        person: t.person ?? '',
       },
       'INSERT OR REPLACE',
     );
@@ -443,9 +485,14 @@ export class Repo {
       prefix,
     );
     let n = row?.next_value ?? 1;
-    const table = { G: 'habits', R: 'rewards', T: 'bonus_tasks', X: 'purchases', L: 'legacy_schedule' }[
-      prefix
-    ]!;
+    const table = {
+      G: 'habits',
+      R: 'rewards',
+      T: 'bonus_tasks',
+      X: 'purchases',
+      L: 'legacy_schedule',
+      P: 'reward_proposals',
+    }[prefix]!;
     const col = prefix === 'L' ? 'entry_id' : 'id';
     const used = this.db.all(`SELECT ${col} AS id FROM ${table} WHERE workspace=?`, this.ws).map((r) => r.id);
     if (prefix === 'L')
@@ -494,6 +541,7 @@ export class Repo {
       perfectRates: this.perfectRates(),
       days: this.days(),
       rewards: this.rewards(),
+      rewardProposals: this.proposals(),
       bonusTasks: this.tasks(),
       purchases: this.purchases(),
       legacyOverrides,

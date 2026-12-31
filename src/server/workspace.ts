@@ -73,6 +73,7 @@ const REVIEW_COMMANDS = new Set([
   'habit.delete',
   'perfect.rate',
   'reward.save',
+  'reward.price',
   'reward.availability',
   'task.create',
   'task.approve',
@@ -572,6 +573,42 @@ export class Workspace {
         return { message, id: r.id };
       }
 
+      case 'reward.propose': {
+        if (actor.role === 'viewer') fail('Viewer accounts can only look at progress.', 'read_only', 403);
+        const p = {
+          id: this.repo.nextId('P'),
+          name: str(cmd.name, 'Name', 120),
+          category: opt(cmd.category, 'Category', 60)?.trim() ?? 'General',
+          notes: opt(cmd.notes, 'Notes'),
+          requestedBy: actor.name,
+          status: 'Open' as const,
+          rewardId: null,
+        };
+        this.repo.putProposal(p);
+        const message = `Requested ${p.name}. An observer will set the price.`;
+        this.log(cmd, actor, 'reward', p.id, message, { detail: p });
+        return { message, id: p.id };
+      }
+
+      case 'reward.price': {
+        const found = this.repo.proposals().find((x) => x.id === cmd.id);
+        if (!found || found.status !== 'Open') fail('That reward request is no longer open.', 'state', 409);
+        const p = found!;
+        const r: Reward = {
+          id: this.repo.nextId('R'),
+          name: p.name,
+          category: p.category,
+          cost: int(cmd.cost, 'Cost', LIMITS.rewardCost),
+          availability: 'Available',
+          notes: p.notes,
+        };
+        this.repo.putReward(r);
+        this.repo.putProposal({ ...p, status: 'Added', rewardId: r.id });
+        const message = `Added ${r.name} to the marketplace at ${fmt(r.cost)} points.`;
+        this.log(cmd, actor, 'reward', r.id, message, { detail: { proposal: p.id, cost: r.cost } });
+        return { message, id: r.id };
+      }
+
       case 'reward.availability': {
         const r = this.reward(cmd.id);
         const availability = oneOf(cmd.availability, AVAILABILITIES, 'Availability');
@@ -603,6 +640,7 @@ export class Workspace {
           status: 'Not started',
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
+          person: opt(cmd.person, 'Person', 60)?.trim() || actor.name,
         };
         this.repo.putTask(t);
         const message = `Added bonus task ${t.name}.`;

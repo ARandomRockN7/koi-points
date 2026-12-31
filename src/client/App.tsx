@@ -23,7 +23,7 @@ import { Accounts, PhotoEditor } from './Accounts';
 import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
-import { RequestForm, RewardForm, Rewards } from './Rewards';
+import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
 import { AppCtx, Avatar, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
@@ -103,7 +103,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
       return 'personal';
     }
     const p = sessionStorage.getItem('khoi:profile');
-    return isProfile(p) ? p : null;
+    return isProfile(p) ? p : 'personal';
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,7 +132,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
     onSignOut();
   };
 
-  if (profile)
+  if (profile && list)
     return (
       <Workspace
         key={profile}
@@ -140,7 +140,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
         setUser={setUser}
         profile={profile}
         ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-        onSwitch={() => choose(null)}
+        onSwitch={() => choose(profile === 'personal' ? 'practice' : 'personal')}
         onSignOut={signOut}
       />
     );
@@ -163,8 +163,8 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
   return (
     <main className="center-screen">
       <div className="chooser">
-        <h1>Hi, {user.name}</h1>
-        <p>Choose a workspace.</p>
+        <h1>Opening your space…</h1>
+        <p className="muted">Choose a workspace.</p>
         {error && (
           <p className="alert error" role="alert">
             {error}
@@ -226,17 +226,23 @@ interface Toast {
   retry?: () => void;
 }
 
-const NAV: { view: View; label: string; icon: IconName }[] = [
-  { view: 'today', label: 'Today', icon: 'today' },
-  { view: 'progress', label: 'Progress', icon: 'progress' },
-  { view: 'log', label: 'Log', icon: 'log' },
-  { view: 'rewards', label: 'Rewards', icon: 'rewards' },
-  { view: 'family', label: 'Family', icon: 'family' },
-];
-
 function readView(): View {
   const v = location.hash.slice(1) as View;
-  return [...NAV.map((n) => n.view), 'habits'].includes(v) ? v : 'today';
+  return ['today', 'progress', 'log', 'rewards', 'family', 'habits', 'inbox'].includes(v) ? v : 'today';
+}
+
+function navFor(role: User['role']): { view: View; label: string; icon: IconName }[] {
+  const familyTab =
+    role === 'reviewer'
+      ? { view: 'family' as const, label: 'Family', icon: 'family' as const }
+      : { view: 'inbox' as const, label: 'Inbox', icon: 'inbox' as const };
+  return [
+    { view: 'log', label: 'Log', icon: 'log' },
+    familyTab,
+    { view: 'today', label: 'Today', icon: 'today' },
+    { view: 'progress', label: 'Progress', icon: 'progress' },
+    { view: 'rewards', label: 'Rewards', icon: 'rewards' },
+  ];
 }
 
 function Workspace({
@@ -270,6 +276,7 @@ function Workspace({
   const [toast, setToast] = useState<Toast | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [requesting, setRequesting] = useState<string | null>(null);
+  const [proposal, setProposal] = useState(false);
   const [adding, setAdding] = useState<QuickKind | null>(null);
   const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
@@ -593,7 +600,10 @@ function Workspace({
       </a>
       <header className={`topbar ${profile}`}>
         <div className="topbar-inner">
-          <span className="brand">Khoi’s points</span>
+          <span className="brand">
+            <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
+            Khoi’s points
+          </span>
           <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
             {profile === 'practice' ? (
               <>
@@ -619,6 +629,17 @@ function Workspace({
             {busy ? 'Saving…' : !online ? 'Offline' : ''}
           </span>
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
+            <button
+              className="btn small top-family"
+              onClick={() => go(user.role === 'reviewer' ? 'family' : 'inbox')}
+            >
+              <Icon name="family" size={16} /> Family
+            </button>
+            {user.role !== 'viewer' && (
+              <button className="btn small primary" onClick={() => setProposal(true)}>
+                Make a Request
+              </button>
+            )}
             <ThemeToggle />
             <button
               className="top-btn account-btn"
@@ -633,7 +654,7 @@ function Workspace({
       </header>
       <nav className="nav" aria-label="Main">
         {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
-        {NAV.map((n) => (
+        {navFor(user.role).map((n) => (
           <a
             key={n.view}
             href={`#${n.view}`}
@@ -641,7 +662,7 @@ function Workspace({
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
-              if (n.view === 'family' && isReviewer && pending > 0) {
+              if ((n.view === 'family' || n.view === 'inbox') && isReviewer && pending > 0) {
                 setQueueIntent(true);
                 sessionStorage.setItem(`khoi:${profile}:family-tab`, JSON.stringify('queue'));
               }
@@ -652,7 +673,7 @@ function Workspace({
               <Icon name={n.icon} />
             </span>
             <span>{n.label}</span>
-            {n.view === 'family' && isReviewer && pending > 0 && (
+            {(n.view === 'family' || n.view === 'inbox') && isReviewer && pending > 0 && (
               <span className="badge">
                 <span aria-hidden>{pending}</span>
                 <span className="sr-only">, {pending} waiting</span>
@@ -709,6 +730,8 @@ function Workspace({
           <Rewards />
         ) : view === 'habits' ? (
           <Habits />
+        ) : view === 'inbox' ? (
+          <Family onSignOut={onSignOut} inbox />
         ) : (
           <Family onSignOut={onSignOut} />
         )}
@@ -716,6 +739,11 @@ function Workspace({
           <VersionBadge />
         </footer>
       </main>
+      {proposal && (
+        <Modal title="Make a Request" onClose={() => setProposal(false)}>
+          <RewardProposalForm onDone={() => setProposal(false)} />
+        </Modal>
+      )}
       {requesting && (
         <Modal title="Request a reward" onClose={() => setRequesting(null)}>
           <RequestForm rewardId={requesting} onDone={() => setRequesting(null)} />
@@ -759,7 +787,7 @@ function Workspace({
                   go('habits');
                 }}
               >
-                Habit library
+                Catalog
               </button>
             )}
             <button

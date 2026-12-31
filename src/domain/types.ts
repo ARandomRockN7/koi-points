@@ -103,6 +103,17 @@ export interface BonusTask {
   status: TaskStatus;
   approvedBy: string | null;
   notes: string | null;
+  person: string;
+}
+
+export interface RewardProposal {
+  id: string;
+  name: string;
+  category: string;
+  notes: string | null;
+  requestedBy: string;
+  status: 'Open' | 'Added' | 'Declined';
+  rewardId: string | null;
 }
 
 export interface Purchase {
@@ -167,6 +178,7 @@ export interface WorkspaceData {
   perfectRates: PerfectRate[];
   days: DayRecord[];
   rewards: Reward[];
+  rewardProposals: RewardProposal[];
   bonusTasks: BonusTask[];
   purchases: Purchase[];
   /** Legacy per-day rates that differ from the habit's imported base rate. */

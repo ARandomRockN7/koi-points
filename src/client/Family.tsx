@@ -29,7 +29,15 @@ import {
 
 type Section = 'queue' | 'tasks' | 'people' | 'settings';
 
-export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
+export function Family({
+  onSignOut,
+  setupOnly,
+  inbox,
+}: {
+  onSignOut: () => void;
+  setupOnly?: boolean;
+  inbox?: boolean;
+}) {
   const { isReviewer, ticktick, queueIntent, clearQueueIntent } = useApp();
   const [section, setSection] = useSession<Section>('family-tab', 'queue');
   const tabsId = useId();
@@ -65,10 +73,10 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Family</h1>
+          <h1>{inbox ? 'Inbox' : 'Family'}</h1>
           <p className="muted">
             {isReviewer
-              ? 'Review requests, manage rewards and look after the data.'
+              ? 'See the account, review requests, and look after the data.'
               : 'See what’s waiting and manage your account.'}
           </p>
         </div>
@@ -710,6 +718,7 @@ function Tasks() {
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
   const openTasks = tasks.filter((t) => !closed(t));
   const closedTasks = tasks.filter(closed);
+  const people = [...new Set(openTasks.map((t) => t.person || 'Family'))];
   const item = (t: BonusTask) => (
     <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
       <div className="purchase-head">
@@ -717,6 +726,7 @@ function Tasks() {
           <strong>{t.name}</strong>
           <small className="muted">
             {' '}
+            {t.person ? `${t.person} · ` : ''}
             {t.id} · {formatDate(t.date)} · {fmt(t.points)} pts · {t.category}
           </small>
         </div>
@@ -809,7 +819,14 @@ function Tasks() {
       ) : (
         <>
           {openTasks.length ? (
-            <ul className="plain divided">{openTasks.map(item)}</ul>
+            people.map((person) => (
+              <div key={person}>
+                <h3 className="small">{person}</h3>
+                <ul className="plain divided">
+                  {openTasks.filter((t) => (t.person || 'Family') === person).map(item)}
+                </ul>
+              </div>
+            ))
           ) : (
             <p className="small muted">No open tasks.</p>
           )}
