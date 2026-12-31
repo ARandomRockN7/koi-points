@@ -150,6 +150,8 @@ CREATE TABLE purchases (
   notes TEXT,
   refunded_by TEXT,
   cancelled_date TEXT,
+  decline_reason TEXT,
+  decline_media TEXT,
   PRIMARY KEY (workspace, key)
 );
 CREATE INDEX purchases_id ON purchases (workspace, id);

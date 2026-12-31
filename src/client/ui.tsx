@@ -17,6 +17,7 @@ import type { TickTickStatus } from './TickTick';
 import type { Profile } from '../domain/types';
 import type { ReviewState } from '../domain/review';
 import type { AppState, CommandResult, User } from './api';
+import { DECLINE_PHOTO_LIMIT, PHOTO_ACCEPT, preparePhoto } from './photos';
 
 export type View =
   'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits' | 'tasks' | 'chores' | 'projects' | 'inbox';
@@ -334,6 +335,74 @@ export function CommandForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Optional photos using the same JPEG/PNG/WebP handling as profile photos. */
+export function IncludeMedia({
+  photos,
+  onChange,
+  disabled,
+}: {
+  photos: string[];
+  onChange: (photos: string[]) => void;
+  disabled?: boolean;
+}) {
+  const [error, setError] = useState('');
+  const [preparing, setPreparing] = useState(false);
+  return (
+    <section className="include-media" aria-labelledby="include-media-title">
+      <h3 id="include-media-title">Include media</h3>
+      <p className="small muted">Photos are optional. You can add up to {DECLINE_PHOTO_LIMIT}.</p>
+      {photos.length > 0 && (
+        <ul className="media-thumbs">
+          {photos.map((src, i) => (
+            <li key={`${i}-${src.slice(-12)}`}>
+              <img src={src} alt={`Attached photo ${i + 1}`} />
+              <button
+                type="button"
+                className="btn small"
+                disabled={disabled || preparing}
+                onClick={() => onChange(photos.filter((_, j) => j !== i))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {photos.length < DECLINE_PHOTO_LIMIT && (
+        <label className="btn small">
+          Add photo
+          <input
+            className="sr-only"
+            type="file"
+            accept={PHOTO_ACCEPT}
+            disabled={disabled || preparing}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              try {
+                setError('');
+                setPreparing(true);
+                onChange([...photos, await preparePhoto(file)]);
+              } catch (err) {
+                setError((err as Error).message);
+              } finally {
+                setPreparing(false);
+              }
+            }}
+          />
+        </label>
+      )}
+      {preparing && <span role="status">Preparing photo…</span>}
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

@@ -6,6 +6,7 @@ import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
 import { PageAdd } from './Extras';
 import { goalView, openOrders } from './presentation';
 import { OpenGoalFacts, Wallet } from './Today';
+import { declinePhotos } from './photos';
 import {
   Bar,
   CategoryFilter,
@@ -631,13 +632,32 @@ export function PurchaseItem({
           </small>
         </div>
         <span className={`status s-${p.status}`}>
-          {STATUS_LABEL[p.status ?? ''] ?? p.status ?? 'Unknown'}
+          {p.declineReason ? 'Declined' : (STATUS_LABEL[p.status ?? ''] ?? p.status ?? 'Unknown')}
         </span>
       </div>
       {step >= 0 && <Steps steps={PURCHASE_STEPS} at={step} label="Request progress" />}
       {extra}
       {(a.blocking || a.warning) && <p className="alert error small">{a.blocking ?? a.warning}</p>}
       {p.reason && <p className="small">Refund reason: {p.reason}</p>}
+      {p.declineReason && (
+        <div className="decline-note">
+          <p className="small">
+            <strong>Why this is not allowed:</strong> {p.declineReason}
+          </p>
+          {declinePhotos(p.declineMedia).length > 0 && (
+            <ul className="decline-photos">
+              {declinePhotos(p.declineMedia).map((src, i) => (
+                <li key={`${p.key}-photo-${i}`}>
+                  <img
+                    src={src}
+                    alt={`Photo explaining why ${p.quotedName ?? 'this request'} is not allowed`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {p.notes && <p className="small muted">{p.notes}</p>}
       <details>
         <summary className="small">History</summary>

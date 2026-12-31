@@ -146,6 +146,10 @@ export interface Purchase {
   notes: string | null;
   refundedBy: string | null;
   cancelledDate: IsoDate | null;
+  /** Reviewer decline explanation. Null when the learner cancelled the request. */
+  declineReason: string | null;
+  /** JSON array of JPEG/PNG/WebP data URLs attached when the request was declined. */
+  declineMedia: string | null;
 }
 
 export interface ActionRecord {

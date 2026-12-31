@@ -450,7 +450,12 @@ test('habit menu, log search and reward history', async ({ page }) => {
   await page.getByRole('button', { name: 'Send request' }).click();
   await nav(page, 'Family');
   await page.getByRole('button', { name: 'Decline Choose dessert' }).click();
-  await confirmDialog(page, 'Decline');
+  await expect(d.getByRole('checkbox')).toHaveCount(0);
+  await expect(d.getByLabel('Why this is not allowed')).toBeVisible();
+  await expect(d.getByRole('heading', { name: 'Include media' })).toBeVisible();
+  await d.getByLabel('Why this is not allowed').fill('Not this week');
+  await d.getByRole('button', { name: 'Decline', exact: true }).click();
+  await expect(d).toBeHidden();
   await expect(page.getByRole('button', { name: 'Decline Choose dessert' })).toHaveCount(0);
 });
 

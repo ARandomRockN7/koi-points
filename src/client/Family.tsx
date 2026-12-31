@@ -15,6 +15,7 @@ import {
   Empty,
   Field,
   Modal,
+  IncludeMedia,
   MoreOptions,
   num,
   Panel,
@@ -418,6 +419,8 @@ function Queue() {
 function CancelButton({ p }: { p: Purchase }) {
   const { run } = useApp();
   const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [media, setMedia] = useState<string[]>([]);
   return (
     <>
       <button
@@ -432,11 +435,20 @@ function CancelButton({ p }: { p: Purchase }) {
           <CommandForm
             submit="Decline"
             danger
-            confirm={`Decline the request for ${p.quotedName}.`}
             onDone={() => setOpen(false)}
-            onSubmit={() => run('purchase.cancel', { key: p.key })}
+            onSubmit={() => run('purchase.decline', { key: p.key, reason, media })}
           >
-            <p>No points are spent. A new request can be made later.</p>
+            <p>Decline {p.quotedName}. No points are spent. A new request can be made later.</p>
+            <Field label="Why this is not allowed" hint="A short reason is required.">
+              <textarea
+                required
+                maxLength={300}
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </Field>
+            <IncludeMedia photos={media} onChange={setMedia} />
           </CommandForm>
         </Modal>
       )}

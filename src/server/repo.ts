@@ -418,6 +418,8 @@ export class Repo {
       notes: r.notes,
       refundedBy: r.refunded_by,
       cancelledDate: r.cancelled_date,
+      declineReason: r.decline_reason ?? null,
+      declineMedia: r.decline_media ?? null,
     }));
   }
   putPurchase(p: Purchase) {
@@ -441,6 +443,8 @@ export class Repo {
         notes: p.notes,
         refunded_by: p.refundedBy,
         cancelled_date: p.cancelledDate,
+        decline_reason: p.declineReason,
+        decline_media: p.declineMedia,
       },
       'INSERT OR REPLACE',
     );

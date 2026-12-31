@@ -123,6 +123,9 @@ describe('accounts and roles', () => {
     const req = await khoi.cmd('practice', 'purchase.request', { rewardId: 'R001' });
     expect(req.status).toBe(200);
     expect((await khoi.cmd('practice', 'purchase.cancel', { key: req.data.result.id })).status).toBe(200);
+    expect(
+      (await khoi.cmd('practice', 'purchase.decline', { key: req.data.result.id, reason: 'No' })).status,
+    ).toBe(403);
     expect((await khoi.cmd('practice', 'goal.select', { rewardId: 'R002' })).status).toBe(200);
     await khoi.cmd('practice', 'goal.select', { rewardId: 'R001' });
     expect((await khoi.call('members')).status).toBe(403);
