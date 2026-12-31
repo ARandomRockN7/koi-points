@@ -1623,6 +1623,35 @@ table.data {
 .top-family {
   gap: 6px;
 }
+.top-switch {
+  white-space: nowrap;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+.account-switch-list {
+  margin: 12px 0;
+}
+.account-switch-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  cursor: pointer;
+  color: inherit;
+}
+.account-switch-choice.on,
+.account-switch-choice:disabled {
+  cursor: default;
+}
+.account-switch-login {
+  margin-bottom: 8px;
+}
 .reward.is-goal {
   border: 2px solid #d99a1c;
 }
@@ -3520,6 +3549,9 @@ option {
   }
   .top-tools {
     gap: 4px;
+  }
+  .top-switch {
+    padding: 0 8px;
   }
   .save-state {
     position: absolute;

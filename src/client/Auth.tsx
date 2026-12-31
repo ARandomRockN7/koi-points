@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, ROLE_LABEL, type Role } from './api';
+import { api, ROLE_LABEL, type Role, type User } from './api';
 import { ThemeToggle, VersionBadge } from './Extras';
 import { Field } from './ui';
 
@@ -15,9 +15,11 @@ function readInvite(): { token: string | null; malformed: boolean } {
 
 export function AuthScreen({
   info,
+  accounts = [],
   onDone,
 }: {
   info: { needsSetup: boolean; setupEnabled: boolean; storage: string };
+  accounts?: User[];
   onDone: () => void;
 }) {
   const inviteState = readInvite();
@@ -158,6 +160,41 @@ export function AuthScreen({
           ) : (
             <form className="form" onSubmit={submit('auth/login', { email: f.email, password: f.password })}>
               <h2>Sign in</h2>
+              {accounts.length > 0 && (
+                <div className="account-switch-login">
+                  <p className="small muted">Already signed in on this browser:</p>
+                  <ul className="plain divided account-switch-list">
+                    {accounts.map((a) => (
+                      <li key={a.id}>
+                        <button
+                          type="button"
+                          className="account-switch-choice"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            setError('');
+                            try {
+                              await api('auth/switch', { userId: a.id });
+                              onDone();
+                            } catch (err) {
+                              setError((err as Error).message);
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                        >
+                          <span>
+                            <strong>{a.name}</strong> <span className="chip">{ROLE_LABEL[a.role]}</span>
+                            <br />
+                            <span className="small muted">{a.email}</span>
+                          </span>
+                          <span className="small">Switch account</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <Field label="Email">
                 <input type="email" autoComplete="username" required {...bind('email')} />
               </Field>

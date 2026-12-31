@@ -12,6 +12,7 @@ import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
 import { MyAccount } from './Accounts';
+import { SwitchAccountButton, SwitchAccountModal } from './SwitchAccount';
 import { HabitForm, Habits } from './Habits';
 import { Projects } from './Projects';
 import { DailyLog } from './DailyLog';
@@ -22,6 +23,7 @@ import { AppCtx, Modal, profileName, useNarrow, useTopDialog, type Ctx, type Vie
 
 interface SessionInfo {
   user: User | null;
+  accounts?: User[];
   needsSetup: boolean;
   setupEnabled: boolean;
   storage: string;
@@ -51,13 +53,14 @@ export function App() {
     return (
       <AuthScreen
         info={session}
+        accounts={session.accounts ?? []}
         onDone={() => {
           history.replaceState(null, '', location.pathname);
           load();
         }}
       />
     );
-  return <Signed user={session.user} onSignOut={load} />;
+  return <Signed user={session.user} accounts={session.accounts ?? [session.user]} onSignOut={load} />;
 }
 
 function FullMessage({ title, text, retry }: { title: string; text?: string; retry?: () => void }) {
@@ -84,7 +87,15 @@ interface WsInfo {
   handoff: boolean;
 }
 
-function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => void }) {
+function Signed({
+  user: signedIn,
+  accounts,
+  onSignOut,
+}: {
+  user: User;
+  accounts: User[];
+  onSignOut: () => void;
+}) {
   const [user, setUser] = useState(signedIn);
   useEffect(() => setUser(signedIn), [signedIn]);
   const [list, setList] = useState<WsInfo[] | null>(null);
@@ -124,16 +135,23 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
     sessionStorage.clear();
     onSignOut();
   };
+  const afterAccountSwitch = () => {
+    sessionStorage.clear();
+    history.replaceState(null, '', `${location.pathname}#today`);
+    onSignOut();
+  };
 
   if (profile && list)
     return (
       <Workspace
-        key={profile}
+        key={`${user.id}:${profile}`}
         user={user}
+        accounts={accounts}
         setUser={setUser}
         profile={profile}
         ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
         onSwitch={() => choose(profile === 'personal' ? 'practice' : 'personal')}
+        onAccountSwitch={afterAccountSwitch}
         onSignOut={signOut}
       />
     );
@@ -253,17 +271,21 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
 
 function Workspace({
   user,
+  accounts,
   setUser,
   profile,
   ticktick,
   onSwitch,
+  onAccountSwitch,
   onSignOut,
 }: {
   user: User;
+  accounts: User[];
   setUser: (user: User) => void;
   profile: Profile;
   ticktick: boolean;
   onSwitch: () => void;
+  onAccountSwitch: () => void;
   onSignOut: () => void;
 }) {
   const [state, setStateRaw] = useState<AppState | null>(null);
@@ -284,7 +306,7 @@ function Workspace({
   const [requesting, setRequesting] = useState<string | null>(null);
   const [proposal, setProposal] = useState(false);
   const [adding, setAdding] = useState<QuickKind | null>(null);
-  const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
+  const [sheet, setSheet] = useState<'wallet' | 'account' | 'switch' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
   const [rewardGroup, setRewardGroup] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
@@ -670,6 +692,7 @@ function Workspace({
                 Make a Request
               </button>
             )}
+            <SwitchAccountButton onClick={() => setSheet('switch')} />
             <ThemeToggle />
             <button
               className="top-btn account-btn"
@@ -833,6 +856,14 @@ function Workspace({
         <Modal title="Wallet" onClose={() => setSheet(null)}>
           <Wallet sheet />
         </Modal>
+      )}
+      {sheet === 'switch' && (
+        <SwitchAccountModal
+          user={user}
+          accounts={accounts}
+          onClose={() => setSheet(null)}
+          onSwitched={onAccountSwitch}
+        />
       )}
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
