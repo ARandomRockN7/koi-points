@@ -67,6 +67,7 @@ export function purchasesCsv(l: Ledger) {
     'refundedBy',
     'reason',
     'cancelledDate',
+    'declineReason',
     'notes',
   ] as const;
   const rows = [line([...cols, 'netSpent'])];

@@ -146,6 +146,24 @@ describe('purchases', () => {
     const id2 = run(w, 'purchase.request', { rewardId: 'R002' }, learner).id!;
     run(w, 'purchase.cancel', { key: id2 }, learner);
     expect(() => run(w, 'purchase.approve', { key: id2 })).toThrow(/pending/);
+    const id3 = run(w, 'purchase.request', { rewardId: 'R002' }, learner).id!;
+    expect(() => run(w, 'purchase.decline', { key: id3 }, learner)).toThrow(/reviewer/);
+    expect(() => run(w, 'purchase.decline', { key: id3 })).toThrow(/Reason/);
+    const photo =
+      'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAABAgMEBQYHCAkKCAsA/9k=';
+    run(w, 'purchase.decline', { key: id3, reason: 'Not this week', media: [photo] });
+    expect(w.repo.purchases().find((p) => p.key === id3)).toMatchObject({
+      status: 'Cancelled',
+      declineReason: 'Not this week',
+    });
+    expect(JSON.parse(w.repo.purchases().find((p) => p.key === id3)!.declineMedia!)).toEqual([photo]);
+    const id4 = run(w, 'purchase.request', { rewardId: 'R002' }, learner).id!;
+    run(w, 'purchase.decline', { key: id4, reason: 'Save for later' });
+    expect(w.repo.purchases().find((p) => p.key === id4)).toMatchObject({
+      status: 'Cancelled',
+      declineReason: 'Save for later',
+      declineMedia: null,
+    });
     run(w, 'reward.availability', { id: 'R003', availability: 'Paused' });
     expect(() => run(w, 'purchase.request', { rewardId: 'R003' }, learner)).toThrow(/paused/);
   });

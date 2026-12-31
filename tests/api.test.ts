@@ -150,6 +150,9 @@ describe('accounts and roles', () => {
       403,
     );
     expect((await khoi.cmd('personal', 'purchase.cancel', { key: pending.data.result.id })).status).toBe(200);
+    expect(
+      (await khoi.cmd('personal', 'purchase.decline', { key: pending.data.result.id, reason: 'No' })).status,
+    ).toBe(403);
     expect((await khoi.cmd('personal', 'habit.create', { name: 'x', points: 5 })).status).toBe(403);
     expect((await khoi.cmd('personal', 'goal.select', { rewardId: 'R001' })).status).toBe(200);
     expect((await khoi.call('members')).status).toBe(403);

@@ -80,6 +80,8 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'notes',
       'refunded_by',
       'cancelled_date',
+      'decline_reason',
+      'decline_media',
     ],
   },
   actions: {

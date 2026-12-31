@@ -62,6 +62,8 @@ function approved(): Purchase {
     reason: null,
     notes: null,
     cancelledDate: null,
+    declineReason: null,
+    declineMedia: null,
   };
 }
 

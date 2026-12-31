@@ -324,6 +324,8 @@ export function normalizeSnapshot(
       notes: text(p.notes),
       refundedBy: paidText(p.refundedBy),
       cancelledDate: null,
+      declineReason: text(p.declineReason),
+      declineMedia: null,
     };
     if (!paid && !evidence && status !== UNREADABLE_STATUS) {
       const problem = !id

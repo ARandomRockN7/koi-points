@@ -84,6 +84,7 @@ const REVIEW_COMMANDS = new Set([
   'purchase.approve',
   'purchase.fulfill',
   'purchase.refund',
+  'purchase.decline',
   'purchase.repair',
   'settings.update',
   'quarantine.resolve',
@@ -139,6 +140,24 @@ function date(v: unknown, label: string): IsoDate {
 function oneOf<T extends string>(v: unknown, list: readonly T[], label: string): T {
   if (!list.includes(v as T)) fail(`${label} is not valid.`);
   return v as T;
+}
+
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function declineMedia(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (!Array.isArray(v)) fail('Photos must be a list.');
+  const list = v as unknown[];
+  if (list.length === 0) return null;
+  if (list.length > 3) fail('Add at most 3 photos.');
+  const photos: string[] = [];
+  for (const photo of list) {
+    if (typeof photo !== 'string' || !PHOTO_RE.test(photo)) fail('Use a JPEG, PNG, or WebP photo.');
+    const dataUrl = photo as string;
+    if (dataUrl.length > 300000) fail('That photo is too large. Choose a smaller image.');
+    photos.push(dataUrl);
+  }
+  return JSON.stringify(photos);
 }
 
 export class Workspace {
@@ -759,6 +778,8 @@ export class Workspace {
           notes: opt(cmd.notes, 'Note', 300),
           refundedBy: null,
           cancelledDate: null,
+          declineReason: null,
+          declineMedia: null,
         };
         this.repo.putPurchase(p);
         const message = `Requested ${r.name} for ${fmt(r.cost)} points. Nothing is spent until it is approved.`;
@@ -774,6 +795,28 @@ export class Workspace {
         this.repo.putPurchase({ ...p, status: 'Cancelled', cancelledDate: today });
         const message = `Cancelled the request for ${p.quotedName}.`;
         this.log(cmd, actor, 'purchase', p.key, message, { delta: 0 });
+        return { message, id: p.key, delta: 0 };
+      }
+
+      case 'purchase.decline': {
+        const p = this.purchase(cmd.key);
+        if (p.status === 'Cancelled' && p.declineReason)
+          return { message: 'This request was already declined.', unchanged: true };
+        if (p.status !== 'Requested') fail('Only a pending request can be declined.', 'state', 409);
+        const reason = str(cmd.reason, 'Reason', 300);
+        const media = declineMedia(cmd.media);
+        this.repo.putPurchase({
+          ...p,
+          status: 'Cancelled',
+          cancelledDate: today,
+          declineReason: reason,
+          declineMedia: media,
+        });
+        const message = `Declined ${p.quotedName}. Reason: ${reason}`;
+        this.log(cmd, actor, 'purchase', p.key, message, {
+          delta: 0,
+          detail: { reason, photos: media ? JSON.parse(media).length : 0 },
+        });
         return { message, id: p.key, delta: 0 };
       }
 
