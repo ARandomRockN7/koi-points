@@ -162,6 +162,13 @@ function readView(): View {
     : 'today';
 }
 
+const CATALOG_SECTIONS = [
+  ['projects', 'Projects', 'calendar'],
+  ['tasks', 'Tasks', 'task'],
+  ['chores', 'Chores', 'note'],
+  ['habits', 'Habits', 'habits'],
+] as const;
+
 function navFor(role: User['role']): { view: View; label: string; icon: IconName }[] {
   const familyTab =
     role === 'reviewer'
@@ -610,15 +617,15 @@ function Workspace({
               )}
               <SwitchAccountButton onClick={() => setSheet('switch')} />
               <ThemeToggle />
-              <button
-                className="top-btn account-btn"
-                aria-label="Your account"
-                aria-haspopup="dialog"
-                onClick={() => setSheet('account')}
-              >
-                {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
-              </button>
             </span>
+            <button
+              className="top-btn account-btn"
+              aria-label="Your account"
+              aria-haspopup="dialog"
+              onClick={() => setSheet('account')}
+            >
+              {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
+            </button>
           </div>
         </header>
         {initialized && (
@@ -661,15 +668,8 @@ function Workspace({
           </a>
         ))}
         {initialized && (
-          <div className="nav-catalog" role="group" aria-label="Habits, tasks, chores, and projects">
-            {(
-              [
-                ['habits', 'Habits', 'habits'],
-                ['tasks', 'Tasks', 'task'],
-                ['chores', 'Chores', 'note'],
-                ['projects', 'Projects', 'calendar'],
-              ] as const
-            ).map(([id, label, icon]) => (
+          <div className="nav-catalog" role="group" aria-label="Projects, tasks, chores, and habits">
+            {CATALOG_SECTIONS.map(([id, label, icon]) => (
               <a
                 key={id}
                 className="nav-extra"
@@ -698,16 +698,9 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {initialized && narrow && (
-          <nav className="section-links" aria-label="Habits, tasks, chores, and projects">
-            {(
-              [
-                ['habits', 'Habits'],
-                ['tasks', 'Tasks'],
-                ['chores', 'Chores'],
-                ['projects', 'Projects'],
-              ] as const
-            ).map(([id, label]) => (
+        {initialized && narrow && view !== 'rewards' && (
+          <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
+            {CATALOG_SECTIONS.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -794,46 +787,18 @@ function Workspace({
         <Modal title="Your account" onClose={() => setSheet(null)}>
           <MyAccount onSignOut={onSignOut} />
           <div className="menu-list">
-            {initialized && (
-              <button
-                onClick={() => {
-                  setSheet(null);
-                  go('habits');
-                }}
-              >
-                Habits
-              </button>
-            )}
-            {initialized && (
-              <button
-                onClick={() => {
-                  setSheet(null);
-                  go('tasks');
-                }}
-              >
-                Tasks
-              </button>
-            )}
-            {initialized && (
-              <button
-                onClick={() => {
-                  setSheet(null);
-                  go('chores');
-                }}
-              >
-                Chores
-              </button>
-            )}
-            {initialized && (
-              <button
-                onClick={() => {
-                  setSheet(null);
-                  go('projects');
-                }}
-              >
-                Projects
-              </button>
-            )}
+            {initialized &&
+              CATALOG_SECTIONS.map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setSheet(null);
+                    go(id);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
           </div>
         </Modal>
       )}

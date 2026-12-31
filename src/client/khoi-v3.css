@@ -182,9 +182,7 @@ span.version {
 .date-head .date-actions {
   gap: 4px;
 }
-.date-head .return-today {
-  grid-area: 3 / 1 / 4 / -1;
-  justify-self: start;
+.date-nav .return-today {
   min-height: 44px;
 }
 .strip-arrow {

@@ -370,9 +370,9 @@ export function Habits() {
       <div className="tabs" role="tablist" aria-label="Catalog sections">
         {(
           [
-            ['habits', 'Habits'],
             ['tasks', 'Tasks'],
             ['chores', 'Chores'],
+            ['habits', 'Habits'],
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => go(id)}>
