@@ -108,7 +108,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () =>
-  console.log(`Khoi's points (${backend.kind} storage) is running at http://127.0.0.1:${port}`),
+  console.log(`KoiPoints (${backend.kind} storage) is running at http://127.0.0.1:${port}`),
 );
 for (const sig of ['SIGINT', 'SIGTERM'])
   process.on(sig, () => {

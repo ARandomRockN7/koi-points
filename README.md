@@ -1,4 +1,4 @@
-# Khoi’s points
+# KoiPoints
 
 A family habit and rewards app. Until the January 1, 2027 launch the app shows version 1.0.0 and has no update log.
 

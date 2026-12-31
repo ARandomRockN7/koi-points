@@ -79,7 +79,7 @@ export function AuthScreen({
       <section className="panel auth-card">
         <header className="auth-head">
           <img className="brand-logo" src="/logo.svg" alt="" width="40" height="40" />
-          <h1>Khoi’s points</h1>
+          <h1>KoiPoints</h1>
           <p>Habits, progress and family rewards</p>
         </header>
         <div className="panel-body">

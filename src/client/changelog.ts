@@ -20,6 +20,6 @@ export const CHANGELOG: Release[] = [
   {
     version: '1.0.0',
     date: LAUNCH_DATE,
-    changes: [{ kind: 'New', text: 'Khoi Points opens for the family.' }],
+    changes: [{ kind: 'New', text: 'KoiPoints opens for the family.' }],
   },
 ];
