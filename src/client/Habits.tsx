@@ -6,6 +6,18 @@ import { PageAdd } from './Extras';
 import { CategoryIcon } from './icons';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
 
+function isChore(h: Habit) {
+  return (
+    /^(home|chore|chores)$/i.test(h.category.trim()) ||
+    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`)
+  );
+}
+
+function catalogKind(h: Habit) {
+  if (isChore(h)) return 'Chore';
+  return h.type === 'Daily Task' ? 'Task' : 'Habit';
+}
+
 const SUGGESTIONS = [
   { name: 'Reading', category: 'Reading', definition: 'Read for 20 focused minutes' },
   { name: 'Math practice', category: 'Math', definition: 'Finish a short set of problems' },
@@ -189,15 +201,12 @@ export function Habits() {
   const [editing, setEditing] = useState<string | null>(null);
   const [section, setSection] = useState<'habits' | 'tasks' | 'chores'>('habits');
   const [detail, setDetail] = useState<string | null>(null);
-  const chore = (h: Habit) =>
-    /^(home|chore|chores)$/i.test(h.category.trim()) ||
-    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`);
   const inSection = (h: Habit) =>
     section === 'chores'
-      ? chore(h)
+      ? isChore(h)
       : section === 'tasks'
-        ? h.type === 'Daily Task' && !chore(h)
-        : h.type === 'Habit' && !chore(h);
+        ? h.type === 'Daily Task' && !isChore(h)
+        : h.type === 'Habit' && !isChore(h);
   const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'task' : 'chore';
   const [addingHere, setAddingHere] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
@@ -251,7 +260,7 @@ export function Habits() {
                         <p className="small">{h.definition}</p>
                         <p className="meta">
                           <span className="chip">{h.category || 'General'}</span>
-                          <span>{h.type}</span>
+                          <span>{catalogKind(h)}</span>
                           <span className="pts">{fmt(rateOn(h, today)?.points ?? 0)} pts</span>
                           <span>
                             {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
@@ -284,7 +293,7 @@ export function Habits() {
         <Modal title={open.name} onClose={() => setDetail(null)}>
           <p>{open.definition || 'No details yet.'}</p>
           <p className="small muted">
-            {open.category || 'General'} · {open.type} · {fmt(rateOn(open, today)?.points ?? 0)} pts
+            {open.category || 'General'} · {catalogKind(open)} · {fmt(rateOn(open, today)?.points ?? 0)} pts
           </p>
         </Modal>
       )}
