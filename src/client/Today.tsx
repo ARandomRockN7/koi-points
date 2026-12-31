@@ -508,7 +508,6 @@ export function Today() {
         )}
       </div>
       <aside className="today-side">
-        <Wallet />
         <GoalCard />
       </aside>
       {breakdown && (

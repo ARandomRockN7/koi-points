@@ -475,7 +475,8 @@ span.version {
     line-height: 1.215;
   }
   .main,
-  .topbar-inner {
+  .topbar-inner,
+  .points-strip {
     padding-inline: max(var(--kp-pad), env(safe-area-inset-left))
       max(var(--kp-pad), env(safe-area-inset-right));
   }

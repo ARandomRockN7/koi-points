@@ -620,68 +620,75 @@ function Workspace({
       >
         Skip to content
       </a>
-      <header className={`topbar ${profile}`}>
-        <div className="topbar-inner">
-          <span className="brand">
-            <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
-            Khoi’s points
-          </span>
-          <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
-            {profile === 'practice' ? (
-              <>
-                PRACTICE<span className="ws-extra"> · sample data</span>
-              </>
-            ) : (
-              'Family'
-            )}
-            <span aria-hidden> ▾</span>
-            <span className="sr-only">, switch workspace</span>
-          </button>
-          {initialized && (
-            <button
-              className="top-balance"
-              aria-haspopup="dialog"
-              title="Show wallet details"
-              aria-label={
-                ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
-              }
-              onClick={() => setSheet('wallet')}
-            >
-              {ledger.wallet.usable ? (
+      <div className="app-chrome">
+        <header className={`topbar ${profile}`}>
+          <div className="topbar-inner">
+            <span className="brand">
+              <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
+              Khoi’s points
+            </span>
+            <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
+              {profile === 'practice' ? (
                 <>
-                  <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
+                  PRACTICE<span className="ws-extra"> · sample data</span>
                 </>
               ) : (
-                'On hold'
+                'Family'
               )}
+              <span aria-hidden> ▾</span>
+              <span className="sr-only">, switch workspace</span>
             </button>
-          )}
-          <span className="save-state" role="status">
-            {busy ? 'Saving…' : !online ? 'Offline' : ''}
-          </span>
-          <span className={`top-tools ${initialized ? '' : 'push'}`}>
-            {user.role === 'reviewer' && (
-              <button className="btn small top-family" onClick={() => go('family')}>
-                <Icon name="family" size={16} /> Family
+            {initialized && (
+              <button
+                className="top-balance"
+                aria-haspopup="dialog"
+                title="Show wallet details"
+                aria-label={
+                  ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
+                }
+                onClick={() => setSheet('wallet')}
+              >
+                {ledger.wallet.usable ? (
+                  <>
+                    <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
+                  </>
+                ) : (
+                  'On hold'
+                )}
               </button>
             )}
-            {user.role === 'learner' && (
-              <button className="btn small primary" onClick={() => setProposal(true)}>
-                Make a Request
+            <span className="save-state" role="status">
+              {busy ? 'Saving…' : !online ? 'Offline' : ''}
+            </span>
+            <span className={`top-tools ${initialized ? '' : 'push'}`}>
+              {user.role === 'reviewer' && (
+                <button className="btn small top-family" onClick={() => go('family')}>
+                  <Icon name="family" size={16} /> Family
+                </button>
+              )}
+              {user.role === 'learner' && (
+                <button className="btn small primary" onClick={() => setProposal(true)}>
+                  Make a Request
+                </button>
+              )}
+              <ThemeToggle />
+              <button
+                className="top-btn account-btn"
+                aria-label="Your account"
+                aria-haspopup="dialog"
+                onClick={() => setSheet('account')}
+              >
+                {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
               </button>
-            )}
-            <ThemeToggle />
-            <button
-              className="top-btn account-btn"
-              aria-label="Your account"
-              aria-haspopup="dialog"
-              onClick={() => setSheet('account')}
-            >
-              {user.photo ? <img src={user.photo} alt="" /> : user.name.trim()[0]?.toUpperCase()}
-            </button>
-          </span>
-        </div>
-      </header>
+            </span>
+          </div>
+        </header>
+        {initialized && (
+          <div className="points-strip">
+            <Wallet />
+          </div>
+        )}
+      </div>
       <nav className="nav" aria-label="Main">
         {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
         {navFor(user.role).map((n) => (
