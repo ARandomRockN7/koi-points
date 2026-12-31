@@ -1,4 +1,4 @@
-import type { IsoDate } from './dates';
+import type { IsoDate, WeekStart } from './dates';
 
 export type Profile = 'personal' | 'practice';
 export const PROFILES: Profile[] = ['personal', 'practice'];
@@ -178,6 +178,7 @@ export interface Settings {
   timeZone: string;
   selectedRewardId: string | null;
   learnerName: string;
+  weekStart: WeekStart;
   initialized: boolean;
   openingDate: IsoDate | null;
   revision: number;

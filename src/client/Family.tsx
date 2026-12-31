@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { addDays, formatDate, isIsoDate } from '../domain/dates';
+import { addDays, asWeekStart, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
 import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
 import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
 import { Accounts, MyAccount } from './Accounts';
@@ -917,11 +917,35 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
 function Settings() {
   const { state, run, today, ledger } = useApp();
   const [tz, setTz] = useState(state.data.settings.timeZone);
+  const savedWeekStart = asWeekStart(state.data.settings.weekStart);
+  const [weekStart, setWeekStart] = useState(String(savedWeekStart));
   const start = ledger.day(today).recorded ? addDays(today, 1) : today;
   const b = useForm({ points: String(perfectRateOn(state.data, today)), effectiveDate: start });
   const zones = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
+  const weekStartLabel = WEEK_STARTS.find((w) => w.value === savedWeekStart)?.label ?? 'Sunday';
   return (
     <Panel title="Settings">
+      <details>
+        <summary>Week starts on: {weekStartLabel}</summary>
+        <CommandForm
+          submit="Save week start"
+          onSubmit={() => run('settings.update', { weekStart: Number(weekStart) })}
+        >
+          <Field label="First day of the week">
+            <select
+              aria-label="First day of the week"
+              value={weekStart}
+              onChange={(e) => setWeekStart(e.target.value)}
+            >
+              {WEEK_STARTS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </CommandForm>
+      </details>
       <details>
         <summary>Household time zone: {state.data.settings.timeZone}</summary>
         <CommandForm submit="Save time zone" onSubmit={() => run('settings.update', { timeZone: tz })}>

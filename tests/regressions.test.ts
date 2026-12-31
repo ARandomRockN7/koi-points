@@ -96,6 +96,17 @@ describe('review fixes', () => {
     run(w, 'settings.update', { timeZone: 'Asia/Tokyo' });
   });
 
+  it('lets a reviewer set the calendar week start', () => {
+    const w = makeWorkspace('personal');
+    expect(w.repo.settings().weekStart).toBe(0);
+    run(w, 'settings.update', { weekStart: 1 });
+    expect(w.repo.settings().weekStart).toBe(1);
+    run(w, 'settings.update', { weekStart: 6 });
+    expect(w.repo.settings().weekStart).toBe(6);
+    expect(() => run(w, 'settings.update', { weekStart: 2 })).toThrow(/week start/i);
+    expect(() => run(w, 'settings.update', { weekStart: 1 }, learner)).toThrow(/reviewer/);
+  });
+
   it('rejects oversized IDs and NUL characters', () => {
     const raw = rawSnapshot('practice');
     raw.habits.push({ ...raw.habits[0], id: 'G99999999999' });

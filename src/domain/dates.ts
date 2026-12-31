@@ -116,6 +116,34 @@ export const MONTHS = [
 ];
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+/** Sunday, Monday, or Saturday. Stored as the weekday index of the first day. */
+export type WeekStart = 0 | 1 | 6;
+export const WEEK_STARTS: { value: WeekStart; label: string }[] = [
+  { value: 0, label: 'Sunday' },
+  { value: 1, label: 'Monday' },
+  { value: 6, label: 'Saturday' },
+];
+export const isWeekStart = (v: unknown): v is WeekStart => v === 0 || v === 1 || v === 6;
+export const asWeekStart = (v: unknown): WeekStart => {
+  if (isWeekStart(v)) return v;
+  const n = Number(v);
+  return isWeekStart(n) ? n : 0;
+};
+
+export const daysFromWeekStart = (date: IsoDate, weekStart: WeekStart = 0) =>
+  (weekday(date) - weekStart + 7) % 7;
+
+export const startOfWeek = (date: IsoDate, weekStart: WeekStart = 0) =>
+  addDays(date, -daysFromWeekStart(date, weekStart));
+
+export const weekDates = (date: IsoDate, weekStart: WeekStart = 0) => {
+  const start = startOfWeek(date, weekStart);
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+};
+
+export const weekdayOrder = (weekStart: WeekStart = 0) =>
+  Array.from({ length: 7 }, (_, i) => WEEKDAYS[(weekStart + i) % 7]);
+
 export function formatDate(date: IsoDate, style: 'long' | 'short' | 'medium' = 'medium') {
   if (!isIsoDate(date)) return 'an unreadable date';
   const { y, m, d } = parts(date);

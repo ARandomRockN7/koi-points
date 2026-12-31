@@ -11,6 +11,9 @@ import {
   parts,
   weekday,
   WEEKDAYS,
+  asWeekStart,
+  daysFromWeekStart,
+  weekdayOrder,
 } from '../domain/dates';
 import { enterMeeting, exitMeeting, meetingAvailable, resolveReview, weekStart } from '../domain/review';
 import { fmt, isValidHabit, percent, signed, type CellState, type PeriodSummary } from '../domain/scoring';
@@ -376,15 +379,17 @@ function HabitName({ h, onOpen }: { h: Habit; onOpen: (id: string) => void }) {
 }
 
 function Calendar({ month, children }: { month: string; children: (d: string) => React.ReactNode }) {
+  const { state } = useApp();
+  const weekStart = asWeekStart(state.data.settings.weekStart);
   const days = monthDays(month);
   return (
     <div className="calendar">
-      {WEEKDAYS.map((w) => (
+      {weekdayOrder(weekStart).map((w) => (
         <span key={w} className="cal-head" aria-hidden>
           {w.slice(0, 2)}
         </span>
       ))}
-      {Array.from({ length: weekday(days[0]) }, (_, i) => (
+      {Array.from({ length: daysFromWeekStart(days[0], weekStart) }, (_, i) => (
         <span key={`pad${i}`} />
       ))}
       {days.map((d) => (
