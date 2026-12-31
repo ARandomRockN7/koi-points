@@ -192,7 +192,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
                     </button>
                   )
                 ) : (
-                  <p className="muted">A family reviewer needs to set this up first.</p>
+                  <p className="muted">A reviewer needs to set this up first.</p>
                 )}
               </div>
             </section>

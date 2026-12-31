@@ -28,7 +28,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
             Fix it in Family
           </button>
         ) : (
-          'A family reviewer can fix it.'
+          'A reviewer can fix it.'
         )}
       </div>
     );
@@ -102,7 +102,7 @@ export function GoalCard() {
   if (g.kind === 'held')
     return (
       <Panel title="Reward goal">
-        <p>Wallet on hold. Funding stays hidden until a family reviewer repairs the record.</p>
+        <p>Wallet on hold. Funding stays hidden until a reviewer repairs the record.</p>
       </Panel>
     );
   if (!r)
@@ -461,7 +461,7 @@ export function Today() {
           <Empty title="Nothing scheduled" action={addButton}>
             {isReviewer
               ? 'Add a habit to start tracking.'
-              : 'Habits will show up here once a family reviewer adds them.'}
+              : 'Habits will show up here once a reviewer adds them.'}
           </Empty>
         ) : (
           <>

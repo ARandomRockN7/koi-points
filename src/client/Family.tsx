@@ -60,7 +60,7 @@ export function Family({
         {isReviewer ? (
           <DataTools />
         ) : (
-          <Empty title="Not set up yet">Ask a family reviewer to set up this workspace.</Empty>
+          <Empty title="Not set up yet">Ask a reviewer to set up this workspace.</Empty>
         )}
         <div>
           <button className="btn ghost" onClick={onSignOut}>
@@ -834,7 +834,7 @@ function Tasks() {
         </div>
       </dl>
       {tasks.length === 0 ? (
-        <Empty title="No bonus tasks">One-off tasks earn points after a family reviewer approves them.</Empty>
+        <Empty title="No bonus tasks">One-off tasks earn points after a reviewer approves them.</Empty>
       ) : (
         <>
           {openTasks.length ? (

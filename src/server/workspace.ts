@@ -199,7 +199,7 @@ export class Workspace {
     const requestId = str(cmd.requestId, 'Request ID', 100);
     if (actor.role === 'viewer') fail('Viewer accounts can only look at progress.', 'read_only', 403);
     if (REVIEW_COMMANDS.has(cmd.type) && actor.role !== 'reviewer')
-      fail('Only a family reviewer can do this.', 'review_required', 403);
+      fail('Only a reviewer can do this.', 'review_required', 403);
     if (CONFIRM_COMMANDS.has(cmd.type) && cmd.confirmed !== true)
       fail('Please confirm this action.', 'confirm_required', 409);
     return this.db.tx(() => {

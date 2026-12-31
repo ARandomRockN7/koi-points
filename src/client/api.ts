@@ -9,7 +9,7 @@ export interface User {
   photo?: string | null;
 }
 export const ROLE_LABEL: Record<Role, string> = {
-  reviewer: 'Family reviewer',
+  reviewer: 'Reviewer',
   learner: 'Learner',
   viewer: 'Viewer',
 };

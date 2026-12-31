@@ -128,7 +128,7 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
     );
   }
   if (kind === 'request' && !ledger.wallet.usable)
-    return <Empty title="The wallet is on hold">A family reviewer needs to fix a reward record first.</Empty>;
+    return <Empty title="The wallet is on hold">A reviewer needs to fix a reward record first.</Empty>;
   const rewards = state.data.rewards
     .filter((r) => r.availability === 'Available')
     .sort((a, b) => a.cost - b.cost);

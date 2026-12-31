@@ -126,7 +126,7 @@ export function AuthScreen({
           ) : info.needsSetup ? (
             info.setupEnabled ? (
               <form className="form" onSubmit={submit('auth/setup', f)}>
-                <h2>Create the first family reviewer</h2>
+                <h2>Create the first reviewer</h2>
                 <Field label="Setup code">
                   <input type="password" autoComplete="off" required {...bind('code')} />
                 </Field>
@@ -167,9 +167,7 @@ export function AuthScreen({
               <button className="btn primary" disabled={busy}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
-              <p className="muted small">
-                Accounts are by invitation. Ask a family reviewer for an invite link.
-              </p>
+              <p className="muted small">Accounts are by invitation. Ask a reviewer for an invite link.</p>
             </form>
           )}
         </div>

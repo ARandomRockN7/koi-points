@@ -126,7 +126,7 @@ function RoleSelect(props: { value: string; onChange: (e: { target: { value: str
   return (
     <fieldset className="role-cards">
       <legend>Role</legend>
-      {(['viewer', 'reviewer', 'learner'] as Role[]).map((r) => (
+      {(['reviewer', 'learner', 'viewer'] as Role[]).map((r) => (
         <label key={r} className={`role-card ${props.value === r ? 'on' : ''}`}>
           <input type="radio" name="role" value={r} checked={props.value === r} onChange={props.onChange} />
           <span>

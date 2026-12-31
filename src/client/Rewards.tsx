@@ -51,7 +51,7 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
   if (r.availability !== 'Available')
     return <Empty title="This reward is unavailable">{r.name} cannot be requested right now.</Empty>;
   if (!ledger.wallet.usable)
-    return <Empty title="Wallet on hold">A family reviewer needs to fix a reward record first.</Empty>;
+    return <Empty title="Wallet on hold">A reviewer needs to fix a reward record first.</Empty>;
   const bal = ledger.wallet.available;
   const cost = reviewPrice ? r.cost : quoted;
   const f = funding(cost, bal);
@@ -401,7 +401,7 @@ export function Rewards() {
           </Panel>
         )}
         {visible.length === 0 ? (
-          <Empty title="No rewards yet">A family reviewer can add rewards here.</Empty>
+          <Empty title="No rewards yet">A reviewer can add rewards here.</Empty>
         ) : (
           <>
             <FeaturedGoal />

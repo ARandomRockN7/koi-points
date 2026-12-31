@@ -64,14 +64,19 @@ export function HabitForm({
 }: {
   onDone: () => void;
   habit?: Habit;
-  defaults?: { type?: Habit['type']; category?: string };
+  defaults?: { type?: Habit['type']; category?: string; start?: 'later' };
 }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
   const { v, setV, bind } = useForm({
     name: habit?.name ?? '',
     points: habit?.rates[0] ? String(habit.rates[0].points) : '',
-    startDate: habit?.startDate && habit.startDate >= today ? habit.startDate : today,
+    startDate:
+      habit?.startDate && habit.startDate >= today
+        ? habit.startDate
+        : defaults?.start === 'later'
+          ? addDays(today, 2)
+          : today,
     endDate: habit?.endDate ?? '',
     category: habit?.category ?? defaults?.category ?? '',
     habitType: habit?.type ?? defaults?.type ?? 'Habit',
@@ -95,7 +100,15 @@ export function HabitForm({
   });
   return (
     <CommandForm
-      submit={draftMode ? 'Start this habit' : draft ? 'Save draft' : 'Add habit'}
+      submit={
+        draftMode
+          ? 'Start this habit'
+          : draft
+            ? 'Save draft'
+            : v.startDate > today
+              ? 'Schedule habit'
+              : 'Add habit'
+      }
       onDone={onDone}
       onSubmit={() =>
         draftMode
@@ -140,23 +153,51 @@ export function HabitForm({
           {v.startDate ? ` · starts ${formatDate(v.startDate)}` : ''}
         </p>
       )}
-      {!habit && v.startDate === today && (
-        <button
-          type="button"
-          className="btn small"
-          onClick={() => setV((x) => ({ ...x, startDate: addDays(today, 1) }))}
-        >
-          Start tomorrow instead
-        </button>
+      <fieldset className="role-cards">
+        <legend>When it starts</legend>
+        {(
+          [
+            ['today', 'Today', 'Show it on Today now'],
+            ['tomorrow', 'Tomorrow', 'Schedule it for tomorrow'],
+            ['later', 'Later', 'Pick the first day it is allowed'],
+          ] as const
+        ).map(([key, label, hint]) => {
+          const tomorrow = addDays(today, 1);
+          const on =
+            key === 'today'
+              ? v.startDate === today
+              : key === 'tomorrow'
+                ? v.startDate === tomorrow
+                : Boolean(v.startDate && v.startDate !== today && v.startDate !== tomorrow);
+          return (
+            <label key={key} className={`role-card ${on ? 'on' : ''}`}>
+              <input
+                type="radio"
+                name="habit-start"
+                checked={on}
+                onChange={() =>
+                  setV((x) => ({
+                    ...x,
+                    startDate: key === 'today' ? today : key === 'tomorrow' ? tomorrow : addDays(today, 2),
+                  }))
+                }
+              />
+              <span>
+                <strong>{label}</strong>
+                <small>{hint}</small>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {v.startDate && v.startDate !== today && v.startDate !== addDays(today, 1) && (
+        <Field label="First day">
+          <input type="date" min={addDays(today, 2)} required={!draft} {...bind('startDate')} />
+        </Field>
       )}
-      <div className="grid2">
-        <Field label="Start date">
-          <input type="date" min={today} required={!draft} {...bind('startDate')} />
-        </Field>
-        <Field label="Category" hint="Pick one or type a new one.">
-          <input list="habit-categories" maxLength={60} {...bind('category')} />
-        </Field>
-      </div>
+      <Field label="Category" hint="Pick one or type a new one.">
+        <input list="habit-categories" maxLength={60} {...bind('category')} />
+      </Field>
       <MoreOptions>
         <Field label="Type" hint="Both repeat every day.">
           <select {...bind('habitType')}>
@@ -209,6 +250,7 @@ export function Habits() {
         : h.type === 'Habit' && !isChore(h);
   const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'task' : 'chore';
   const [addingHere, setAddingHere] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
     items: state.data.habits.filter((h) => habitLifecycle(h, today) === g && inSection(h)),
@@ -227,9 +269,14 @@ export function Habits() {
         </div>
         <div className="row">
           {isReviewer && (
-            <button className="btn primary" onClick={() => setAddingHere(true)}>
-              + Add {sectionLabel}
-            </button>
+            <>
+              <button className="btn primary" onClick={() => setAddingHere(true)}>
+                + Add {sectionLabel}
+              </button>
+              <button className="btn" onClick={() => setScheduling(true)}>
+                Schedule {sectionLabel}
+              </button>
+            </>
           )}
           <PageAdd />
         </div>
@@ -312,6 +359,20 @@ export function Habits() {
                   : { type: 'Habit' }
             }
             onDone={() => setAddingHere(false)}
+          />
+        </Modal>
+      )}
+      {scheduling && (
+        <Modal title={`Schedule a ${sectionLabel}`} onClose={() => setScheduling(false)}>
+          <HabitForm
+            defaults={
+              section === 'chores'
+                ? { type: 'Daily Task', category: 'Home', start: 'later' }
+                : section === 'tasks'
+                  ? { type: 'Daily Task', start: 'later' }
+                  : { type: 'Habit', start: 'later' }
+            }
+            onDone={() => setScheduling(false)}
           />
         </Modal>
       )}

@@ -498,7 +498,7 @@ input[type='checkbox'] {
   width: var(--side);
   background: var(--card);
   border-right: 1px solid var(--line);
-  padding: 16px 10px;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -555,7 +555,7 @@ input[type='checkbox'] {
 }
 .main {
   margin-left: var(--side);
-  padding: 20px 24px 96px;
+  padding: 12px 24px 96px;
   max-width: 1320px;
 }
 .main > * {
@@ -3181,8 +3181,8 @@ option {
   }
   .main {
     margin-left: 0;
-    padding: 12px max(12px, env(safe-area-inset-right))
-      calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px) max(12px, env(safe-area-inset-left));
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px)
+      max(12px, env(safe-area-inset-left));
     scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
   }
   .panel-body {
