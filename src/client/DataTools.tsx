@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
 import { api, download, request, type AppState } from './api';
@@ -25,6 +25,7 @@ async function sha256(buf: ArrayBuffer) {
 export function DataTools() {
   const { profile, state, setState, notify, run, today, lastError, ledger, openDay } = useApp();
   const [qLimit, setQLimit] = useState(50);
+  const [invalidLimit, setInvalidLimit] = useState(100);
   const base = `workspaces/${profile}`;
   const initialized = state.data.settings.initialized;
   const [busy, setBusy] = useState(false);
@@ -158,7 +159,7 @@ export function DataTools() {
           <details>
             <summary>{ledger.invalidMarks.length} check-ins that don’t count</summary>
             <ul className="plain divided small">
-              {ledger.invalidMarks.slice(0, 100).map((c) => (
+              {ledger.invalidMarks.slice(0, invalidLimit).map((c) => (
                 <li key={`${c.date}|${c.habitId}`} className="lib-row">
                   <span>
                     {formatDate(c.date)} · {ledger.habits.get(c.habitId)?.name ?? c.habitId} · {c.status}
@@ -169,6 +170,16 @@ export function DataTools() {
                 </li>
               ))}
             </ul>
+            {ledger.invalidMarks.length > invalidLimit && (
+              <>
+                <p className="small muted">
+                  Showing {invalidLimit} of {ledger.invalidMarks.length}
+                </p>
+                <button className="btn small" onClick={() => setInvalidLimit(invalidLimit + 100)}>
+                  Show more
+                </button>
+              </>
+            )}
           </details>
         )}
 
@@ -247,6 +258,7 @@ export function DataTools() {
           onClose={() => setPreview(null)}
         >
           <PreviewBody
+            key={JSON.stringify([base, preview.stageId, preview.preview.revision])}
             p={preview}
             base={base}
             onDone={(s, m) => {
@@ -321,6 +333,32 @@ function diff(a: any, b: any) {
     }));
 }
 
+function RejectedList({ items }: { items: { kind: string; ref: string; reason: string }[] }) {
+  const [limit, setLimit] = useState(100);
+  return (
+    <details>
+      <summary>{items.length} records will be skipped</summary>
+      {items.length > 100 && (
+        <p className="small muted">
+          Showing {Math.min(limit, items.length)} of {items.length}
+        </p>
+      )}
+      <ul className="small">
+        {items.slice(0, limit).map((r, i) => (
+          <li key={i}>
+            {r.kind} {r.ref}: {r.reason}
+          </li>
+        ))}
+      </ul>
+      {items.length > limit && (
+        <button type="button" className="btn small" onClick={() => setLimit(limit + 100)}>
+          Show more
+        </button>
+      )}
+    </details>
+  );
+}
+
 function PreviewBody({
   p,
   base,
@@ -333,27 +371,45 @@ function PreviewBody({
   const { lastError, profile } = useApp();
   const [replace, setReplace] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
+  const applying = useRef(false);
   const v = p.preview;
   const imp = p.kind === 'import';
-  const [projected, setProjected] = useState<number | null | undefined>(v.projectedBalance);
+  // Scope the result to this immutable selection, including repeated A → B → A changes.
+  type Projection = { stage: string; choices: Set<string>; retry: number } & (
+    { ok: true; value: number | null } | { ok: false }
+  );
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<Projection | null>(null);
+  const needsPreview = imp && replace.size > 0;
+  const current =
+    result && result.choices === replace && result.stage === p.stageId && result.retry === attempt
+      ? result
+      : null;
+  const error = needsPreview && current?.ok === false;
+  const ready = !needsPreview || current?.ok === true;
+  const projected = needsPreview && current?.ok ? current.value : v.projectedBalance;
   useEffect(() => {
-    if (!imp || replace.size === 0) {
-      setProjected(v.projectedBalance);
-      return;
-    }
+    if (!needsPreview) return;
     let live = true;
-    setProjected(undefined);
+    const tag = { choices: replace, stage: p.stageId, retry: attempt };
     api<{ projectedBalance: number | null }>(`${base}/import/project`, {
       stageId: p.stageId,
       replace: [...replace],
     }).then(
-      (r) => live && setProjected(r.projectedBalance),
-      () => live && setProjected(v.projectedBalance),
+      ({ projectedBalance: value }) => {
+        if (!live) return;
+        setResult(
+          value === null || Number.isFinite(value) ? { ...tag, ok: true, value } : { ...tag, ok: false },
+        );
+      },
+      () => {
+        if (live) setResult({ ...tag, ok: false });
+      },
     );
     return () => {
       live = false;
     };
-  }, [replace, imp, base, p.stageId, v.projectedBalance]);
+  }, [needsPreview, replace, base, p.stageId, attempt]);
   return (
     <div className="stack-sm">
       <p>
@@ -384,7 +440,7 @@ function PreviewBody({
         <div>
           <dt>{imp ? 'Balance after import' : 'Balance after restore'}</dt>
           <dd aria-live="polite">
-            {imp ? (projected === undefined ? 'Updating…' : pts(projected)) : pts(v.balance)}
+            {!imp ? pts(v.balance) : error ? 'Unavailable' : ready ? pts(projected) : 'Updating balance…'}
           </dd>
         </div>
       </dl>
@@ -403,20 +459,9 @@ function PreviewBody({
               Purchase {b.key}: {b.reason}
             </p>
           ))}
-          {v.rejected.length > 0 && (
-            <details>
-              <summary>{v.rejected.length} records will be skipped</summary>
-              <ul className="small">
-                {v.rejected.slice(0, 100).map((r: any, i: number) => (
-                  <li key={i}>
-                    {r.kind} {r.ref}: {r.reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          {v.rejected.length > 0 && <RejectedList items={v.rejected} />}
           {v.conflicts.length > 0 && (
-            <fieldset className="conflicts">
+            <fieldset className="conflicts" disabled={saving}>
               <legend>Conflicts are kept as they are unless you choose to replace them</legend>
               {v.conflicts.map((c: any) => (
                 <label key={c.id} className="check">
@@ -452,9 +497,19 @@ function PreviewBody({
       {!imp && v.invalidMarks > 0 && (
         <p className="alert error">{v.invalidMarks} check-ins in this backup are invalid.</p>
       )}
-      {!(imp && v.noop) && (
+      {error && (
+        <div className="alert error" role="alert">
+          Couldn’t update the balance. Your data has not changed.
+          <button type="button" className="btn small" onClick={() => setAttempt((n) => n + 1)}>
+            Retry preview
+          </button>
+        </div>
+      )}
+      {ready && !(imp && v.noop) && (
         <CommandForm
+          key={JSON.stringify([p.stageId, [...replace].sort(), attempt])}
           submit={saving ? 'Applying…' : imp ? 'Apply import' : 'Restore backup'}
+          locked={saving}
           danger={!imp}
           confirm={
             imp
@@ -464,6 +519,8 @@ function PreviewBody({
               : `Replace all ${profileName(profile)} data with this backup.`
           }
           onSubmit={async () => {
+            if (!ready || applying.current) return null;
+            applying.current = true;
             setSaving(true);
             try {
               if (imp) {
@@ -487,6 +544,7 @@ function PreviewBody({
               return { message: 'ok' };
             } catch (e) {
               lastError.current = (e as Error).message;
+              applying.current = false;
               setSaving(false);
               return null;
             }

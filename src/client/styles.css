@@ -126,9 +126,16 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
 body {
   margin: 0;
   min-height: 100vh;
+}
+body:has(.topbar) {
+  padding-top: var(--top);
 }
 h1,
 h2,
@@ -248,7 +255,7 @@ details > summary {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 7px 14px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -268,16 +275,20 @@ details > summary {
 .panel-head > .btn {
   align-self: center;
 }
-.btn:hover:not(:disabled) {
-  border-color: var(--heading-2);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    border-color: var(--heading-2);
+  }
 }
 .btn.primary {
   background: var(--teal);
   border-color: var(--teal);
   color: var(--on-accent);
 }
-.btn.primary:hover:not(:disabled) {
-  background: var(--teal-hover);
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover:not(:disabled) {
+    background: var(--teal-hover);
+  }
 }
 .btn.gold {
   background: var(--gold);
@@ -297,12 +308,13 @@ details > summary {
   background: transparent;
 }
 .btn.small {
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 10px;
   font-size: 0.875rem;
 }
 .btn.icon {
-  width: 40px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   font-size: 1.3rem;
   line-height: 1;
@@ -333,8 +345,10 @@ button:disabled {
   cursor: pointer;
   flex: none;
 }
-.icon-btn:hover {
-  background: rgba(127, 127, 127, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background: rgba(127, 127, 127, 0.18);
+  }
 }
 input:not([type='checkbox']):not([type='radio']),
 select,
@@ -420,8 +434,10 @@ input[type='checkbox'] {
 
 /* Shell */
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 20;
   height: var(--top);
   padding-top: env(safe-area-inset-top);
@@ -471,8 +487,10 @@ input[type='checkbox'] {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.top-balance:hover {
-  background: var(--brand-surface-2);
+@media (hover: hover) and (pointer: fine) {
+  .top-balance:hover {
+    background: var(--brand-surface-2);
+  }
 }
 .save-state {
   font-size: 0.8rem;
@@ -489,7 +507,7 @@ input[type='checkbox'] {
   width: var(--side);
   background: var(--card);
   border-right: 1px solid var(--line);
-  padding: 16px 10px;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -505,8 +523,10 @@ input[type='checkbox'] {
   text-decoration: none;
   font-weight: 600;
 }
-.nav a:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover {
+    background: var(--bg);
+  }
 }
 .nav a[aria-current='page'] {
   background: var(--mint);
@@ -544,7 +564,7 @@ input[type='checkbox'] {
 }
 .main {
   margin-left: var(--side);
-  padding: 20px 24px 96px;
+  padding: 12px 24px 96px;
   max-width: 1320px;
 }
 .main > * {
@@ -560,6 +580,82 @@ input[type='checkbox'] {
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 0.9rem;
+}
+.section-links {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+}
+.section-links button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--heading-2);
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 44px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.section-links button.on {
+  background: var(--mint);
+  color: var(--teal-dark);
+  border-color: var(--teal);
+}
+.project-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.project-column,
+.project-card,
+.project-calendar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.project-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.project-day {
+  min-height: 72px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.project-day.today {
+  border-color: var(--teal);
+}
+.project-chip {
+  border: 0;
+  background: var(--mint);
+  color: var(--teal-dark);
+  border-radius: 6px;
+  padding: 4px 6px;
+  text-align: left;
+  font-size: 0.75rem;
+}
+@media (max-width: 760px) {
+  .project-board {
+    grid-template-columns: 1fr;
+  }
 }
 .page-head {
   display: flex;
@@ -586,6 +682,8 @@ input[type='checkbox'] {
 
 /* Panels */
 .panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1168,8 +1266,10 @@ input[type='checkbox'] {
 button.cell {
   cursor: pointer;
 }
-button.cell:hover:not(:focus-visible) {
-  outline: 2px solid var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.cell:hover:not(:focus-visible) {
+    outline: 2px solid var(--ink);
+  }
 }
 .cell.done {
   background: var(--teal);
@@ -1336,7 +1436,11 @@ button.cell:hover:not(:focus-visible) {
   border-radius: 4px 4px 0 0;
   flex: none;
 }
-.chart-col:hover .chart-bar,
+@media (hover: hover) and (pointer: fine) {
+  .chart-col:hover .chart-bar {
+    background: var(--teal-hover);
+  }
+}
 .chart-col.sel .chart-bar {
   background: var(--teal-hover);
 }
@@ -1427,6 +1531,14 @@ table.data {
   padding: 4px 0;
   font-variant-numeric: tabular-nums;
 }
+.log-label,
+.heat-name,
+.week-name,
+.habit-link,
+.list-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .log-icon {
   width: 24px;
   height: 24px;
@@ -1467,8 +1579,20 @@ table.data {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
+}
+.reward-availability {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.log-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.top-balance-label {
+  font-weight: 650;
 }
 .reward {
   background: var(--card);
@@ -1479,7 +1603,25 @@ table.data {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  min-height: 220px;
   overflow-wrap: anywhere;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.auth-head .brand-logo {
+  width: 40px;
+  height: 40px;
+}
+.top-family {
+  gap: 6px;
 }
 .reward.is-goal {
   border: 2px solid #d99a1c;
@@ -1499,6 +1641,15 @@ table.data {
 .reward-actions {
   margin-top: auto;
   padding-top: 4px;
+}
+.reward-actions .btn,
+.reward-actions .link.small {
+  min-height: 44px;
+  min-width: 7.5rem;
+}
+.rewards-intro {
+  max-width: 28rem;
+  line-height: 1.4;
 }
 .reward-actions:empty {
   display: none;
@@ -1849,6 +2000,8 @@ option {
 }
 .chips {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   padding: 3px;
   margin: -3px;
   scrollbar-width: thin;
@@ -1871,8 +2024,10 @@ option {
   white-space: nowrap;
   cursor: pointer;
 }
-.filter-chip:hover {
-  border-color: var(--teal);
+@media (hover: hover) and (pointer: fine) {
+  .filter-chip:hover {
+    border-color: var(--teal);
+  }
 }
 .filter-chip[aria-pressed='true'] {
   background: var(--tab-on);
@@ -1911,9 +2066,11 @@ option {
   color: var(--muted);
   cursor: pointer;
 }
-.more-btn:hover {
-  background: var(--chip);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .more-btn:hover {
+    background: var(--chip);
+    color: var(--ink);
+  }
 }
 .menu-list,
 .choice-list {
@@ -1921,7 +2078,7 @@ option {
   flex-direction: column;
   gap: 8px;
 }
-.menu-list button,
+.menu-list > button,
 .choice-tile {
   display: flex;
   align-items: center;
@@ -1937,10 +2094,12 @@ option {
   text-align: left;
   cursor: pointer;
 }
-.menu-list button:hover:not(:disabled),
-.choice-tile:hover:not(:disabled) {
-  border-color: var(--teal);
-  background: var(--mint);
+@media (hover: hover) and (pointer: fine) {
+  .menu-list > button:hover:not(:disabled),
+  .choice-tile:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: var(--mint);
+  }
 }
 .choice-tile small {
   display: block;
@@ -2132,8 +2291,10 @@ option {
   cursor: pointer;
   flex: none;
 }
-.quick-add:hover {
-  background: var(--teal-hover);
+@media (hover: hover) and (pointer: fine) {
+  .quick-add:hover {
+    background: var(--teal-hover);
+  }
 }
 .nav a.nav-extra {
   margin-top: 8px;
@@ -2156,9 +2317,11 @@ option {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.version:hover {
-  background: var(--chip);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.version:hover {
+    background: var(--chip);
+    color: var(--ink);
+  }
 }
 .version-new {
   display: inline-flex;
@@ -2213,12 +2376,18 @@ option {
 .date-title {
   display: contents;
 }
+.date-title .date-pick,
 .date-title h1 {
   position: relative;
   z-index: 0;
   min-height: 32px;
   display: flex;
   align-items: center;
+}
+.date-title .date-pick {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
 }
 .date-title .date-sub {
   grid-column: 1 / -1;
@@ -2233,7 +2402,8 @@ option {
   z-index: 2;
   align-self: center;
 }
-#main .date-title:has(.date-overlay:focus-visible) h1 {
+#main .date-title:has(.date-overlay:focus-visible) h1,
+#main .date-pick:has(.date-overlay:focus-visible) h1 {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
@@ -2241,7 +2411,8 @@ option {
 .date-head {
   position: relative;
 }
-.date-title .date-overlay {
+.date-title .date-overlay,
+.date-pick .date-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -2294,9 +2465,11 @@ option {
   width: 44px;
   height: 44px;
 }
-.strip-arrow:hover,
-.strip-day:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .strip-arrow:hover,
+  .strip-day:hover {
+    background: var(--bg);
+  }
 }
 .strip-day {
   display: flex;
@@ -2426,9 +2599,11 @@ option {
   text-align: left;
   cursor: pointer;
 }
-.habit-name:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .habit-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .note-flag {
   display: inline-block;
@@ -2611,8 +2786,10 @@ option {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.habit-link:hover {
-  text-decoration-color: var(--teal);
+@media (hover: hover) and (pointer: fine) {
+  .habit-link:hover {
+    text-decoration-color: var(--teal);
+  }
 }
 .week-grid {
   display: flex;
@@ -3000,6 +3177,24 @@ option {
   }
 }
 @media (max-width: 760px) {
+  .topbar {
+    height: auto;
+    min-height: var(--top);
+  }
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .top-tools {
+    margin-left: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+  .top-family,
+  .top-tools .btn.primary {
+    flex: 1 1 140px;
+  }
   h1 {
     font-size: 1.35rem;
   }
@@ -3009,7 +3204,7 @@ option {
     font-size: 16px;
   }
   .topbar-inner {
-    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left));
     gap: 6px;
   }
   .brand {
@@ -3071,8 +3266,9 @@ option {
   }
   .main {
     margin-left: 0;
-    padding: 12px max(12px, env(safe-area-inset-right))
-      calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px) max(12px, env(safe-area-inset-left));
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px)
+      max(12px, env(safe-area-inset-left));
+    scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
   }
   .panel-body {
     padding: 12px;
@@ -3082,7 +3278,10 @@ option {
   }
   .toast-region {
     right: 12px;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+    left: 12px;
+    top: calc(env(safe-area-inset-top) + 64px);
+    bottom: auto;
+    width: auto;
   }
   body dialog.modal .toast-region {
     top: calc(env(safe-area-inset-top) + 12px);
@@ -3092,10 +3291,10 @@ option {
   .modal.wide {
     width: 100%;
     max-width: 100%;
-    max-height: calc(100dvh - 24px);
-    margin: auto 0 0;
+    max-height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom) - 16px);
+    margin: auto 0 calc(var(--nav-h) + env(safe-area-inset-bottom));
     border-radius: 18px 18px 0 0;
-    border-bottom: 0;
+    border-bottom: 1px solid var(--line);
   }
   .modal-body {
     padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
@@ -3272,12 +3471,19 @@ option {
     margin: 0;
     padding: 0;
   }
+  .reward-actions .btn,
+  .reward-actions .link.small,
   .reward-actions .set-goal {
-    min-height: 32px;
+    min-height: 44px;
+    min-width: 7.5rem;
+    height: 44px;
+    margin: 0;
   }
   .reward-actions .more-btn {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
     margin: 0;
-    height: 36px;
   }
   .steps li + li::before {
     width: 8px;

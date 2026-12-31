@@ -6,26 +6,19 @@ import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
 import { Family, TaskForm } from './Family';
-import {
-  LearnerQuick,
-  QUICK_TITLE,
-  QuickAdd,
-  ThemeChoice,
-  ThemeToggle,
-  VersionBadge,
-  type QuickKind,
-} from './Extras';
+import { LearnerQuick, QUICK_TITLE, QuickAdd, ThemeToggle, VersionBadge, type QuickKind } from './Extras';
 import { reviewQueue } from './presentation';
 import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
-import { Accounts, PhotoEditor } from './Accounts';
+import { MyAccount } from './Accounts';
 import { HabitForm, Habits } from './Habits';
+import { Projects } from './Projects';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
-import { RequestForm, RewardForm, Rewards } from './Rewards';
+import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Avatar, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -103,7 +96,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
       return 'personal';
     }
     const p = sessionStorage.getItem('khoi:profile');
-    return isProfile(p) ? p : null;
+    return isProfile(p) ? p : 'personal';
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,7 +125,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
     onSignOut();
   };
 
-  if (profile)
+  if (profile && list)
     return (
       <Workspace
         key={profile}
@@ -140,7 +133,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
         setUser={setUser}
         profile={profile}
         ticktick={profile === 'personal' && user.role !== 'viewer' && integrations.includes('ticktick')}
-        onSwitch={() => choose(null)}
+        onSwitch={() => choose(profile === 'personal' ? 'practice' : 'personal')}
         onSignOut={signOut}
       />
     );
@@ -163,8 +156,8 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
   return (
     <main className="center-screen">
       <div className="chooser">
-        <h1>Hi, {user.name}</h1>
-        <p>Choose a workspace.</p>
+        <h1>Opening your space…</h1>
+        <p className="muted">Choose a workspace.</p>
         {error && (
           <p className="alert error" role="alert">
             {error}
@@ -200,7 +193,7 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
                     </button>
                   )
                 ) : (
-                  <p className="muted">A family reviewer needs to set this up first.</p>
+                  <p className="muted">A reviewer needs to set this up first.</p>
                 )}
               </div>
             </section>
@@ -226,17 +219,36 @@ interface Toast {
   retry?: () => void;
 }
 
-const NAV: { view: View; label: string; icon: IconName }[] = [
-  { view: 'today', label: 'Today', icon: 'today' },
-  { view: 'progress', label: 'Progress', icon: 'progress' },
-  { view: 'log', label: 'Log', icon: 'log' },
-  { view: 'rewards', label: 'Rewards', icon: 'rewards' },
-  { view: 'family', label: 'Family', icon: 'family' },
-];
-
 function readView(): View {
   const v = location.hash.slice(1) as View;
-  return [...NAV.map((n) => n.view), 'habits'].includes(v) ? v : 'today';
+  return [
+    'today',
+    'progress',
+    'log',
+    'rewards',
+    'family',
+    'habits',
+    'tasks',
+    'chores',
+    'projects',
+    'inbox',
+  ].includes(v)
+    ? v
+    : 'today';
+}
+
+function navFor(role: User['role']): { view: View; label: string; icon: IconName }[] {
+  const familyTab =
+    role === 'reviewer'
+      ? { view: 'family' as const, label: 'Family', icon: 'family' as const }
+      : { view: 'inbox' as const, label: 'Inbox', icon: 'inbox' as const };
+  return [
+    familyTab,
+    { view: 'log', label: 'Log', icon: 'log' },
+    { view: 'today', label: 'Today', icon: 'today' },
+    { view: 'progress', label: 'Progress', icon: 'progress' },
+    { view: 'rewards', label: 'Rewards', icon: 'rewards' },
+  ];
 }
 
 function Workspace({
@@ -270,9 +282,11 @@ function Workspace({
   const [toast, setToast] = useState<Toast | null>(null);
   const [online, setOnline] = useState(navigator.onLine);
   const [requesting, setRequesting] = useState<string | null>(null);
+  const [proposal, setProposal] = useState(false);
   const [adding, setAdding] = useState<QuickKind | null>(null);
   const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
+  const [rewardGroup, setRewardGroup] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
   const [tickTickStatus, setTickTickStatus] = useState<TickTickStatus | null>(null);
@@ -358,7 +372,10 @@ function Workspace({
   useEffect(() => {
     if (shownView.current === view) return;
     shownView.current = view;
-    if (view !== 'rewards') setFocusReward(null);
+    if (view !== 'rewards') {
+      setFocusReward(null);
+      setRewardGroup(null);
+    }
     if (view === 'today' && focusHabit) return;
     if (document.querySelector('dialog[open]')) return;
     const h = document.querySelector<HTMLElement>('#main h1');
@@ -547,10 +564,21 @@ function Workspace({
     ticktick,
     tickTickStatus,
     openReward: (key) => {
+      setRewardGroup(null);
       setFocusReward(key);
       go('rewards');
     },
     focusReward,
+    rewardGroup,
+    clearRewardTarget: () => {
+      setFocusReward(null);
+      setRewardGroup(null);
+    },
+    openRewardGroup: (id) => {
+      setFocusReward(null);
+      setRewardGroup(id);
+      go('rewards');
+    },
     openHabitProgress: (id, d) => {
       setReview({
         month: monthOf(d) === monthOf(state.today) ? null : monthOf(d),
@@ -575,7 +603,8 @@ function Workspace({
 
   const initialized = state.data.settings.initialized;
   const pending = isReviewer
-    ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count
+    ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count +
+      (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open').length
     : 0;
   const canAdd = initialized && user.role !== 'viewer';
 
@@ -593,7 +622,10 @@ function Workspace({
       </a>
       <header className={`topbar ${profile}`}>
         <div className="topbar-inner">
-          <span className="brand">Khoi’s points</span>
+          <span className="brand">
+            <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
+            Khoi’s points
+          </span>
           <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
             {profile === 'practice' ? (
               <>
@@ -610,15 +642,34 @@ function Workspace({
               className="top-balance"
               aria-haspopup="dialog"
               title="Show wallet details"
+              aria-label={
+                ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
+              }
               onClick={() => setSheet('wallet')}
             >
-              {ledger.wallet.usable ? `${fmt(ledger.wallet.available)} pts` : 'Wallet on hold'}
+              {ledger.wallet.usable ? (
+                <>
+                  <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
+                </>
+              ) : (
+                'On hold'
+              )}
             </button>
           )}
           <span className="save-state" role="status">
             {busy ? 'Saving…' : !online ? 'Offline' : ''}
           </span>
           <span className={`top-tools ${initialized ? '' : 'push'}`}>
+            {user.role === 'reviewer' && (
+              <button className="btn small top-family" onClick={() => go('family')}>
+                <Icon name="family" size={16} /> Family
+              </button>
+            )}
+            {user.role === 'learner' && (
+              <button className="btn small primary" onClick={() => setProposal(true)}>
+                Make a Request
+              </button>
+            )}
             <ThemeToggle />
             <button
               className="top-btn account-btn"
@@ -633,15 +684,19 @@ function Workspace({
       </header>
       <nav className="nav" aria-label="Main">
         {canAdd && !narrow && <QuickAdd onPick={setAdding} />}
-        {NAV.map((n) => (
+        {navFor(user.role).map((n) => (
           <a
             key={n.view}
             href={`#${n.view}`}
-            className={view === 'habits' && n.view === 'today' ? 'parent' : undefined}
+            className={
+              (view === 'habits' || view === 'tasks' || view === 'chores') && n.view === 'today'
+                ? 'parent'
+                : undefined
+            }
             aria-current={view === n.view ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
-              if (n.view === 'family' && isReviewer && pending > 0) {
+              if ((n.view === 'family' || n.view === 'inbox') && isReviewer && pending > 0) {
                 setQueueIntent(true);
                 sessionStorage.setItem(`khoi:${profile}:family-tab`, JSON.stringify('queue'));
               }
@@ -652,7 +707,7 @@ function Workspace({
               <Icon name={n.icon} />
             </span>
             <span>{n.label}</span>
-            {n.view === 'family' && isReviewer && pending > 0 && (
+            {(n.view === 'family' || n.view === 'inbox') && isReviewer && pending > 0 && (
               <span className="badge">
                 <span aria-hidden>{pending}</span>
                 <span className="sr-only">, {pending} waiting</span>
@@ -660,22 +715,31 @@ function Workspace({
             )}
           </a>
         ))}
-        {initialized && (
-          <a
-            className="nav-extra"
-            href="#habits"
-            aria-current={view === 'habits' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              go('habits');
-            }}
-          >
-            <span className="nav-icon" aria-hidden>
-              <Icon name="habits" />
-            </span>
-            <span>Habits</span>
-          </a>
-        )}
+        {initialized &&
+          (
+            [
+              ['habits', 'Habits', 'habits'],
+              ['tasks', 'Tasks', 'task'],
+              ['chores', 'Chores', 'note'],
+              ['projects', 'Projects', 'calendar'],
+            ] as const
+          ).map(([id, label, icon]) => (
+            <a
+              key={id}
+              className="nav-extra"
+              href={`#${id}`}
+              aria-current={view === id ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                go(id);
+              }}
+            >
+              <span className="nav-icon" aria-hidden>
+                <Icon name={icon} />
+              </span>
+              <span>{label}</span>
+            </a>
+          ))}
         <div className="nav-user">
           <strong>{user.name}</strong>
           <small>{ROLE_LABEL[user.role]}</small>
@@ -686,6 +750,28 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
+        {initialized && narrow && (
+          <nav className="section-links" aria-label="Habits, tasks, chores, and projects">
+            {(
+              [
+                ['habits', 'Habits'],
+                ['tasks', 'Tasks'],
+                ['chores', 'Chores'],
+                ['projects', 'Projects'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={view === id ? 'on' : ''}
+                aria-current={view === id ? 'page' : undefined}
+                onClick={() => go(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
         {!online && (
           <div className="alert error" role="alert">
             You’re offline. Changes can’t be saved until the connection returns.{' '}
@@ -707,8 +793,12 @@ function Workspace({
           <DailyLog />
         ) : view === 'rewards' ? (
           <Rewards />
-        ) : view === 'habits' ? (
+        ) : view === 'habits' || view === 'tasks' || view === 'chores' ? (
           <Habits />
+        ) : view === 'projects' ? (
+          <Projects />
+        ) : view === 'inbox' ? (
+          <Family onSignOut={onSignOut} inbox />
         ) : (
           <Family onSignOut={onSignOut} />
         )}
@@ -716,6 +806,11 @@ function Workspace({
           <VersionBadge />
         </footer>
       </main>
+      {proposal && (
+        <Modal title="Make a Request" onClose={() => setProposal(false)}>
+          <RewardProposalForm onDone={() => setProposal(false)} />
+        </Modal>
+      )}
       {requesting && (
         <Modal title="Request a reward" onClose={() => setRequesting(null)}>
           <RequestForm rewardId={requesting} onDone={() => setRequesting(null)} />
@@ -741,16 +836,7 @@ function Workspace({
       )}
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
-          <div className="person">
-            <Avatar name={user.name} photo={user.photo} />
-            <span>
-              <strong>{user.name}</strong>
-              <br />
-              <small className="muted">{ROLE_LABEL[user.role]}</small>
-            </span>
-          </div>
-          <PhotoEditor />
-          <ThemeChoice />
+          <MyAccount onSignOut={onSignOut} />
           <div className="menu-list">
             {initialized && (
               <button
@@ -759,7 +845,37 @@ function Workspace({
                   go('habits');
                 }}
               >
-                Habit library
+                Habits
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('tasks');
+                }}
+              >
+                Tasks
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('chores');
+                }}
+              >
+                Chores
+              </button>
+            )}
+            {initialized && (
+              <button
+                onClick={() => {
+                  setSheet(null);
+                  go('projects');
+                }}
+              >
+                Projects
               </button>
             )}
             <button
@@ -770,7 +886,6 @@ function Workspace({
             >
               Switch workspace
             </button>
-            <button onClick={onSignOut}>Sign out</button>
           </div>
         </Modal>
       )}

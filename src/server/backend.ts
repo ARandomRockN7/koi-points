@@ -42,7 +42,7 @@ export const adminFn = (op: string) => (op.startsWith('integration.') ? 'khoi_in
 export function storageError(code: string | undefined, message = '') {
   if (code === '42501') return new DomainError('Your account is not allowed to do this.', 'forbidden', 403);
   if (code === '23514' && message.includes('reviewer'))
-    return new DomainError('At least one active family reviewer is required.', 'last_reviewer', 409);
+    return new DomainError('At least one active reviewer is required.', 'last_reviewer', 409);
   if (code === '23505') return new DomainError('That record already exists.', 'conflict', 409);
   if (code?.startsWith('22') || code?.startsWith('23'))
     return new DomainError('Some of these values cannot be stored.', 'invalid', 400);

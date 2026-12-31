@@ -22,7 +22,7 @@ export async function integrationRoute(sync: IntegrationSync, r: IntegrationRequ
   if (user.role === 'viewer') err('Viewer accounts cannot use integrations.', 'read_only', 403);
   const actor = { name: user.display_name, role: user.role };
   const reviewer = () => {
-    if (user.role !== 'reviewer') err('Only a family reviewer can do this.', 'review_required', 403);
+    if (user.role !== 'reviewer') err('Only a reviewer can do this.', 'review_required', 403);
   };
   if (r.method === 'GET') {
     if (action === '') return sync.status(token);

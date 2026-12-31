@@ -18,7 +18,8 @@ import type { Profile } from '../domain/types';
 import type { ReviewState } from '../domain/review';
 import type { AppState, CommandResult, User } from './api';
 
-export type View = 'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits';
+export type View =
+  'today' | 'progress' | 'log' | 'rewards' | 'family' | 'habits' | 'tasks' | 'chores' | 'projects' | 'inbox';
 
 export interface Ctx {
   user: User;
@@ -53,6 +54,9 @@ export interface Ctx {
   tickTickStatus: TickTickStatus | null;
   openReward: (key: string) => void;
   focusReward: string | null;
+  openRewardGroup: (id: string) => void;
+  rewardGroup: string | null;
+  clearRewardTarget: () => void;
   openHabitProgress: (habitId: string, date: string) => void;
   progressHabit: string | null;
   clearProgressHabit: () => void;
@@ -94,7 +98,11 @@ export function Panel({
     <section className={`panel ${className}`} id={id}>
       {(title || action) && (
         <header className="panel-head">
-          {title && <h2>{title}</h2>}
+          {title && (
+            <h2 tabIndex={className.includes('needs-you') || id === 'approved-rewards' ? -1 : undefined}>
+              {title}
+            </h2>
+          )}
           {action}
         </header>
       )}
@@ -242,6 +250,7 @@ export function CommandForm({
   onDone,
   confirm,
   danger,
+  locked = false,
   children,
 }: {
   submit: string;
@@ -249,6 +258,7 @@ export function CommandForm({
   onDone?: () => void;
   confirm?: string;
   danger?: boolean;
+  locked?: boolean;
   children?: ReactNode;
 }) {
   const { busy, lastError, submitting } = useApp();
@@ -276,6 +286,7 @@ export function CommandForm({
       }}
       onSubmit={async (e) => {
         e.preventDefault();
+        if (locked) return;
         setValidated(true);
         setError('');
         lastError.current = '';
@@ -298,7 +309,13 @@ export function CommandForm({
       {children}
       {confirm && (
         <label className="check">
-          <input type="checkbox" required checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          <input
+            type="checkbox"
+            required
+            disabled={locked}
+            checked={checked}
+            onChange={(e) => setChecked(e.target.checked)}
+          />
           <span>{confirm}</span>
         </label>
       )}
@@ -309,7 +326,10 @@ export function CommandForm({
         </p>
       )}
       <div className="form-actions">
-        <button className={`btn ${danger ? 'danger' : 'primary'}`} disabled={busy || (!!confirm && !checked)}>
+        <button
+          className={`btn ${danger ? 'danger' : 'primary'}`}
+          disabled={locked || busy || (!!confirm && !checked)}
+        >
           {busy ? 'Saving…' : submit}
         </button>
       </div>

@@ -153,7 +153,7 @@ export class IntegrationRecords {
   private reviewer(actor: Actor) {
     if (this.ws !== 'personal')
       fail('Integrations are only available in the Family workspace.', 'forbidden', 403);
-    if (actor.role !== 'reviewer') fail('Only a family reviewer can do this.', 'review_required', 403);
+    if (actor.role !== 'reviewer') fail('Only a reviewer can do this.', 'review_required', 403);
     if (!this.host.repo.settings().initialized) fail('Set up this workspace first.', 'not_initialized', 409);
   }
 

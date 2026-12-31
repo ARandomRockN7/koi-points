@@ -1,0 +1,237 @@
+import { useMemo, useState } from 'react';
+import { addDays, formatDate, monthOf } from '../domain/dates';
+import { PROJECT_STATUSES, type Project, type ProjectStatus } from '../domain/types';
+import { CommandForm, Empty, Field, Modal, useApp, useForm } from './ui';
+
+function ProjectForm({ project, onDone }: { project?: Project; onDone: () => void }) {
+  const { run } = useApp();
+  const { v, bind } = useForm({
+    name: project?.name ?? '',
+    notes: project?.notes ?? '',
+    status: project?.status ?? 'Planned',
+    dueDate: project?.dueDate ?? '',
+    person: project?.person ?? '',
+  });
+  return (
+    <CommandForm
+      submit={project ? 'Save project' : 'Add project'}
+      onDone={onDone}
+      onSubmit={() =>
+        run('project.save', {
+          id: project?.id,
+          name: v.name,
+          notes: v.notes,
+          status: v.status,
+          dueDate: v.dueDate || null,
+          person: v.person,
+        })
+      }
+    >
+      <Field label="Name">
+        <input required maxLength={120} {...bind('name')} />
+      </Field>
+      <Field label="Status">
+        <select {...bind('status')}>
+          {PROJECT_STATUSES.map((status) => (
+            <option key={status}>{status}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Due date">
+        <input type="date" {...bind('dueDate')} />
+      </Field>
+      <Field label="For">
+        <input maxLength={60} placeholder="Who this is for" {...bind('person')} />
+      </Field>
+      <Field label="Notes">
+        <textarea maxLength={1000} rows={3} {...bind('notes')} />
+      </Field>
+    </CommandForm>
+  );
+}
+
+function monthDays(month: string) {
+  const start = `${month}-01`;
+  const first = new Date(`${start}T12:00:00`);
+  const lead = (first.getDay() + 6) % 7;
+  const days: string[] = [];
+  for (let i = 0; i < lead; i++) days.push('');
+  let cursor = start;
+  while (cursor.startsWith(month)) {
+    days.push(cursor);
+    cursor = addDays(cursor, 1);
+  }
+  return days;
+}
+
+export function Projects() {
+  const { state, today, isReviewer, run } = useApp();
+  const projects = state.data.projects ?? [];
+  const [view, setView] = useState<'board' | 'calendar'>('board');
+  const [month, setMonth] = useState(monthOf(today));
+  const [editing, setEditing] = useState<Project | 'new' | null>(null);
+  const byDay = useMemo(() => {
+    const map = new Map<string, Project[]>();
+    for (const project of projects) {
+      if (!project.dueDate) continue;
+      map.set(project.dueDate, [...(map.get(project.dueDate) ?? []), project]);
+    }
+    return map;
+  }, [projects]);
+
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <h1>Projects</h1>
+          <p className="muted">
+            {isReviewer
+              ? 'Plan the work, move it along, and keep the due dates in view.'
+              : 'See what is planned, underway, and finished.'}
+          </p>
+        </div>
+        <div className="row">
+          <div className="tabs" role="tablist" aria-label="Project view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'board'}
+              onClick={() => setView('board')}
+            >
+              Board
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'calendar'}
+              onClick={() => setView('calendar')}
+            >
+              Calendar
+            </button>
+          </div>
+          {isReviewer && (
+            <button className="btn primary" onClick={() => setEditing('new')}>
+              + Add project
+            </button>
+          )}
+        </div>
+      </div>
+
+      {projects.length === 0 ? (
+        <Empty title="No projects yet">
+          {isReviewer
+            ? 'Add a project to start the board and calendar.'
+            : 'A reviewer can add projects here.'}
+        </Empty>
+      ) : view === 'board' ? (
+        <div className="project-board">
+          {PROJECT_STATUSES.map((status) => {
+            const items = projects.filter((project) => project.status === status);
+            return (
+              <section key={status} className="project-column">
+                <h2>
+                  {status} ({items.length})
+                </h2>
+                {items.length === 0 ? (
+                  <p className="muted small">Nothing here.</p>
+                ) : (
+                  items.map((project) => (
+                    <article key={project.id} className="project-card">
+                      <strong>{project.name}</strong>
+                      {project.person && <span className="small">{project.person}</span>}
+                      {project.dueDate && <span className="small">Due {formatDate(project.dueDate)}</span>}
+                      {project.notes && <p className="small">{project.notes}</p>}
+                      {isReviewer && (
+                        <div className="row">
+                          <label className="small">
+                            Move
+                            <select
+                              value={project.status}
+                              onChange={(e) =>
+                                run('project.save', { ...project, status: e.target.value as ProjectStatus })
+                              }
+                            >
+                              {PROJECT_STATUSES.map((next) => (
+                                <option key={next}>{next}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <button className="btn small" onClick={() => setEditing(project)}>
+                            Edit
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  ))
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="project-calendar">
+          <div className="row">
+            <button className="btn small" onClick={() => setMonth(monthOf(addDays(`${month}-01`, -1)))}>
+              Previous
+            </button>
+            <strong>{month}</strong>
+            <button className="btn small" onClick={() => setMonth(monthOf(addDays(`${month}-28`, 7)))}>
+              Next
+            </button>
+          </div>
+          <div className="project-month">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+              <span key={day} className="small muted">
+                {day}
+              </span>
+            ))}
+            {monthDays(month).map((day, index) => (
+              <div key={day || `empty-${index}`} className={`project-day ${day === today ? 'today' : ''}`}>
+                {day && <span className="small">{Number(day.slice(8))}</span>}
+                {(byDay.get(day) ?? []).map((project) => (
+                  <button
+                    key={project.id}
+                    type="button"
+                    className="project-chip"
+                    onClick={() => isReviewer && setEditing(project)}
+                  >
+                    {project.name}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+          {projects.some((project) => !project.dueDate) && (
+            <p className="muted small">
+              No due date:{' '}
+              {projects
+                .filter((project) => !project.dueDate)
+                .map((project) => project.name)
+                .join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {editing && (
+        <Modal
+          title={editing === 'new' ? 'Add a project' : `Edit ${editing.name}`}
+          onClose={() => setEditing(null)}
+        >
+          <ProjectForm project={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />
+          {editing !== 'new' && (
+            <button
+              className="btn danger"
+              onClick={async () => {
+                const result = await run('project.delete', { id: editing.id });
+                if (result) setEditing(null);
+              }}
+            >
+              Delete project
+            </button>
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}

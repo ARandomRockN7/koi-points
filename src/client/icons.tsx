@@ -5,6 +5,7 @@ const PATHS = {
   log: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   rewards: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0',
   family: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
+  inbox: 'M4 6h16v12H4zM4 13h4l2 3h4l2-3h4',
   habits: 'M9 6h11M9 12h11M9 18h11M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',

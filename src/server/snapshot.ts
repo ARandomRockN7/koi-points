@@ -183,6 +183,7 @@ export function normalizeSnapshot(
       status: r.status,
       approvedBy: strayApprover ? null : approvedBy,
       notes: text(r.notes),
+      person: text(r.person) ?? '',
     };
   });
 

@@ -218,7 +218,7 @@ export class IntegrationSync {
     if (!settings?.enabled || !settings.lists.length) {
       if (auto) return { skipped: true, message: '' };
       throw new DomainError(
-        `A family reviewer needs to turn on ${this.label} syncing first.`,
+        `A reviewer needs to turn on ${this.label} syncing first.`,
         'integration_setup',
         409,
       );

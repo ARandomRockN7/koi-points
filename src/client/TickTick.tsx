@@ -193,7 +193,7 @@ export function TickTickPanel() {
             <p className="alert info small">
               {isReviewer
                 ? 'Choose the school lists and a daily habit to start syncing.'
-                : 'A family reviewer needs to choose which lists to sync.'}
+                : 'A reviewer needs to choose which lists to sync.'}
             </p>
           )}
           {settings && (

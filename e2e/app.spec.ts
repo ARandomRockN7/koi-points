@@ -11,6 +11,15 @@ async function signIn(page: Page, email = EMAIL) {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.locator('.ws-switch')).toBeVisible();
+}
+async function openWs(page: Page, name: 'Practice' | 'Family') {
+  const sw = page.locator('.ws-switch');
+  await expect(sw).toBeVisible();
+  const text = await sw.innerText();
+  const onPractice = text.includes('PRACTICE');
+  if ((name === 'Practice') !== onPractice) await sw.click();
+  await expect(sw).toContainText(name === 'Practice' ? 'PRACTICE' : 'Family');
 }
 const nav = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
@@ -30,18 +39,19 @@ test('first reviewer sets up both workspaces', async ({ page }) => {
   await page.getByLabel('Email').fill(EMAIL);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Create reviewer account' }).click();
-  await page.getByRole('button', { name: 'Set up Family' }).click();
+  await expect(page.getByRole('heading', { name: 'Set up this workspace' })).toBeVisible();
+  await page.getByRole('button', { name: 'Load the starting data' }).click();
   await expect(balance(page)).toHaveText('0');
   await expect(page.locator('.habit')).toHaveCount(8);
   await page.locator('.ws-switch').click();
-  await page.getByRole('button', { name: 'Set up Practice' }).click();
+  await page.getByRole('button', { name: 'Load the starting data' }).click();
   await expect(balance(page)).toHaveText('5,424');
   await expect(page.getByTestId('selected-date')).toContainText('November 18');
 });
 
 test('check-in, habit, progress, log and reward review', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   await expect(page.locator('.ws-switch')).toContainText('PRACTICE');
 
   await page.getByRole('button', { name: 'Mark Reading Missed' }).click();
@@ -114,7 +124,7 @@ test('check-in, habit, progress, log and reward review', async ({ page }) => {
 
 test('failed save can be retried once', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   let fail = true;
   await page.route('**/command', (r) => (fail ? ((fail = false), r.abort()) : r.continue()));
   await page.getByRole('button', { name: 'Mark Reading Done' }).click();
@@ -125,7 +135,7 @@ test('failed save can be retried once', async ({ page }) => {
 
 test('backup, restore and import preview', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   await nav(page, 'Family');
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'TickTick' })).toHaveCount(0);
@@ -156,7 +166,7 @@ test('backup, restore and import preview', async ({ page }) => {
 
 test('invited viewer is read-only', async ({ page, browser }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   await nav(page, 'Family');
   await page.getByRole('tab', { name: 'People' }).click();
   await page.getByRole('button', { name: '+ Invite someone' }).click();
@@ -172,13 +182,13 @@ test('invited viewer is read-only', async ({ page, browser }) => {
   await v.goto(link);
   await v.getByLabel('Choose a password').fill(PW);
   await v.getByRole('button', { name: 'Create account' }).click();
-  await v.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(v, 'Practice');
   await expect(v.locator('.readonly-note')).toBeVisible();
   await expect(v.locator('.mark')).toHaveCount(0);
   await expect(v.getByRole('button', { name: 'Add something' })).toHaveCount(0);
   await nav(v, 'Log');
   await expect(v.getByTestId('daily-log')).toBeVisible();
-  await nav(v, 'Family');
+  await nav(v, 'Inbox');
   await expect(v.getByText('Family accounts')).toHaveCount(0);
   await ctx.close();
 });
@@ -192,7 +202,7 @@ for (const [w, h] of [
     await page.setViewportSize({ width: w, height: h });
     await signIn(page);
     for (const ws of ['Practice', 'Family']) {
-      await page.getByRole('button', { name: `Open ${ws}` }).click();
+      await openWs(page, ws as 'Practice' | 'Family');
       for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
         await nav(page, view);
         await expect(page.locator('main h1')).toBeVisible();
@@ -284,7 +294,7 @@ for (const [w, h] of [
 
 test('quick add, version history and focus', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   await nav(page, 'Rewards');
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.keyboard.press('Enter');
@@ -339,7 +349,7 @@ test('quick add, version history and focus', async ({ page }) => {
 
 test('undo works above an open dialog', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   await nav(page, 'Progress');
   await page.getByRole('button', { name: 'Previous month' }).click();
   await page
@@ -357,7 +367,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
   await signIn(page);
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   const toggle = page.getByRole('button', { name: 'Dark mode' });
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Add something' }).click();
@@ -409,7 +419,7 @@ test('dark mode follows the device and remembers a choice', async ({ page }) => 
 
 test('habit menu, log search and reward history', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'More for Reading' }).click();
   await d.getByRole('button', { name: 'Add note for Reading' }).click();
@@ -495,7 +505,7 @@ test('TickTick settings use the integration API', async ({ page }) => {
     await r.fulfill({ json: { result: { message: `${action} ok` }, status } });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   await nav(page, 'Family');
   await page.getByRole('tab', { name: 'Settings' }).click();
   const connect = page.getByRole('button', { name: 'Connect TickTick' });
@@ -525,7 +535,7 @@ test('TickTick settings use the integration API', async ({ page }) => {
 
 test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Add something' }).click();
   await d.getByRole('button', { name: 'Bonus task' }).click();
@@ -562,7 +572,7 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
 test('a check-in waits for another save and Missed stays named on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   const missed = page.getByRole('button', { name: 'Mark Reading Missed' });
   await expect(missed).toBeVisible();
   await expect(missed.locator('.icon')).toBeVisible();
@@ -594,7 +604,7 @@ test('a purchase with an unreadable approval date asks for repair', async ({ pag
     await r.fulfill({ json: s });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Practice' }).click();
+  await openWs(page, 'Practice');
   await nav(page, 'Family');
   await page
     .getByRole('button', { name: /^Mark delivered / })
@@ -652,7 +662,7 @@ test('TickTick problems show in Family and setting changes start today', async (
     await r.fulfill({ json: { result: { message: `${action} ok` }, status } });
   });
   await signIn(page);
-  await page.getByRole('button', { name: 'Open Family' }).click();
+  await openWs(page, 'Family');
   await expect(page.locator('.toast.error')).toContainText('TickTick access has expired');
   const badge = page.getByRole('navigation', { name: 'Main' }).locator('.badge [aria-hidden]');
   const before = Number(await badge.textContent());

@@ -29,7 +29,15 @@ import {
 
 type Section = 'queue' | 'tasks' | 'people' | 'settings';
 
-export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupOnly?: boolean }) {
+export function Family({
+  onSignOut,
+  setupOnly,
+  inbox,
+}: {
+  onSignOut: () => void;
+  setupOnly?: boolean;
+  inbox?: boolean;
+}) {
   const { isReviewer, ticktick, queueIntent, clearQueueIntent } = useApp();
   const [section, setSection] = useSession<Section>('family-tab', 'queue');
   const tabsId = useId();
@@ -52,7 +60,7 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
         {isReviewer ? (
           <DataTools />
         ) : (
-          <Empty title="Not set up yet">Ask a family reviewer to set up this workspace.</Empty>
+          <Empty title="Not set up yet">Ask a reviewer to set up this workspace.</Empty>
         )}
         <div>
           <button className="btn ghost" onClick={onSignOut}>
@@ -65,10 +73,10 @@ export function Family({ onSignOut, setupOnly }: { onSignOut: () => void; setupO
     <div className="stack">
       <div className="page-head">
         <div>
-          <h1>Family</h1>
+          <h1>{inbox ? 'Inbox' : 'Family'}</h1>
           <p className="muted">
             {isReviewer
-              ? 'Review requests, manage rewards and look after the data.'
+              ? 'See the account, review requests, and look after the data.'
               : 'See what’s waiting and manage your account.'}
           </p>
         </div>
@@ -129,6 +137,7 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
 function NeedsYou({ onSettings }: { onSettings: () => void }) {
   const { state, ledger, tickTickStatus, setState, notify } = useApp();
   const deliveries = state.data.purchases.filter((p) => p.status === 'Approved').length;
+  const proposals = (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open');
   const [review, setReview] = useState<Purchase | null>(null);
   const [task, setTask] = useState<BonusTask | null>(null);
   const [fixing, setFixing] = useState<Purchase | null>(null);
@@ -155,22 +164,48 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
     setReview(null);
     requestAnimationFrame(() => {
       const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
-      (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+      (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
     });
   };
+  const focusDelivery = () => {
+    const target = document.querySelector<HTMLElement>('#approved-rewards h2');
+    if (!target) return;
+    target.tabIndex = -1;
+    target.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
+  };
   return (
-    <Panel title={`Needs you${count ? ` (${count})` : ''}`} className="needs-you">
-      {count === 0 ? (
-        <Empty
-          title="No decisions pending"
-          action={
-            deliveries > 0 ? (
-              <a className="link" href="#approved-rewards">
-                {deliveries} to deliver
+    <Panel
+      title={`Needs you${count + proposals.length ? ` (${count + proposals.length})` : ''}`}
+      className="needs-you"
+      action={
+        deliveries > 0 ? (
+          <button type="button" className="btn small" onClick={focusDelivery}>
+            {deliveries} to deliver
+          </button>
+        ) : undefined
+      }
+    >
+      {proposals.length > 0 && (
+        <ul className="plain divided">
+          {proposals.map((p) => (
+            <li key={p.id} className="lib-row">
+              <span>
+                <strong>{p.name}</strong>
+                <br />
+                <span className="small muted">
+                  {p.requestedBy} asked for this reward. Set a price to add it.
+                </span>
+              </span>
+              <a className="btn small primary" href="#rewards">
+                Set price
               </a>
-            ) : undefined
-          }
-        >
+            </li>
+          ))}
+        </ul>
+      )}
+      {count === 0 && proposals.length === 0 ? (
+        <Empty title="No decisions pending">
           {deliveries
             ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
             : 'New reward requests and finished bonus tasks will show up here.'}
@@ -184,12 +219,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
                 <span>
                   <span className="chip kind-fixed">Needs repair</span>{' '}
                   <strong>{p.id ?? 'Unknown purchase'}</strong> {p.quotedName}: {a.blocking ?? a.warning}
-                  {p.quotedPoints != null && usable && (
-                    <>
-                      {' '}
-                      · {fmt(p.quotedPoints)} pts · Balance after approval: {fmt(bal - (p.quotedPoints ?? 0))}
-                    </>
-                  )}
+                  {p.quotedPoints != null && usable && <> · Quoted {fmt(p.quotedPoints)} pts</>}
                 </span>
                 <span className="row">
                   <button className="btn small primary" onClick={() => setFixing(p)}>
@@ -227,10 +257,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
               extra={
                 <p className="small muted">
                   Requested by {p.requestedBy ?? 'someone'}
-                  {p.quotedPoints != null && ` · ${fmt(p.quotedPoints)} pts`}
-                  {usable &&
-                    p.quotedPoints != null &&
-                    ` · Balance after approval: ${fmt(bal - p.quotedPoints)}`}
+                  {p.quotedPoints != null && ` · Quoted ${fmt(p.quotedPoints)} pts`}
                 </p>
               }
               actions={
@@ -287,7 +314,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
             setTask(null);
             requestAnimationFrame(() => {
               const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
-              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+              (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
             });
           }}
         />
@@ -299,7 +326,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
             setFixing(null);
             requestAnimationFrame(() => {
               const next = document.querySelector<HTMLElement>('.repair-row .btn, .needs-you .btn.primary');
-              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+              (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
             });
           }}
         >
@@ -471,7 +498,7 @@ function PurchaseAction({
         </div>
         {kind !== 'fulfill' && (
           <div>
-            <dt>{kind === 'approve' ? `Spend ${fmt(cost)}` : `Return ${fmt(cost)}`}</dt>
+            <dt>{kind === 'approve' ? 'Balance after approval' : 'Balance after refund'}</dt>
             <dd data-testid="projected">{fmt(kind === 'approve' ? projected : bal + cost)}</dd>
           </div>
         )}
@@ -710,6 +737,7 @@ function Tasks() {
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
   const openTasks = tasks.filter((t) => !closed(t));
   const closedTasks = tasks.filter(closed);
+  const people = [...new Set(openTasks.map((t) => t.person || 'Family'))];
   const item = (t: BonusTask) => (
     <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
       <div className="purchase-head">
@@ -717,6 +745,7 @@ function Tasks() {
           <strong>{t.name}</strong>
           <small className="muted">
             {' '}
+            {t.person ? `${t.person} · ` : ''}
             {t.id} · {formatDate(t.date)} · {fmt(t.points)} pts · {t.category}
           </small>
         </div>
@@ -805,11 +834,18 @@ function Tasks() {
         </div>
       </dl>
       {tasks.length === 0 ? (
-        <Empty title="No bonus tasks">One-off tasks earn points after a family reviewer approves them.</Empty>
+        <Empty title="No bonus tasks">One-off tasks earn points after a reviewer approves them.</Empty>
       ) : (
         <>
           {openTasks.length ? (
-            <ul className="plain divided">{openTasks.map(item)}</ul>
+            people.map((person) => (
+              <div key={person}>
+                <h3 className="small">{person}</h3>
+                <ul className="plain divided">
+                  {openTasks.filter((t) => (t.person || 'Family') === person).map(item)}
+                </ul>
+              </div>
+            ))
           ) : (
             <p className="small muted">No open tasks.</p>
           )}

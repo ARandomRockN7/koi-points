@@ -281,7 +281,7 @@ export function createApi(opts: ApiOptions) {
       const user = me!;
       const at = token!;
       const reviewer = () => {
-        if (user.role !== 'reviewer') err('Only a family reviewer can do this.', 'review_required', 403);
+        if (user.role !== 'reviewer') err('Only a reviewer can do this.', 'review_required', 403);
       };
       const confirmed = (b: any) => {
         if (b.confirmed !== true) err('Please confirm this action.', 'confirm_required', 409);

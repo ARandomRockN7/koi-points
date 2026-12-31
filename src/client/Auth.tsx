@@ -3,6 +3,16 @@ import { api, ROLE_LABEL, type Role } from './api';
 import { ThemeToggle, VersionBadge } from './Extras';
 import { Field } from './ui';
 
+function readInvite(): { token: string | null; malformed: boolean } {
+  if (!location.hash.startsWith('#invite=')) return { token: null, malformed: false };
+  try {
+    const token = decodeURIComponent(location.hash.slice(8));
+    return token ? { token, malformed: false } : { token: null, malformed: true };
+  } catch {
+    return { token: null, malformed: true };
+  }
+}
+
 export function AuthScreen({
   info,
   onDone,
@@ -10,9 +20,13 @@ export function AuthScreen({
   info: { needsSetup: boolean; setupEnabled: boolean; storage: string };
   onDone: () => void;
 }) {
-  const invite = location.hash.startsWith('#invite=') ? decodeURIComponent(location.hash.slice(8)) : null;
+  const inviteState = readInvite();
+  const invite = inviteState.token;
   const [inviteInfo, setInviteInfo] = useState<{ email: string; name: string; role: Role } | null>(null);
-  const [error, setError] = useState('');
+  const [inviteStatus, setInviteStatus] = useState<'idle' | 'checking' | 'ready' | 'invalid' | 'offline'>(
+    inviteState.malformed ? 'invalid' : invite ? 'checking' : 'idle',
+  );
+  const [error, setError] = useState(inviteState.malformed ? 'This invitation link is not valid.' : '');
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ email: '', password: '', name: '', code: '' });
   const bind = (k: keyof typeof f) => ({
@@ -20,9 +34,31 @@ export function AuthScreen({
     onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
   });
 
+  const checkInvite = () => {
+    if (!invite) return;
+    setInviteStatus('checking');
+    setError('');
+    api('auth/invite', { token: invite }).then(
+      (info) => {
+        setInviteInfo(info);
+        setInviteStatus('ready');
+      },
+      (e) => {
+        const message = (e as Error).message;
+        setError(message);
+        setInviteStatus(/reach|connect|offline|network/i.test(message) ? 'offline' : 'invalid');
+      },
+    );
+  };
+
   useEffect(() => {
-    if (invite) api('auth/invite', { token: invite }).then(setInviteInfo, (e) => setError(e.message));
+    if (invite) checkInvite();
   }, [invite]);
+
+  const goSignIn = () => {
+    history.replaceState(null, '', location.pathname);
+    onDone();
+  };
 
   const submit = (path: string, body: object) => async (e: FormEvent) => {
     e.preventDefault();
@@ -42,6 +78,7 @@ export function AuthScreen({
     <main className="center-screen auth">
       <section className="panel auth-card">
         <header className="auth-head">
+          <img className="brand-logo" src="/logo.svg" alt="" width="40" height="40" />
           <h1>Khoi’s points</h1>
           <p>Habits, progress and family rewards</p>
         </header>
@@ -51,8 +88,10 @@ export function AuthScreen({
               {error}
             </p>
           )}
-          {invite ? (
-            inviteInfo ? (
+          {invite || inviteState.malformed ? (
+            inviteStatus === 'checking' ? (
+              <p role="status">Checking invitation…</p>
+            ) : inviteStatus === 'ready' && inviteInfo ? (
               <form
                 className="form"
                 onSubmit={submit('auth/accept', { token: invite, password: f.password })}
@@ -75,24 +114,19 @@ export function AuthScreen({
                   Create account
                 </button>
               </form>
+            ) : inviteStatus === 'offline' ? (
+              <button className="btn primary" type="button" onClick={checkInvite}>
+                Retry
+              </button>
             ) : (
-              error && (
-                <a
-                  className="btn"
-                  href="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onDone();
-                  }}
-                >
-                  Go to sign in
-                </a>
-              )
+              <button className="btn" type="button" onClick={goSignIn}>
+                Go to sign in
+              </button>
             )
           ) : info.needsSetup ? (
             info.setupEnabled ? (
               <form className="form" onSubmit={submit('auth/setup', f)}>
-                <h2>Create the first family reviewer</h2>
+                <h2>Create the first reviewer</h2>
                 <Field label="Setup code">
                   <input type="password" autoComplete="off" required {...bind('code')} />
                 </Field>
@@ -133,9 +167,7 @@ export function AuthScreen({
               <button className="btn primary" disabled={busy}>
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
-              <p className="muted small">
-                Accounts are by invitation. Ask a family reviewer for an invite link.
-              </p>
+              <p className="muted small">Accounts are by invitation. Ask a reviewer for an invite link.</p>
             </form>
           )}
         </div>
