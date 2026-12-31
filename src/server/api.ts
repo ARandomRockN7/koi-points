@@ -60,6 +60,38 @@ function cookies(req: Request) {
   return out;
 }
 
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAVED_AT = 'khoi_sat_';
+const SAVED_RT = 'khoi_srt_';
+const MAX_SAVED_ACCOUNTS = 8;
+
+function isUserId(id: string) {
+  return USER_ID.test(id);
+}
+
+function savedFromJar(jar: Record<string, string>) {
+  const out: { userId: string; accessToken: string; refreshToken: string }[] = [];
+  for (const [name, accessToken] of Object.entries(jar)) {
+    if (!name.startsWith(SAVED_AT) || !accessToken) continue;
+    const userId = name.slice(SAVED_AT.length);
+    const refreshToken = jar[`${SAVED_RT}${userId}`];
+    if (!isUserId(userId) || !refreshToken) continue;
+    out.push({ userId, accessToken, refreshToken });
+    if (out.length >= MAX_SAVED_ACCOUNTS) break;
+  }
+  return out;
+}
+
+function userView(m: Member) {
+  return {
+    id: m.user_id,
+    email: m.email,
+    name: m.display_name,
+    role: m.role,
+    photo: m.avatar ?? null,
+  };
+}
+
 async function readJson(req: Request): Promise<any> {
   const buf = Buffer.from(await req.arrayBuffer());
   if (buf.length > MAX_BODY) err('This upload is too large.', 'too_large', 413);
@@ -92,6 +124,11 @@ export function createApi(opts: ApiOptions) {
     cookie('khoi_rt', s.refreshToken, 30 * 86400),
   ];
   const clearCookies = () => [cookie('khoi_at', '', 0), cookie('khoi_rt', '', 0)];
+  const savedCookies = (id: string, access: string, refresh: string) => [
+    cookie(`${SAVED_AT}${id}`, access, 30 * 86400),
+    cookie(`${SAVED_RT}${id}`, refresh, 30 * 86400),
+  ];
+  const clearSaved = (id: string) => [cookie(`${SAVED_AT}${id}`, '', 0), cookie(`${SAVED_RT}${id}`, '', 0)];
 
   async function throttle(key: string, limit = 10) {
     if ((await backend.admin<number>('attempt.check', { key })) >= limit)
@@ -166,28 +203,82 @@ export function createApi(opts: ApiOptions) {
       // Resolve the session, refreshing an expired access token.
       const jar = cookies(req);
       let token: string | null = jar.khoi_at ?? null;
+      let refreshToken: string | null = jar.khoi_rt ?? null;
       let userId = token ? await backend.verify(token) : null;
-      if (!userId && jar.khoi_rt && route !== 'auth/login') {
-        const s = await backend.refresh(jar.khoi_rt);
+      if (!userId && refreshToken) {
+        const s = await backend.refresh(refreshToken);
         if (s) {
           token = s.accessToken;
+          refreshToken = s.refreshToken;
           userId = s.userId;
           setCookies.push(...sessionCookies(s));
-        } else setCookies.push(...clearCookies());
+        } else {
+          setCookies.push(...clearCookies());
+          token = null;
+          refreshToken = null;
+        }
       }
       const member = userId ? await backend.admin<Member | null>('member.get', { user_id: userId }) : null;
       const me = member && !member.disabled ? member : null;
 
+      const liveSaved = async (saved: { userId: string; accessToken: string; refreshToken: string }) => {
+        let access = saved.accessToken;
+        let refresh = saved.refreshToken;
+        let uid = await backend.verify(access);
+        if (!uid) {
+          const s = await backend.refresh(refresh);
+          if (!s || s.userId !== saved.userId) {
+            setCookies.push(...clearSaved(saved.userId));
+            return null;
+          }
+          access = s.accessToken;
+          refresh = s.refreshToken;
+          uid = s.userId;
+          setCookies.push(...savedCookies(saved.userId, access, refresh));
+        } else if (uid !== saved.userId) {
+          setCookies.push(...clearSaved(saved.userId));
+          return null;
+        }
+        const m = await backend.admin<Member | null>('member.get', { user_id: uid });
+        if (!m || m.disabled) {
+          await backend.signOut(access);
+          setCookies.push(...clearSaved(saved.userId));
+          return null;
+        }
+        return { member: m, accessToken: access, refreshToken: refresh };
+      };
+
+      const remembered = async (includeCurrent: boolean) => {
+        const accounts = [];
+        const seen = new Set<string>();
+        if (includeCurrent && me) {
+          accounts.push(userView(me));
+          seen.add(me.user_id);
+        }
+        for (const saved of savedFromJar(jar)) {
+          if (seen.has(saved.userId)) continue;
+          const live = await liveSaved(saved);
+          if (!live) continue;
+          seen.add(live.member.user_id);
+          accounts.push(userView(live.member));
+        }
+        return accounts;
+      };
+
+      const stashCurrent = () => {
+        if (me && token && refreshToken) setCookies.push(...savedCookies(me.user_id, token, refreshToken));
+      };
+
+      const activate = (s: Session) => {
+        setCookies.push(...clearSaved(s.userId));
+        setCookies.push(...sessionCookies(s));
+      };
+
       if (route === 'auth/session' && method === 'GET') {
         const needsSetup = (await backend.admin<number>('member.count')) === 0;
         return respond(200, {
-          user: me && {
-            id: me.user_id,
-            email: me.email,
-            name: me.display_name,
-            role: me.role,
-            photo: me.avatar ?? null,
-          },
+          user: me && userView(me),
+          accounts: await remembered(true),
           needsSetup,
           setupEnabled: needsSetup && !!opts.setupCode,
           storage: backend.kind,
@@ -208,20 +299,39 @@ export function createApi(opts: ApiOptions) {
           err('That email and password did not match a family account.', 'bad_login', 401);
         }
         await backend.admin('attempt.clear', { key });
-        setCookies.push(...sessionCookies(s!));
-        return respond(200, {
-          user: {
-            id: m!.user_id,
-            email: m!.email,
-            name: m!.display_name,
-            role: m!.role,
-            photo: m!.avatar ?? null,
-          },
-        });
+        if (!me || me.user_id !== s!.userId) stashCurrent();
+        activate(s!);
+        return respond(200, { user: userView(m!) });
+      }
+      if (route === 'auth/switch' && method === 'POST') {
+        const b = await readJson(req);
+        const target = String(b.userId ?? '');
+        if (!isUserId(target)) err('Choose an account that is already signed in on this browser.');
+        if (me && me.user_id === target)
+          return respond(200, { user: userView(me), accounts: await remembered(true) });
+        const saved = savedFromJar(jar).find((s) => s.userId === target);
+        if (!saved) err('That account is not signed in on this browser.', 'forbidden', 403);
+        const live = await liveSaved(saved!);
+        if (!live) err('That account needs to sign in again.', 'unauthenticated', 401);
+        const next =
+          (await backend.refresh(live!.refreshToken)) ??
+          ({
+            accessToken: live!.accessToken,
+            refreshToken: live!.refreshToken,
+            expiresAt: Date.now() + 12 * 3600 * 1000,
+            userId: live!.member.user_id,
+          } satisfies Session);
+        if (next.userId !== live!.member.user_id)
+          err('That account needs to sign in again.', 'unauthenticated', 401);
+        stashCurrent();
+        activate(next);
+        return respond(200, { user: userView(live!.member) });
       }
       if (route === 'auth/logout' && method === 'POST') {
         if (token && userId) await backend.signOut(token);
-        setCookies.splice(0, setCookies.length, ...clearCookies());
+        const cleared = [...clearCookies()];
+        if (userId) cleared.push(...clearSaved(userId));
+        setCookies.splice(0, setCookies.length, ...cleared);
         return respond(200, { ok: true });
       }
       if (route === 'auth/setup' && method === 'POST') {
@@ -241,7 +351,9 @@ export function createApi(opts: ApiOptions) {
         await createAccount(mail, pw, (id) =>
           backend.admin('member.bootstrap', { user_id: id, email: mail, display_name: name }),
         );
-        setCookies.push(...sessionCookies((await backend.signIn(mail, pw))!));
+        const started = (await backend.signIn(mail, pw))!;
+        stashCurrent();
+        activate(started);
         return respond(200, { ok: true });
       }
       if (route === 'auth/invite' && method === 'POST') {
@@ -267,7 +379,9 @@ export function createApi(opts: ApiOptions) {
         await createAccount(inv.email, pw, (id) =>
           backend.admin('invite.accept', { token_hash, user_id: id }),
         );
-        setCookies.push(...sessionCookies((await backend.signIn(inv.email, pw))!));
+        const started = (await backend.signIn(inv.email, pw))!;
+        if (!me || me.user_id !== started.userId) stashCurrent();
+        activate(started);
         return respond(200, { ok: true });
       }
 
@@ -317,7 +431,8 @@ export function createApi(opts: ApiOptions) {
         await backend.admin('attempt.clear', { key });
         await backend.signOut(s!.accessToken);
         await backend.setPassword(user.user_id, pw);
-        setCookies.splice(0, setCookies.length, ...sessionCookies((await backend.signIn(user.email, pw))!));
+        const next = (await backend.signIn(user.email, pw))!;
+        setCookies.splice(0, setCookies.length, ...sessionCookies(next), ...clearSaved(user.user_id));
         return respond(200, { ok: true });
       }
 

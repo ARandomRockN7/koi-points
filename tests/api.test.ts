@@ -87,6 +87,35 @@ beforeAll(async () => {
 afterAll(() => backend.close!());
 
 describe('accounts and roles', () => {
+  it('switches among accounts already signed in on this browser', async () => {
+    const browser = new Client();
+    expect((await browser.call('auth/login', { email: 'r@example.com', password: PW })).status).toBe(200);
+    expect((await browser.call('auth/session')).data.user.role).toBe('reviewer');
+    expect((await browser.call('auth/switch', { userId: ids.khoi })).status).toBe(403);
+    expect((await browser.call('auth/login', { email: 'khoi@example.com', password: PW })).status).toBe(200);
+    const asLearner = await browser.call('auth/session');
+    expect(asLearner.data.user.role).toBe('learner');
+    expect(asLearner.data.accounts.map((a: { role: string }) => a.role).sort()).toEqual([
+      'learner',
+      'reviewer',
+    ]);
+    expect((await browser.call('auth/switch', { userId: ids.reviewer })).status).toBe(200);
+    expect((await browser.call('auth/session')).data.user.role).toBe('reviewer');
+    expect((await browser.call('auth/switch', { userId: ids.khoi })).status).toBe(200);
+    expect((await browser.call('auth/session')).data.user).toMatchObject({
+      id: ids.khoi,
+      role: 'learner',
+    });
+    const stranger = new Client();
+    expect((await stranger.call('auth/switch', { userId: ids.reviewer })).status).toBe(403);
+    expect((await browser.call('auth/logout', {})).status).toBe(200);
+    const after = await browser.call('auth/session');
+    expect(after.data.user).toBeFalsy();
+    expect(after.data.accounts.map((a: { id: string }) => a.id)).toEqual([ids.reviewer]);
+    expect((await browser.call('auth/switch', { userId: ids.reviewer })).status).toBe(200);
+    expect((await browser.call('auth/session')).data.user.role).toBe('reviewer');
+  });
+
   it('requires sign-in', async () => {
     const anon = new Client();
     expect((await anon.call('workspaces/personal/state')).status).toBe(401);

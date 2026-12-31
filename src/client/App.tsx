@@ -11,6 +11,7 @@ import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
 import { MyAccount } from './Accounts';
+import { SwitchAccountButton, SwitchAccountModal } from './SwitchAccount';
 import { HabitForm, Habits } from './Habits';
 import { Projects } from './Projects';
 import { DailyLog } from './DailyLog';
@@ -21,6 +22,7 @@ import { AppCtx, Modal, useNarrow, useTopDialog, type Ctx, type View } from './u
 
 interface SessionInfo {
   user: User | null;
+  accounts?: User[];
   needsSetup: boolean;
   setupEnabled: boolean;
   storage: string;
@@ -50,13 +52,14 @@ export function App() {
     return (
       <AuthScreen
         info={session}
+        accounts={session.accounts ?? []}
         onDone={() => {
           history.replaceState(null, '', location.pathname);
           load();
         }}
       />
     );
-  return <Signed user={session.user} onSignOut={load} />;
+  return <Signed user={session.user} accounts={session.accounts ?? [session.user]} onSignOut={load} />;
 }
 
 function FullMessage({ title, text, retry }: { title: string; text?: string; retry?: () => void }) {
@@ -77,7 +80,15 @@ function FullMessage({ title, text, retry }: { title: string; text?: string; ret
   );
 }
 
-function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => void }) {
+function Signed({
+  user: signedIn,
+  accounts,
+  onSignOut,
+}: {
+  user: User;
+  accounts: User[];
+  onSignOut: () => void;
+}) {
   const [user, setUser] = useState(signedIn);
   useEffect(() => setUser(signedIn), [signedIn]);
   const [integrations, setIntegrations] = useState<string[] | null>(null);
@@ -103,13 +114,21 @@ function Signed({ user: signedIn, onSignOut }: { user: User; onSignOut: () => vo
     sessionStorage.clear();
     onSignOut();
   };
+  const afterAccountSwitch = () => {
+    sessionStorage.clear();
+    history.replaceState(null, '', `${location.pathname}#today`);
+    onSignOut();
+  };
 
   if (integrations)
     return (
       <Workspace
+        key={user.id}
         user={user}
+        accounts={accounts}
         setUser={setUser}
         ticktick={user.role !== 'viewer' && integrations.includes('ticktick')}
+        onAccountSwitch={afterAccountSwitch}
         onSignOut={signOut}
       />
     );
@@ -159,13 +178,17 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
 
 function Workspace({
   user,
+  accounts,
   setUser,
   ticktick,
+  onAccountSwitch,
   onSignOut,
 }: {
   user: User;
+  accounts: User[];
   setUser: (user: User) => void;
   ticktick: boolean;
+  onAccountSwitch: () => void;
   onSignOut: () => void;
 }) {
   const profile = 'personal' as const;
@@ -187,7 +210,7 @@ function Workspace({
   const [requesting, setRequesting] = useState<string | null>(null);
   const [proposal, setProposal] = useState(false);
   const [adding, setAdding] = useState<QuickKind | null>(null);
-  const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
+  const [sheet, setSheet] = useState<'wallet' | 'account' | 'switch' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
   const [rewardGroup, setRewardGroup] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
@@ -563,6 +586,7 @@ function Workspace({
                   Make a Request
                 </button>
               )}
+              <SwitchAccountButton onClick={() => setSheet('switch')} />
               <ThemeToggle />
               <button
                 className="top-btn account-btn"
@@ -735,6 +759,14 @@ function Workspace({
         <Modal title="Wallet" onClose={() => setSheet(null)}>
           <Wallet sheet />
         </Modal>
+      )}
+      {sheet === 'switch' && (
+        <SwitchAccountModal
+          user={user}
+          accounts={accounts}
+          onClose={() => setSheet(null)}
+          onSwitched={onAccountSwitch}
+        />
       )}
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
