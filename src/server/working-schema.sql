@@ -41,6 +41,13 @@ CREATE TABLE habit_rates (
   PRIMARY KEY (workspace, habit_id, effective_date)
 );
 
+CREATE TABLE habit_assignments (
+  workspace TEXT NOT NULL,
+  habit_id TEXT NOT NULL,
+  learner_id TEXT NOT NULL,
+  PRIMARY KEY (workspace, habit_id, learner_id)
+);
+
 CREATE TABLE legacy_schedule (
   workspace TEXT NOT NULL,
   entry_id TEXT NOT NULL,
@@ -63,7 +70,8 @@ CREATE TABLE checkins (
   notes TEXT,
   source_cell TEXT,
   updated_at TEXT,
-  PRIMARY KEY (workspace, date, habit_id),
+  learner_id TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (workspace, date, habit_id, learner_id),
   CHECK (status IS NOT 'Done' OR captured_points IS NOT NULL)
 );
 CREATE INDEX checkins_habit ON checkins (workspace, habit_id, date);

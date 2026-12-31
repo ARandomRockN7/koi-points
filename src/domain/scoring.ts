@@ -5,6 +5,7 @@ import {
   type BonusTask,
   type Checkin,
   type Habit,
+  type LearnerRef,
   type Purchase,
   type Reward,
   type WorkspaceData,
@@ -27,6 +28,35 @@ export function isValidHabit(h: Habit) {
 
 export function isEligible(h: Habit, date: IsoDate) {
   return isValidHabit(h) && h.startDate! <= date && (h.endDate === null || date <= h.endDate);
+}
+
+/** Unassigned items stay shared with every current learner. */
+export function habitIsShared(h: Pick<Habit, 'assignedTo'>) {
+  return !h.assignedTo?.length;
+}
+
+export function habitForLearner(h: Pick<Habit, 'assignedTo'>, learnerId: string) {
+  if (habitIsShared(h) || !learnerId) return true;
+  return h.assignedTo.includes(learnerId);
+}
+
+export function defaultLearnerId(learners: LearnerRef[] | undefined, learnerName: string) {
+  if (!learners?.length) return '';
+  return learners.find((l) => l.name === learnerName)?.id ?? learners[0]!.id;
+}
+
+export function checkinOwner(c: Pick<Checkin, 'learnerId'>, defaultId: string) {
+  return c.learnerId || defaultId;
+}
+
+export function assignmentLabel(h: Pick<Habit, 'assignedTo'>, learners: LearnerRef[] | undefined) {
+  if (habitIsShared(h)) return 'Shared';
+  const names = (learners ?? []).filter((l) => h.assignedTo.includes(l.id)).map((l) => l.name);
+  return names.length ? names.join(', ') : 'Unique';
+}
+
+export interface LedgerScope {
+  learnerId: string;
 }
 
 export function habitLifecycle(h: Habit, today: IsoDate) {
@@ -205,23 +235,38 @@ export class Ledger {
     usable: boolean;
   };
 
+  readonly learnerId: string;
+  readonly defaultLearnerId: string;
+
   constructor(
     readonly data: WorkspaceData,
     readonly today: IsoDate,
+    scope?: LedgerScope,
   ) {
-    this.habits = new Map(data.habits.map((h) => [h.id, h]));
-    this.validHabits = data.habits.filter(isValidHabit);
+    const learners = data.learners ?? [];
+    this.defaultLearnerId = defaultLearnerId(learners, data.settings.learnerName);
+    this.learnerId = scope?.learnerId ?? (learners.length ? this.defaultLearnerId : '');
+    const scoped = !!this.learnerId;
+    const visible = scoped ? data.habits.filter((h) => habitForLearner(h, this.learnerId)) : data.habits;
+    this.habits = new Map(visible.map((h) => [h.id, h]));
+    this.validHabits = visible.filter(isValidHabit);
     this.rewards = new Map(data.rewards.map((r) => [r.id, r]));
     for (const o of data.legacyOverrides) this.overrides.set(o.date + '|' + o.habitId, o.points);
     for (const d of data.days) this.storedRates.set(d.date, d.perfectRate);
 
+    const owned = data.checkins.filter((c) => {
+      if (!this.habits.has(c.habitId)) return false;
+      if (!scoped) return true;
+      const owner = checkinOwner(c, this.defaultLearnerId);
+      return owner === this.learnerId || (c.learnerId === this.learnerId && !!c.learnerId);
+    });
     const counts = new Map<string, number>();
-    for (const c of data.checkins) {
+    for (const c of owned) {
       if (c.status === null) continue;
       const k = c.date + '|' + c.habitId;
       counts.set(k, (counts.get(k) ?? 0) + 1);
     }
-    for (const c of data.checkins) {
+    for (const c of owned) {
       const k = c.date + '|' + c.habitId;
       this.entries.set(k, c);
       if (c.status === null) continue;

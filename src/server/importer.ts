@@ -107,6 +107,7 @@ export function planImport(repo: Repo, n: NormalizedImport, today: string) {
       purchases: n.purchases,
       legacyOverrides: [],
       legacyNotes: [],
+      learners: data.learners ?? [],
     },
     today,
   );
@@ -224,6 +225,7 @@ export function writeImport(
           ) ?? [];
         repo.putHabit({
           ...v,
+          assignedTo: v.assignedTo?.length ? v.assignedTo : (cur?.assignedTo ?? []),
           rates: [...v.rates, ...keep].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)),
         });
         repo.reserveId('G', v.id);

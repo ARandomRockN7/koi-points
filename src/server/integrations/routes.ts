@@ -20,7 +20,7 @@ const err = (msg: string, code: string, status: number): never => {
 export async function integrationRoute(sync: IntegrationSync, r: IntegrationRequest) {
   const { user, token, action } = r;
   if (user.role === 'viewer') err('Viewer accounts cannot use integrations.', 'read_only', 403);
-  const actor = { name: user.display_name, role: user.role };
+  const actor = { name: user.display_name, role: user.role, id: user.user_id };
   const reviewer = () => {
     if (user.role !== 'reviewer') err('Only a reviewer can do this.', 'review_required', 403);
   };

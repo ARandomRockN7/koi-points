@@ -66,6 +66,8 @@ export interface Ctx {
   openQueue: () => void;
   queueIntent: boolean;
   clearQueueIntent: () => void;
+  learnerId: string;
+  setLearnerId: (id: string) => void;
 }
 
 export const AppCtx = createContext<Ctx>(null!);

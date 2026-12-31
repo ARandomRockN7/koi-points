@@ -54,7 +54,8 @@ export class Store {
         const st = db.raw.prepare(
           `INSERT INTO ${t} (workspace, ${def.cols.join(',')}) VALUES (?, ${def.cols.map(() => '?').join(',')})`,
         );
-        for (const r of snap.tables[t] ?? []) st.run(p, ...def.cols.map((c) => r[c] ?? null));
+        for (const r of snap.tables[t] ?? [])
+          st.run(p, ...def.cols.map((c) => (c === 'learner_id' ? (r[c] ?? '') : (r[c] ?? null))));
       }
     });
     return w;

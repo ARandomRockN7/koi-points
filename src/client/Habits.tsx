@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { addDays, formatDate } from '../domain/dates';
-import { fmt, habitLifecycle, rateOn } from '../domain/scoring';
-import { HABIT_TYPES, type Habit } from '../domain/types';
+import { assignmentLabel, fmt, habitIsShared, habitLifecycle, rateOn } from '../domain/scoring';
+import { HABIT_TYPES, type Habit, type LearnerRef } from '../domain/types';
 import { PageAdd } from './Extras';
 import { CategoryIcon } from './icons';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
@@ -25,6 +25,65 @@ const SUGGESTIONS = [
   { name: 'Help at home', category: 'Life Skills', definition: 'Do one helpful job at home' },
   { name: 'Music practice', category: 'Music', definition: 'Practice for 15 minutes' },
 ];
+
+function LearnerChecklist({
+  learners,
+  shared,
+  assignedTo,
+  onChange,
+}: {
+  learners: LearnerRef[];
+  shared: boolean;
+  assignedTo: string[];
+  onChange: (next: { shared: boolean; assignedTo: string[] }) => void;
+}) {
+  const selected = shared ? learners.map((l) => l.id) : assignedTo;
+  return (
+    <fieldset className="role-cards">
+      <legend>Who this is for</legend>
+      <label className={`role-card ${shared ? 'on' : ''}`}>
+        <input
+          type="checkbox"
+          checked={shared}
+          onChange={(e) =>
+            onChange({
+              shared: e.target.checked,
+              assignedTo: e.target.checked ? [] : learners.map((l) => l.id),
+            })
+          }
+        />
+        <span>
+          <strong>Shared with every learner</strong>
+          <small>Everyone sees this and checks in on their own.</small>
+        </span>
+      </label>
+      {learners.map((l) => {
+        const on = selected.includes(l.id);
+        return (
+          <label key={l.id} className={`role-card ${on ? 'on' : ''}`}>
+            <input
+              type="checkbox"
+              checked={on}
+              onChange={(e) => {
+                const next = e.target.checked ? [...selected, l.id] : selected.filter((id) => id !== l.id);
+                onChange({ shared: false, assignedTo: next });
+              }}
+            />
+            <span>
+              <strong>{l.name}</strong>
+              <small>
+                {shared ? 'Included because this item is shared' : 'Unique to the learners you check'}
+              </small>
+            </span>
+          </label>
+        );
+      })}
+      {!learners.length && (
+        <p className="small muted">Invite a learner to assign this. Until then it stays shared.</p>
+      )}
+    </fieldset>
+  );
+}
 
 function Categories() {
   const { state } = useApp();
@@ -83,6 +142,8 @@ export function HabitForm({
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
   });
+  const [shared, setShared] = useState(habitIsShared({ assignedTo: habit?.assignedTo ?? [] }));
+  const [assignedTo, setAssignedTo] = useState<string[]>(habit?.assignedTo ?? []);
   const [draft, setDraft] = useState(false);
   const [loseBonus, setLoseBonus] = useState(false);
   const day = ledger.day(today);
@@ -97,6 +158,7 @@ export function HabitForm({
     habitType: v.habitType,
     definition: v.definition,
     notes: v.notes,
+    assignedTo: shared ? [] : assignedTo,
   });
   return (
     <CommandForm
@@ -198,6 +260,15 @@ export function HabitForm({
       <Field label="Category" hint="Pick one or type a new one.">
         <input list="habit-categories" maxLength={60} {...bind('category')} />
       </Field>
+      <LearnerChecklist
+        learners={state.data.learners ?? []}
+        shared={shared}
+        assignedTo={assignedTo}
+        onChange={(next) => {
+          setShared(next.shared);
+          setAssignedTo(next.assignedTo);
+        }}
+      />
       <MoreOptions>
         <Field label="Type" hint="Both repeat every day.">
           <select {...bind('habitType')}>
@@ -238,7 +309,7 @@ export function HabitForm({
 }
 
 export function Habits() {
-  const { state, today, isReviewer, go } = useApp();
+  const { state, today, isReviewer, go, learnerId } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
   const section = (
     location.hash.slice(1) === 'tasks' || location.hash.slice(1) === 'chores'
@@ -263,7 +334,12 @@ export function Habits() {
   const [scheduling, setScheduling] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
     g,
-    items: state.data.habits.filter((h) => habitLifecycle(h, today) === g && inSection(h)),
+    items: state.data.habits.filter(
+      (h) =>
+        habitLifecycle(h, today) === g &&
+        inSection(h) &&
+        (isReviewer || !learnerId || habitIsShared(h) || h.assignedTo.includes(learnerId)),
+    ),
   }));
   const open = state.data.habits.find((h) => h.id === detail);
   const labels = { active: 'Active', upcoming: 'Upcoming', archived: 'Archived', draft: 'Drafts' };
@@ -324,6 +400,9 @@ export function Habits() {
                           <span className="chip">{h.category || 'General'}</span>
                           <span>{catalogKind(h)}</span>
                           <span className="pts">{fmt(rateOn(h, today)?.points ?? 0)} pts</span>
+                          {isReviewer && (
+                            <span className="chip">{assignmentLabel(h, state.data.learners)}</span>
+                          )}
                           <span>
                             {h.startDate ? `From ${formatDate(h.startDate)}` : 'No start date'}
                             {h.endDate ? ` through ${formatDate(h.endDate)}` : ''}
@@ -360,6 +439,7 @@ export function Habits() {
           <p>{open.definition || 'No details yet.'}</p>
           <p className="small muted">
             {open.category || 'General'} · {catalogKind(open)} · {fmt(rateOn(open, today)?.points ?? 0)} pts
+            {isReviewer ? ` · ${assignmentLabel(open, state.data.learners)}` : ''}
           </p>
         </Modal>
       )}
@@ -408,7 +488,7 @@ export function Habits() {
 }
 
 export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
-  const { run, today, ledger } = useApp();
+  const { run, today, ledger, state } = useApp();
   const [tab, setTab] = useState<'details' | 'rate' | 'end'>('details');
   const d = useForm({
     name: habit.name,
@@ -417,6 +497,8 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
     definition: habit.definition,
     notes: habit.notes ?? '',
   });
+  const [shared, setShared] = useState(habitIsShared(habit));
+  const [assignedTo, setAssignedTo] = useState<string[]>(habit.assignedTo ?? []);
   const earliest = habit.startDate! > today ? habit.startDate! : today;
   const r = useForm({
     points: String(rateOn(habit, today).points),
@@ -437,7 +519,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
         <CommandForm
           submit="Save details"
           onDone={onDone}
-          onSubmit={() => run('habit.update', { id: habit.id, ...d.v })}
+          onSubmit={() => run('habit.update', { id: habit.id, ...d.v, assignedTo: shared ? [] : assignedTo })}
         >
           <Categories />
           <Field label="Name">
@@ -461,6 +543,15 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
           <Field label="Notes">
             <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
           </Field>
+          <LearnerChecklist
+            learners={state.data.learners ?? []}
+            shared={shared}
+            assignedTo={assignedTo}
+            onChange={(next) => {
+              setShared(next.shared);
+              setAssignedTo(next.assignedTo);
+            }}
+          />
         </CommandForm>
       )}
       {tab === 'rate' && (

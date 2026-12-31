@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
-import { DomainError } from '../domain/types';
+import { checkinOwner, defaultLearnerId, habitForLearner } from '../domain/scoring';
+import { DomainError, type LearnerRef } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
 import { pack, Seeds, unpack } from './handoff';
@@ -147,14 +148,35 @@ export function createApi(opts: ApiOptions) {
     return id;
   }
 
+  async function familyLearners(): Promise<LearnerRef[]> {
+    const members = await backend.admin<Member[]>('member.list');
+    return members
+      .filter((m) => m.role === 'learner' && !m.disabled)
+      .map((m) => ({ id: m.user_id, name: m.display_name }));
+  }
+
   function view(w: Workspace, m: Member) {
     const s = w.state();
     if (m.role === 'reviewer') return s;
+    const learnerId =
+      m.role === 'learner' ? m.user_id : defaultLearnerId(s.data.learners, s.data.settings.learnerName);
+    const habits =
+      m.role === 'learner' ? s.data.habits.filter((h) => habitForLearner(h, learnerId)) : s.data.habits;
+    const habitIds = new Set(habits.map((h) => h.id));
+    const checkins =
+      m.role === 'learner'
+        ? s.data.checkins.filter(
+            (c) =>
+              habitIds.has(c.habitId) &&
+              checkinOwner(c, defaultLearnerId(s.data.learners, s.data.settings.learnerName)) === learnerId,
+          )
+        : s.data.checkins;
     const actions = s.actions.filter((a) =>
       ['checkin', 'purchase', 'bonusTask', 'habit', 'reward'].includes(a.entity),
     );
     return {
       ...s,
+      data: { ...s.data, habits, checkins },
       actions:
         m.role === 'viewer'
           ? actions.filter((a) => a.delta !== null).map((a) => ({ ...a, detail: null, requestId: null }))
@@ -488,7 +510,12 @@ export function createApi(opts: ApiOptions) {
       if (parts[0] !== 'workspaces' || parts[1] !== 'personal') err('Not found.', 'not_found', 404);
       const p = 'personal' as const;
       const sub = parts.slice(2).join('/');
-      const state = () => store.read(at, p, (w) => view(w, user));
+      const learners = await familyLearners();
+      const state = () =>
+        store.read(at, p, (w) => {
+          w.setLearners(learners);
+          return view(w, user);
+        });
       const today = async () => localToday(clock, (await store.revision(at, p)).time_zone);
       const stage = async (kind: string, payload: unknown) => {
         const id = randomBytes(12).toString('hex');
@@ -531,13 +558,20 @@ export function createApi(opts: ApiOptions) {
         }
         if (sub === 'backup') {
           reviewer();
-          return respond(200, await store.read(at, p, (w) => w.backup()));
+          return respond(
+            200,
+            await store.read(at, p, (w) => {
+              w.setLearners(learners);
+              return w.backup();
+            }),
+          );
         }
         if (sub === 'export/checkins.csv' || sub === 'export/purchases.csv') {
           reviewer();
-          const csv = await store.read(at, p, (w) =>
-            sub.includes('checkins') ? checkinsCsv(w.ledger()) : purchasesCsv(w.ledger()),
-          );
+          const csv = await store.read(at, p, (w) => {
+            w.setLearners(learners);
+            return sub.includes('checkins') ? checkinsCsv(w.ledger()) : purchasesCsv(w.ledger());
+          });
           return respond(200, csv, { 'content-type': 'text/csv; charset=utf-8' });
         }
         err('Not found.', 'not_found', 404);
@@ -546,15 +580,17 @@ export function createApi(opts: ApiOptions) {
       const b = await readJson(req);
       switch (sub) {
         case 'command': {
-          const result = await store.write(at, p, (w) =>
-            w.execute(b, { name: user.display_name, role: user.role }),
-          );
+          const result = await store.write(at, p, (w) => {
+            w.setLearners(learners);
+            return w.execute(b, { name: user.display_name, role: user.role, id: user.user_id });
+          });
           return respond(200, { result, state: await state() });
         }
         case 'setup': {
           reviewer();
           const n = await seeds.snapshot(at, p, await today());
           await store.write(at, p, (w) => {
+            w.setLearners(learners);
             if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
             w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: null });
           });
@@ -563,7 +599,10 @@ export function createApi(opts: ApiOptions) {
         case 'import/preview': {
           reviewer();
           const parsed = await seeds.parse(at, b, await today());
-          const preview = await store.read(at, p, (w) => w.previewImport(parsed.normalized, [], parsed.kind));
+          const preview = await store.read(at, p, (w) => {
+            w.setLearners(learners);
+            return w.previewImport(parsed.normalized, [], parsed.kind);
+          });
           return respond(200, { stageId: await stage(parsed.kind, parsed.normalized), preview });
         }
         case 'import/project': {
@@ -571,7 +610,10 @@ export function createApi(opts: ApiOptions) {
           const s = await take(b.stageId);
           if (s.kind === 'restore') err('Wrong preview.');
           const replace = Array.isArray(b.replace) ? b.replace.map(String) : [];
-          const preview = await store.read(at, p, (w) => w.previewImport(s.payload, replace, s.kind));
+          const preview = await store.read(at, p, (w) => {
+            w.setLearners(learners);
+            return w.previewImport(s.payload, replace, s.kind);
+          });
           return respond(200, { projectedBalance: preview.projectedBalance });
         }
         case 'import/apply': {
@@ -579,27 +621,34 @@ export function createApi(opts: ApiOptions) {
           confirmed(b);
           const s = await take(b.stageId);
           if (s.kind === 'restore') err('Wrong preview.');
-          const out = await store.write(at, p, (w) =>
-            w.applyImport(s.payload, {
+          const out = await store.write(at, p, (w) => {
+            w.setLearners(learners);
+            return w.applyImport(s.payload, {
               actor: user.display_name,
               kind: s.kind,
               replace: Array.isArray(b.replace) ? b.replace : [],
               revision: b.revision,
               openingDate: null,
-            }),
-          );
+            });
+          });
           await backend.rpc(at, 'stage.delete', { id: s.id });
           return respond(200, { ...out, state: await state() });
         }
         case 'import/rollback': {
           reviewer();
           confirmed(b);
-          await store.write(at, p, (w) => w.rollbackImport(Number(b.id), user.display_name));
+          await store.write(at, p, (w) => {
+            w.setLearners(learners);
+            w.rollbackImport(Number(b.id), user.display_name);
+          });
           return respond(200, await state());
         }
         case 'restore/preview': {
           reviewer();
-          const preview = await store.read(at, p, (w) => w.previewRestore(b));
+          const preview = await store.read(at, p, (w) => {
+            w.setLearners(learners);
+            return w.previewRestore(b);
+          });
           return respond(200, { stageId: await stage('restore', b), preview });
         }
         case 'restore/apply': {
@@ -607,7 +656,10 @@ export function createApi(opts: ApiOptions) {
           confirmed(b);
           const s = await take(b.stageId);
           if (s.kind !== 'restore') err('Wrong preview.');
-          await store.write(at, p, (w) => w.restore(s.payload, user.display_name, b.revision));
+          await store.write(at, p, (w) => {
+            w.setLearners(learners);
+            w.restore(s.payload, user.display_name, b.revision);
+          });
           await backend.rpc(at, 'stage.delete', { id: s.id });
           return respond(200, await state());
         }
