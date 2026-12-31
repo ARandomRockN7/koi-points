@@ -2296,10 +2296,13 @@ option {
     background: var(--teal-hover);
   }
 }
-.nav a.nav-extra {
+.nav-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid var(--line-soft);
-  border-radius: 0 0 9px 9px;
 }
 .version {
   display: inline-flex;
@@ -3244,6 +3247,7 @@ option {
     left: 55%;
   }
   .nav-user,
+  .nav-catalog,
   .nav a.nav-extra {
     display: none;
   }

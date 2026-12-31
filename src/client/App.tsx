@@ -150,8 +150,8 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
       : { view: 'inbox' as const, label: 'Inbox', icon: 'inbox' as const };
   return [
     familyTab,
-    { view: 'log', label: 'Log', icon: 'log' },
     { view: 'today', label: 'Today', icon: 'today' },
+    { view: 'log', label: 'Log', icon: 'log' },
     { view: 'progress', label: 'Progress', icon: 'progress' },
     { view: 'rewards', label: 'Rewards', icon: 'rewards' },
   ];
@@ -607,31 +607,34 @@ function Workspace({
             )}
           </a>
         ))}
-        {initialized &&
-          (
-            [
-              ['habits', 'Habits', 'habits'],
-              ['tasks', 'Tasks', 'task'],
-              ['chores', 'Chores', 'note'],
-              ['projects', 'Projects', 'calendar'],
-            ] as const
-          ).map(([id, label, icon]) => (
-            <a
-              key={id}
-              className="nav-extra"
-              href={`#${id}`}
-              aria-current={view === id ? 'page' : undefined}
-              onClick={(e) => {
-                e.preventDefault();
-                go(id);
-              }}
-            >
-              <span className="nav-icon" aria-hidden>
-                <Icon name={icon} />
-              </span>
-              <span>{label}</span>
-            </a>
-          ))}
+        {initialized && (
+          <div className="nav-catalog" role="group" aria-label="Habits, tasks, chores, and projects">
+            {(
+              [
+                ['habits', 'Habits', 'habits'],
+                ['tasks', 'Tasks', 'task'],
+                ['chores', 'Chores', 'note'],
+                ['projects', 'Projects', 'calendar'],
+              ] as const
+            ).map(([id, label, icon]) => (
+              <a
+                key={id}
+                className="nav-extra"
+                href={`#${id}`}
+                aria-current={view === id ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(id);
+                }}
+              >
+                <span className="nav-icon" aria-hidden>
+                  <Icon name={icon} />
+                </span>
+                <span>{label}</span>
+              </a>
+            ))}
+          </div>
+        )}
         <div className="nav-user">
           <strong>{user.name}</strong>
           <small>{ROLE_LABEL[user.role]}</small>
