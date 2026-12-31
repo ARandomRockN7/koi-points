@@ -127,10 +127,6 @@
 * {
   box-sizing: border-box;
 }
-html {
-  scrollbar-gutter: stable;
-  overflow-y: scroll;
-}
 body {
   margin: 0;
   min-height: 100vh;
@@ -583,10 +579,6 @@ input[type='checkbox'] {
 .main {
   margin-left: var(--side);
   padding: 12px 24px 96px;
-  max-width: 1320px;
-}
-.main > * {
-  max-width: 1240px;
 }
 .main > .alert,
 .readonly-note {
