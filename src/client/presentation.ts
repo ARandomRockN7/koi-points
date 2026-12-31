@@ -107,20 +107,31 @@ export function goalView(opts: {
       guidance: opts.viewer ? 'Browse rewards' : 'Choose a reward to save for',
       action: 'catalog',
     };
+  if (orders.length) {
+    const approved = orders.filter((o) => o.status === 'Approved').length;
+    return {
+      ...base,
+      kind: approved === orders.length ? 'approved' : 'pending',
+      guidance:
+        orders.length > 1
+          ? `${orders.length - approved} waiting for approval · ${approved} to deliver`
+          : approved
+            ? 'Approved · to deliver'
+            : 'Waiting for approval',
+      action: orders.length === 1 ? 'order' : 'orders',
+    };
+  }
   if (opts.viewer)
     return {
       ...base,
       kind: 'viewer',
-      guidance: orders.length
-        ? orders[0].status === 'Approved'
-          ? 'Approved · to deliver'
-          : 'Waiting for approval'
-        : reward.availability !== 'Available'
+      guidance:
+        reward.availability !== 'Available'
           ? 'Unavailable'
           : f.affordable
             ? 'Ready to request'
             : `${fmt(f.needed)} pts to go`,
-      action: orders.length ? (orders.length === 1 ? 'order' : 'orders') : 'catalog',
+      action: 'catalog',
     };
   if (reward.availability !== 'Available')
     return {
@@ -128,13 +139,6 @@ export function goalView(opts: {
       kind: 'unavailable',
       guidance: reward.availability === 'Retired' ? 'Choose a new goal' : 'Unavailable',
       action: 'catalog',
-    };
-  if (orders.length)
-    return {
-      ...base,
-      kind: orders[0].status === 'Approved' ? 'approved' : 'pending',
-      guidance: orders[0].status === 'Approved' ? 'Approved · to deliver' : 'Waiting for approval',
-      action: orders.length === 1 ? 'order' : 'orders',
     };
   if (f.affordable)
     return {

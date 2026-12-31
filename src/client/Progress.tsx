@@ -17,7 +17,7 @@ import { fmt, isValidHabit, percent, signed, type CellState, type PeriodSummary 
 import type { Habit } from '../domain/types';
 import { Icon } from './icons';
 import { dayActivityLabel } from './presentation';
-import { HabitRow } from './Today';
+import { HabitRow, MarkKey } from './Today';
 import { PageAdd } from './Extras';
 import { CategoryFilter, Empty, Modal, Panel, TabPanel, Tabs, useApp, useNarrow, useSession } from './ui';
 
@@ -330,9 +330,10 @@ function Cell({ h, d, onPick }: { h: Habit; d: string; onPick: (c: CellRef) => v
 }
 
 function CellModal({ cell, onClose }: { cell: CellRef; onClose: () => void }) {
-  const { ledger, openDay } = useApp();
+  const { ledger, openDay, canMark } = useApp();
   return (
     <Modal title={formatDate(cell.date, 'long')} onClose={onClose}>
+      {canMark && cell.date <= ledger.today && <MarkKey />}
       <ul className="habit-list">
         <HabitRow
           habit={ledger.habits.get(cell.habitId)!}
@@ -518,7 +519,10 @@ function MonthView({ month }: { month: string }) {
       ? selDay
       : monthOf(date) === month
         ? date
-        : ([...days].reverse().find((d) => ledger.day(d).recorded) ?? days[0]);
+        : ([...days].reverse().find((d) => {
+            const x = ledger.day(d);
+            return x.recorded || x.taskPoints;
+          }) ?? days[0]);
   const dd = ledger.day(detailDay);
   const prevMonth = addMonths(month, -1);
   const prev = ledger.month(prevMonth);
@@ -584,7 +588,9 @@ function MonthView({ month }: { month: string }) {
             Showing {habits.length} of {all.length} habits. Day totals stay on the full ledger.
           </p>
         )}
-        {habits.length === 0 ? (
+        {habits.length === 0 && mode === 'grid' ? (
+          <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
+        ) : habits.length === 0 && !days.some((d) => ledger.day(d).taskPoints) ? (
           <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
         ) : (
           <>
@@ -595,6 +601,9 @@ function MonthView({ month }: { month: string }) {
                 </li>
                 <li>
                   <span aria-hidden>★</span> Perfect day
+                </li>
+                <li>
+                  <span aria-hidden>+</span> Bonus task
                 </li>
                 <li>
                   <span className="cal-key untracked" aria-hidden /> Not tracked
@@ -623,7 +632,15 @@ function MonthView({ month }: { month: string }) {
                     >
                       <small>{parts(d).d}</small>
                       <strong aria-hidden>
-                        {kind === 'perfect' ? '★' : x.recorded ? x.done : kind === 'future' ? '·' : ''}
+                        {kind === 'perfect'
+                          ? '★'
+                          : x.recorded
+                            ? x.done
+                            : x.taskPoints
+                              ? '+'
+                              : kind === 'future'
+                                ? '·'
+                                : ''}
                       </strong>
                     </button>
                   );
@@ -631,58 +648,64 @@ function MonthView({ month }: { month: string }) {
               </Calendar>
             </TabPanel>
             <TabPanel id={layoutId} value="grid" selected={mode === 'grid'}>
-              <Legend />
-              <div
-                className="heat-scroll"
-                tabIndex={0}
-                role="region"
-                aria-label="Habit grid, scrolls sideways"
-              >
-                <table className="heat">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="heat-name">
-                        Habit
-                      </th>
-                      {days.map((d) => (
-                        <th key={d} scope="col">
-                          <button
-                            className={`day-btn ${d === detailDay ? 'sel' : ''}`}
-                            onClick={() => setSelDay(d)}
-                            aria-label={`Show ${formatDate(d)}`}
-                          >
-                            {parts(d).d}
-                            <small>{WEEKDAYS[weekday(d)].slice(0, 2)}</small>
-                          </button>
-                        </th>
-                      ))}
-                      <th scope="col">Done</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {habits.map((h) => (
-                      <tr key={h.id}>
-                        <th scope="row" className="heat-name">
-                          <HabitName h={h} onOpen={setHabit} />
-                        </th>
-                        {days.map((d) => (
-                          <td key={d}>
-                            <Cell
-                              h={h}
-                              d={d}
-                              onPick={(c) => {
-                                setSelDay(d);
-                                setCell(c);
-                              }}
-                            />
-                          </td>
+              {habits.length === 0 ? (
+                <Empty title="No habits in this month">Habits appear here from their start date.</Empty>
+              ) : (
+                <>
+                  <Legend />
+                  <div
+                    className="heat-scroll"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Habit grid, scrolls sideways"
+                  >
+                    <table className="heat">
+                      <thead>
+                        <tr>
+                          <th scope="col" className="heat-name">
+                            Habit
+                          </th>
+                          {days.map((d) => (
+                            <th key={d} scope="col">
+                              <button
+                                className={`day-btn ${d === detailDay ? 'sel' : ''}`}
+                                onClick={() => setSelDay(d)}
+                                aria-label={`Show ${formatDate(d)}`}
+                              >
+                                {parts(d).d}
+                                <small>{WEEKDAYS[weekday(d)].slice(0, 2)}</small>
+                              </button>
+                            </th>
+                          ))}
+                          <th scope="col">Done</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {habits.map((h) => (
+                          <tr key={h.id}>
+                            <th scope="row" className="heat-name">
+                              <HabitName h={h} onOpen={setHabit} />
+                            </th>
+                            {days.map((d) => (
+                              <td key={d}>
+                                <Cell
+                                  h={h}
+                                  d={d}
+                                  onPick={(c) => {
+                                    setSelDay(d);
+                                    setCell(c);
+                                  }}
+                                />
+                              </td>
+                            ))}
+                            <td className="total">{ledger.habitTotals(h, days).done}</td>
+                          </tr>
                         ))}
-                        <td className="total">{ledger.habitTotals(h, days).done}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </TabPanel>
             <TabPanel id={layoutId} value="list" selected={mode === 'list'}>
               <Legend />
@@ -712,7 +735,7 @@ function MonthView({ month }: { month: string }) {
                             </span>
                             <span className="small">
                               {dayActivityLabel(x, d > ledger.today)}
-                              {x.recorded || x.taskPoints ? ` · +${fmt(x.earned)}` : ''}
+                              {x.recorded ? ` · +${fmt(x.earned)} pts` : ''}
                             </span>
                           </summary>
                           {dayList(d)}
@@ -746,7 +769,7 @@ function MonthView({ month }: { month: string }) {
                   : 'No habits were scheduled.'}
           {active ? ' Day totals include all habits.' : ''}
         </p>
-        {mode === 'calendar' && habits.length > 0 && dayList(detailDay)}
+        {mode === 'calendar' && dayList(detailDay)}
       </Panel>
       {mode === 'calendar' && habits.length > 0 && (
         <Panel title="Each habit">

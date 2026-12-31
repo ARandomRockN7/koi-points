@@ -145,20 +145,40 @@ function InviteForm({ onCreated }: { onCreated: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyHint, setCopyHint] = useState('');
   if (link)
     return (
       <div className="form">
         <p>Send this one-time link to {v.name}. It expires in 7 days and won’t be shown again.</p>
         <Field label="Invite link">
-          <input readOnly value={link} onFocus={(e) => e.target.select()} />
+          <input id="invite-link" readOnly value={link} onFocus={(e) => e.target.select()} />
         </Field>
+        {copyHint && (
+          <p className="small" role="status">
+            {copyHint}
+          </p>
+        )}
         <button
           className="btn primary"
           onClick={() =>
             navigator.clipboard?.writeText(link).then(
-              () => setCopied(true),
-              () => {},
-            )
+              () => {
+                setCopied(true);
+                setCopyHint('');
+              },
+              () => {
+                const field = document.getElementById('invite-link') as HTMLInputElement | null;
+                field?.focus();
+                field?.select();
+                setCopyHint('Copy failed. The link is selected. Copy it with your keyboard or menu.');
+              },
+            ) ??
+            (() => {
+              const field = document.getElementById('invite-link') as HTMLInputElement | null;
+              field?.focus();
+              field?.select();
+              setCopyHint('Copy failed. The link is selected. Copy it with your keyboard or menu.');
+            })()
           }
         >
           {copied ? 'Copied' : 'Copy link'}
@@ -236,6 +256,8 @@ function MemberForm({ m, onDone }: { m: Member; onDone: () => void }) {
 export function PhotoEditor() {
   const { user, setUser, notify } = useApp();
   const [error, setError] = useState('');
+  const [draft, setDraft] = useState<string | null | undefined>();
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const save = async (photo: string | null) => {
     setBusy(true);
@@ -243,6 +265,7 @@ export function PhotoEditor() {
     try {
       const out = await api<{ user: typeof user }>('auth/avatar', { photo });
       setUser(out.user);
+      setDraft(undefined);
       notify(photo ? 'Profile photo saved.' : 'Profile photo removed.');
     } catch (e) {
       setError((e as Error).message);
@@ -258,23 +281,64 @@ export function PhotoEditor() {
           className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={busy}
+          disabled={busy || preparing}
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (!file) return;
             try {
-              await save(await squarePhoto(file));
+              setError('');
+              setDraft(undefined);
+              setPreparing(true);
+              setDraft(await squarePhoto(file));
             } catch (err) {
               setError((err as Error).message);
+            } finally {
+              setPreparing(false);
             }
           }}
         />
       </label>
       {user.photo && (
-        <button className="btn small" disabled={busy} onClick={() => save(null)}>
+        <button
+          className="btn small"
+          disabled={busy || preparing}
+          onClick={() => {
+            setError('');
+            setDraft(null);
+          }}
+        >
           Use letter
         </button>
+      )}
+      {preparing && <span role="status">Preparing preview…</span>}
+      {draft !== undefined && !preparing && (
+        <div className="photo-preview">
+          {draft === null ? (
+            <Avatar name={user.name} />
+          ) : (
+            <img alt="New profile crop" width={72} height={72} src={draft} />
+          )}
+          <p className="small" role="status">
+            {draft === null ? 'Use your initial instead?' : 'Preview · Not saved yet'}
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => {
+                setDraft(undefined);
+                setError('');
+              }}
+            >
+              Cancel
+            </button>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => save(draft)}>
+              {busy ? 'Saving…' : draft === null ? 'Remove photo' : 'Save photo'}
+            </button>
+          </div>
+        </div>
       )}
       {error && (
         <p className="alert error" role="alert">
@@ -302,6 +366,7 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
   const { user, notify } = useApp();
   const f = useForm({ current: '', password: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   return (
     <Panel title="Your account">
       <div className="person">
@@ -321,6 +386,8 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
           className="form"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (saving) return;
+            setSaving(true);
             setError('');
             try {
               await api('auth/password', f.v);
@@ -328,6 +395,8 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
               notify('Password changed.');
             } catch (err) {
               setError((err as Error).message);
+            } finally {
+              setSaving(false);
             }
           }}
         >
@@ -349,7 +418,9 @@ export function MyAccount({ onSignOut }: { onSignOut: () => void }) {
             </p>
           )}
           <div className="form-actions">
-            <button className="btn primary">Change password</button>
+            <button className="btn primary" disabled={saving}>
+              {saving ? 'Saving…' : 'Change password'}
+            </button>
           </div>
         </form>
       </details>

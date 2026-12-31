@@ -13,7 +13,7 @@ function isChore(h: Habit) {
   );
 }
 
-function catalogKind(h: Habit) {
+export function catalogKind(h: Habit) {
   if (isChore(h)) return 'Chore';
   return h.type === 'Daily Task' ? 'Task' : 'Habit';
 }
@@ -270,7 +270,8 @@ export function Habits() {
                       </div>
                     </div>
                     {isReviewer && (
-                      <span className="row">
+                      <details className="manage-actions">
+                        <summary aria-label={`Manage ${h.name}`}>Manage</summary>
                         <button
                           className="btn small"
                           onClick={() => setEditing(h.id)}
@@ -279,8 +280,11 @@ export function Habits() {
                           Edit
                         </button>
                         {g !== 'archived' && g !== 'draft' && <ArchiveHabitButton habit={h} />}
-                        <DeleteHabitButton habit={h} />
-                      </span>
+                        <div className="delete-zone">
+                          <p className="small">Delete removes check-ins and recalculates points.</p>
+                          <DeleteHabitButton habit={h} />
+                        </div>
+                      </details>
                     )}
                   </li>
                 ))}

@@ -268,16 +268,20 @@ details > summary {
 .panel-head > .btn {
   align-self: center;
 }
-.btn:hover:not(:disabled) {
-  border-color: var(--heading-2);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    border-color: var(--heading-2);
+  }
 }
 .btn.primary {
   background: var(--teal);
   border-color: var(--teal);
   color: var(--on-accent);
 }
-.btn.primary:hover:not(:disabled) {
-  background: var(--teal-hover);
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover:not(:disabled) {
+    background: var(--teal-hover);
+  }
 }
 .btn.gold {
   background: var(--gold);
@@ -334,8 +338,10 @@ button:disabled {
   cursor: pointer;
   flex: none;
 }
-.icon-btn:hover {
-  background: rgba(127, 127, 127, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background: rgba(127, 127, 127, 0.18);
+  }
 }
 input:not([type='checkbox']):not([type='radio']),
 select,
@@ -472,8 +478,10 @@ input[type='checkbox'] {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.top-balance:hover {
-  background: var(--brand-surface-2);
+@media (hover: hover) and (pointer: fine) {
+  .top-balance:hover {
+    background: var(--brand-surface-2);
+  }
 }
 .save-state {
   font-size: 0.8rem;
@@ -506,8 +514,10 @@ input[type='checkbox'] {
   text-decoration: none;
   font-weight: 600;
 }
-.nav a:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover {
+    background: var(--bg);
+  }
 }
 .nav a[aria-current='page'] {
   background: var(--mint);
@@ -587,6 +597,8 @@ input[type='checkbox'] {
 
 /* Panels */
 .panel {
+  min-width: 0;
+  max-width: 100%;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1169,8 +1181,10 @@ input[type='checkbox'] {
 button.cell {
   cursor: pointer;
 }
-button.cell:hover:not(:focus-visible) {
-  outline: 2px solid var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.cell:hover:not(:focus-visible) {
+    outline: 2px solid var(--ink);
+  }
 }
 .cell.done {
   background: var(--teal);
@@ -1337,7 +1351,11 @@ button.cell:hover:not(:focus-visible) {
   border-radius: 4px 4px 0 0;
   flex: none;
 }
-.chart-col:hover .chart-bar,
+@media (hover: hover) and (pointer: fine) {
+  .chart-col:hover .chart-bar {
+    background: var(--teal-hover);
+  }
+}
 .chart-col.sel .chart-bar {
   background: var(--teal-hover);
 }
@@ -1428,6 +1446,14 @@ table.data {
   padding: 4px 0;
   font-variant-numeric: tabular-nums;
 }
+.log-label,
+.heat-name,
+.week-name,
+.habit-link,
+.list-cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .log-icon {
   width: 24px;
   height: 24px;
@@ -1468,8 +1494,20 @@ table.data {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 12px;
+}
+.reward-availability {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.log-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.top-balance-label {
+  font-weight: 650;
 }
 .reward {
   background: var(--card);
@@ -1877,6 +1915,8 @@ option {
 }
 .chips {
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   padding: 3px;
   margin: -3px;
   scrollbar-width: thin;
@@ -1899,8 +1939,10 @@ option {
   white-space: nowrap;
   cursor: pointer;
 }
-.filter-chip:hover {
-  border-color: var(--teal);
+@media (hover: hover) and (pointer: fine) {
+  .filter-chip:hover {
+    border-color: var(--teal);
+  }
 }
 .filter-chip[aria-pressed='true'] {
   background: var(--tab-on);
@@ -1939,9 +1981,11 @@ option {
   color: var(--muted);
   cursor: pointer;
 }
-.more-btn:hover {
-  background: var(--chip);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .more-btn:hover {
+    background: var(--chip);
+    color: var(--ink);
+  }
 }
 .menu-list,
 .choice-list {
@@ -1949,7 +1993,7 @@ option {
   flex-direction: column;
   gap: 8px;
 }
-.menu-list button,
+.menu-list > button,
 .choice-tile {
   display: flex;
   align-items: center;
@@ -1965,10 +2009,12 @@ option {
   text-align: left;
   cursor: pointer;
 }
-.menu-list button:hover:not(:disabled),
-.choice-tile:hover:not(:disabled) {
-  border-color: var(--teal);
-  background: var(--mint);
+@media (hover: hover) and (pointer: fine) {
+  .menu-list > button:hover:not(:disabled),
+  .choice-tile:hover:not(:disabled) {
+    border-color: var(--teal);
+    background: var(--mint);
+  }
 }
 .choice-tile small {
   display: block;
@@ -2160,8 +2206,10 @@ option {
   cursor: pointer;
   flex: none;
 }
-.quick-add:hover {
-  background: var(--teal-hover);
+@media (hover: hover) and (pointer: fine) {
+  .quick-add:hover {
+    background: var(--teal-hover);
+  }
 }
 .nav a.nav-extra {
   margin-top: 8px;
@@ -2184,9 +2232,11 @@ option {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.version:hover {
-  background: var(--chip);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.version:hover {
+    background: var(--chip);
+    color: var(--ink);
+  }
 }
 .version-new {
   display: inline-flex;
@@ -2241,12 +2291,18 @@ option {
 .date-title {
   display: contents;
 }
+.date-title .date-pick,
 .date-title h1 {
   position: relative;
   z-index: 0;
   min-height: 32px;
   display: flex;
   align-items: center;
+}
+.date-title .date-pick {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
 }
 .date-title .date-sub {
   grid-column: 1 / -1;
@@ -2261,7 +2317,8 @@ option {
   z-index: 2;
   align-self: center;
 }
-#main .date-title:has(.date-overlay:focus-visible) h1 {
+#main .date-title:has(.date-overlay:focus-visible) h1,
+#main .date-pick:has(.date-overlay:focus-visible) h1 {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
@@ -2269,7 +2326,8 @@ option {
 .date-head {
   position: relative;
 }
-.date-title .date-overlay {
+.date-title .date-overlay,
+.date-pick .date-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -2322,9 +2380,11 @@ option {
   width: 44px;
   height: 44px;
 }
-.strip-arrow:hover,
-.strip-day:hover {
-  background: var(--bg);
+@media (hover: hover) and (pointer: fine) {
+  .strip-arrow:hover,
+  .strip-day:hover {
+    background: var(--bg);
+  }
 }
 .strip-day {
   display: flex;
@@ -2454,9 +2514,11 @@ option {
   text-align: left;
   cursor: pointer;
 }
-.habit-name:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .habit-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .note-flag {
   display: inline-block;
@@ -2639,8 +2701,10 @@ option {
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.habit-link:hover {
-  text-decoration-color: var(--teal);
+@media (hover: hover) and (pointer: fine) {
+  .habit-link:hover {
+    text-decoration-color: var(--teal);
+  }
 }
 .week-grid {
   display: flex;

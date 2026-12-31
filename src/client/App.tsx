@@ -6,26 +6,18 @@ import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
 import { Family, TaskForm } from './Family';
-import {
-  LearnerQuick,
-  QUICK_TITLE,
-  QuickAdd,
-  ThemeChoice,
-  ThemeToggle,
-  VersionBadge,
-  type QuickKind,
-} from './Extras';
+import { LearnerQuick, QUICK_TITLE, QuickAdd, ThemeToggle, VersionBadge, type QuickKind } from './Extras';
 import { reviewQueue } from './presentation';
 import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
-import { Accounts, PhotoEditor } from './Accounts';
+import { MyAccount } from './Accounts';
 import { HabitForm, Habits } from './Habits';
 import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Avatar, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Modal, profileName, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -280,6 +272,7 @@ function Workspace({
   const [adding, setAdding] = useState<QuickKind | null>(null);
   const [sheet, setSheet] = useState<'wallet' | 'account' | null>(null);
   const [focusReward, setFocusReward] = useState<string | null>(null);
+  const [rewardGroup, setRewardGroup] = useState<string | null>(null);
   const [progressHabit, setProgressHabit] = useState<string | null>(null);
   const [toastHeld, setToastHeld] = useState(false);
   const [tickTickStatus, setTickTickStatus] = useState<TickTickStatus | null>(null);
@@ -365,7 +358,10 @@ function Workspace({
   useEffect(() => {
     if (shownView.current === view) return;
     shownView.current = view;
-    if (view !== 'rewards') setFocusReward(null);
+    if (view !== 'rewards') {
+      setFocusReward(null);
+      setRewardGroup(null);
+    }
     if (view === 'today' && focusHabit) return;
     if (document.querySelector('dialog[open]')) return;
     const h = document.querySelector<HTMLElement>('#main h1');
@@ -554,10 +550,21 @@ function Workspace({
     ticktick,
     tickTickStatus,
     openReward: (key) => {
+      setRewardGroup(null);
       setFocusReward(key);
       go('rewards');
     },
     focusReward,
+    rewardGroup,
+    clearRewardTarget: () => {
+      setFocusReward(null);
+      setRewardGroup(null);
+    },
+    openRewardGroup: (id) => {
+      setFocusReward(null);
+      setRewardGroup(id);
+      go('rewards');
+    },
     openHabitProgress: (id, d) => {
       setReview({
         month: monthOf(d) === monthOf(state.today) ? null : monthOf(d),
@@ -621,9 +628,18 @@ function Workspace({
               className="top-balance"
               aria-haspopup="dialog"
               title="Show wallet details"
+              aria-label={
+                ledger.wallet.usable ? `Available ${fmt(ledger.wallet.available)} points` : 'Wallet on hold'
+              }
               onClick={() => setSheet('wallet')}
             >
-              {ledger.wallet.usable ? `${fmt(ledger.wallet.available)} pts` : 'Wallet on hold'}
+              {ledger.wallet.usable ? (
+                <>
+                  <span className="top-balance-label">Available</span> {fmt(ledger.wallet.available)} pts
+                </>
+              ) : (
+                'On hold'
+              )}
             </button>
           )}
           <span className="save-state" role="status">
@@ -769,16 +785,7 @@ function Workspace({
       )}
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
-          <div className="person">
-            <Avatar name={user.name} photo={user.photo} />
-            <span>
-              <strong>{user.name}</strong>
-              <br />
-              <small className="muted">{ROLE_LABEL[user.role]}</small>
-            </span>
-          </div>
-          <PhotoEditor />
-          <ThemeChoice />
+          <MyAccount onSignOut={onSignOut} />
           <div className="menu-list">
             {initialized && (
               <button
@@ -798,7 +805,6 @@ function Workspace({
             >
               Switch workspace
             </button>
-            <button onClick={onSignOut}>Sign out</button>
           </div>
         </Modal>
       )}

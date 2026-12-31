@@ -29,19 +29,27 @@ export function DailyLog() {
   const month = months.includes(saved) ? saved : '';
   const [kind, setKind] = useSession<Kind>('log-kind', 'all');
   const [search, setSearch] = useSession('log-search', '');
-  const [limit, setLimit] = useState(14);
+  const [limit, setLimit] = useSession('log-limit', 14);
+  const [expanded, setExpanded] = useSession<string[]>('log-expanded', []);
   const q = search.trim().toLowerCase();
-  const filtered = kind !== 'all' || !!q;
+  const entryFilter = kind !== 'all' || !!q;
+  const anyFilter = entryFilter || !!month;
   const shown = log
     .filter((d) => !month || monthOf(d.date) === month)
-    .map((d) => ({ d, entries: filtered ? d.entries.filter((e) => matches(e, kind, q)) : d.entries }))
-    .filter((x) => !filtered || x.entries.length > 0);
+    .map((d) => ({ d, entries: entryFilter ? d.entries.filter((e) => matches(e, kind, q)) : d.entries }))
+    .filter((x) => !entryFilter || x.entries.length > 0);
   const reset =
     <T,>(set: (v: T) => void) =>
     (v: T) => {
       set(v);
       setLimit(14);
     };
+  const clear = () => {
+    setMonth('');
+    setKind('all');
+    setSearch('');
+    setLimit(14);
+  };
 
   return (
     <div className="stack">
@@ -52,17 +60,14 @@ export function DailyLog() {
         </div>
         <PageAdd />
       </div>
-      {filtered && shown.length > 0 && (
+      {anyFilter && shown.length > 0 && (
         <p className="row">
-          <span className="small muted">Amounts below are filtered. Day totals stay complete.</span>
-          <button
-            className="btn small"
-            onClick={() => {
-              setMonth('');
-              setKind('all');
-              setSearch('');
-            }}
-          >
+          <span className="small muted">
+            {entryFilter
+              ? 'Amounts below are filtered. Day totals stay complete.'
+              : 'Showing one month. Day totals stay complete.'}
+          </span>
+          <button className="btn small" onClick={clear}>
             Clear filters
           </button>
         </p>
@@ -84,21 +89,19 @@ export function DailyLog() {
             </option>
           ))}
         </select>
+        {anyFilter && (
+          <button className="btn small" onClick={clear}>
+            Clear filters
+          </button>
+        )}
       </div>
       <Chips label="Show" value={kind} options={KINDS} onChange={reset(setKind)} />
       {shown.length === 0 ? (
-        filtered || month ? (
+        anyFilter ? (
           <Empty
             title="Nothing matches"
             action={
-              <button
-                className="btn"
-                onClick={() => {
-                  setMonth('');
-                  setKind('all');
-                  setSearch('');
-                }}
-              >
+              <button className="btn" onClick={clear}>
                 Clear filters
               </button>
             }
@@ -115,14 +118,28 @@ export function DailyLog() {
           {shown.slice(0, limit).map(({ d, entries }, i) => {
             const m = monthOf(d.date);
             const newMonth = !month && (i === 0 || monthOf(shown[i - 1].d.date) !== m);
+            const open = expanded.includes(d.date) || i === 0 || entryFilter;
             return (
               <li key={d.date} className="log-item">
                 {newMonth && (
                   <h2 className="log-month">
-                    {formatMonth(m)} <small>{fmt(ledger.month(m).earned)} pts earned</small>
+                    {formatMonth(m)}{' '}
+                    <small>
+                      {entryFilter ? 'Full month earned' : `${fmt(ledger.month(m).earned)} pts earned`}
+                      {entryFilter ? ` · ${fmt(ledger.month(m).earned)} pts` : ''}
+                    </small>
                   </h2>
                 )}
-                <details className="panel log-day" open={i === 0 || filtered}>
+                <details
+                  className="panel log-day"
+                  open={open}
+                  onToggle={(e) => {
+                    const next = e.currentTarget.open;
+                    setExpanded(
+                      next ? [...new Set([...expanded, d.date])] : expanded.filter((x) => x !== d.date),
+                    );
+                  }}
+                >
                   <summary>
                     <span className="date-chip" aria-hidden>
                       <strong>{parts(d.date).d}</strong>
@@ -140,8 +157,10 @@ export function DailyLog() {
                     </span>
                     <span className="log-nums">
                       <strong className={d.net < 0 ? 'spend' : 'pos'}>{signed(d.net)}</strong>
-                      {filtered && <small>Full-day total</small>}
-                      <small>{ledger.wallet.usable ? `Balance ${fmt(d.balance)}` : 'Wallet on hold'}</small>
+                      {entryFilter && <small>Full-day total</small>}
+                      <small>
+                        {ledger.wallet.usable ? `Balance after day ${fmt(d.balance)}` : 'Wallet on hold'}
+                      </small>
                     </span>
                   </summary>
                   <ul className="plain log-entries">
@@ -173,14 +192,16 @@ export function DailyLog() {
                           {e.status && <span className="sr-only"> {e.status}</span>}
                           {e.detail && <small>{e.detail}</small>}
                         </span>
-                        <span className={e.points < 0 ? 'spend' : e.points > 0 ? 'pos' : 'muted'}>
+                        <span
+                          className={`log-amount ${e.points < 0 ? 'spend' : e.points > 0 ? 'pos' : 'muted'}`}
+                        >
                           {signed(e.points)}
                         </span>
                       </li>
                     ))}
                   </ul>
                   <p className="small muted log-foot">
-                    {filtered && 'Full day: '}Earned {fmt(d.earned)} · Spent {fmt(d.spent)} ·{' '}
+                    {entryFilter && 'Full day: '}Earned {fmt(d.earned)} · Spent {fmt(d.spent)} ·{' '}
                     <button className="link" onClick={() => openDay(d.date)}>
                       Open day
                     </button>

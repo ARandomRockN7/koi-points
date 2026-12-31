@@ -164,13 +164,27 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
     setReview(null);
     requestAnimationFrame(() => {
       const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
-      (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+      (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
     });
+  };
+  const focusDelivery = () => {
+    const target = document.querySelector<HTMLElement>('#approved-rewards h2');
+    if (!target) return;
+    target.tabIndex = -1;
+    target.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
   };
   return (
     <Panel
       title={`Needs you${count + proposals.length ? ` (${count + proposals.length})` : ''}`}
       className="needs-you"
+      action={
+        deliveries > 0 ? (
+          <button type="button" className="btn small" onClick={focusDelivery}>
+            {deliveries} to deliver
+          </button>
+        ) : undefined
+      }
     >
       {proposals.length > 0 && (
         <ul className="plain divided">
@@ -191,16 +205,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
         </ul>
       )}
       {count === 0 && proposals.length === 0 ? (
-        <Empty
-          title="No decisions pending"
-          action={
-            deliveries > 0 ? (
-              <a className="link" href="#approved-rewards">
-                {deliveries} to deliver
-              </a>
-            ) : undefined
-          }
-        >
+        <Empty title="No decisions pending">
           {deliveries
             ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
             : 'New reward requests and finished bonus tasks will show up here.'}
@@ -214,12 +219,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
                 <span>
                   <span className="chip kind-fixed">Needs repair</span>{' '}
                   <strong>{p.id ?? 'Unknown purchase'}</strong> {p.quotedName}: {a.blocking ?? a.warning}
-                  {p.quotedPoints != null && usable && (
-                    <>
-                      {' '}
-                      · {fmt(p.quotedPoints)} pts · Balance after approval: {fmt(bal - (p.quotedPoints ?? 0))}
-                    </>
-                  )}
+                  {p.quotedPoints != null && usable && <> · Quoted {fmt(p.quotedPoints)} pts</>}
                 </span>
                 <span className="row">
                   <button className="btn small primary" onClick={() => setFixing(p)}>
@@ -257,10 +257,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
               extra={
                 <p className="small muted">
                   Requested by {p.requestedBy ?? 'someone'}
-                  {p.quotedPoints != null && ` · ${fmt(p.quotedPoints)} pts`}
-                  {usable &&
-                    p.quotedPoints != null &&
-                    ` · Balance after approval: ${fmt(bal - p.quotedPoints)}`}
+                  {p.quotedPoints != null && ` · Quoted ${fmt(p.quotedPoints)} pts`}
                 </p>
               }
               actions={
@@ -317,7 +314,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
             setTask(null);
             requestAnimationFrame(() => {
               const next = document.querySelector<HTMLElement>('.needs-you .btn.primary');
-              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+              (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
             });
           }}
         />
@@ -329,7 +326,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
             setFixing(null);
             requestAnimationFrame(() => {
               const next = document.querySelector<HTMLElement>('.repair-row .btn, .needs-you .btn.primary');
-              (next ?? document.querySelector<HTMLElement>('.needs-you'))?.focus();
+              (next ?? document.querySelector<HTMLElement>('.needs-you h2'))?.focus();
             });
           }}
         >
@@ -501,7 +498,7 @@ function PurchaseAction({
         </div>
         {kind !== 'fulfill' && (
           <div>
-            <dt>{kind === 'approve' ? `Spend ${fmt(cost)}` : `Return ${fmt(cost)}`}</dt>
+            <dt>{kind === 'approve' ? 'Balance after approval' : 'Balance after refund'}</dt>
             <dd data-testid="projected">{fmt(kind === 'approve' ? projected : bal + cost)}</dd>
           </div>
         )}

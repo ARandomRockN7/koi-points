@@ -5,8 +5,8 @@ import { fmt, funding } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
-import { ArchiveHabitButton, DeleteHabitButton, HabitEditor } from './Habits';
-import { dayHint, goalView } from './presentation';
+import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
+import { dayHint, goalView, type GoalView } from './presentation';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
 export const weekOf = (d: string) => {
@@ -65,8 +65,32 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
   );
 }
 
+export function OpenGoalFacts({ goal }: { goal: GoalView }) {
+  const order = goal.orders.length === 1 ? goal.orders[0] : undefined;
+  return (
+    <dl className="kv">
+      {order && (
+        <div>
+          <dt>{order.status === 'Approved' ? 'Spent' : 'Quoted'}</dt>
+          <dd>{order.quotedPoints == null ? 'Needs review' : fmt(order.quotedPoints)}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Available</dt>
+        <dd>{fmt(goal.available)}</dd>
+      </div>
+      {order?.status === 'Approved' && (
+        <div>
+          <dt>Delivery</dt>
+          <dd>Awaiting delivery</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 export function GoalCard() {
-  const { ledger, state, requestReward, canMark, go, openReward, user } = useApp();
+  const { ledger, state, requestReward, canMark, go, openReward, openRewardGroup, user } = useApp();
   const g = goalView({
     data: state.data,
     usable: ledger.wallet.usable,
@@ -97,24 +121,28 @@ export function GoalCard() {
         <CategoryIcon category={r.category} /> {r.name}
       </p>
       <p className="small">{g.guidance}</p>
-      {g.kind !== 'unavailable' && (
-        <>
-          <Bar value={f.ratio} label={`${r.name} funding`} />
-          <dl className="kv">
-            <div>
-              <dt>Cost</dt>
-              <dd>{fmt(r.cost)}</dd>
-            </div>
-            <div>
-              <dt>Available</dt>
-              <dd>{fmt(ledger.wallet.available)}</dd>
-            </div>
-            <div>
-              <dt>Still needed</dt>
-              <dd>{fmt(f.needed)}</dd>
-            </div>
-          </dl>
-        </>
+      {g.orders.length ? (
+        <OpenGoalFacts goal={g} />
+      ) : (
+        r.availability === 'Available' && (
+          <>
+            <Bar value={f.ratio} label={`${r.name} funding`} />
+            <dl className="kv">
+              <div>
+                <dt>Cost</dt>
+                <dd>{fmt(r.cost)}</dd>
+              </div>
+              <div>
+                <dt>Available</dt>
+                <dd>{fmt(ledger.wallet.available)}</dd>
+              </div>
+              <div>
+                <dt>Still needed</dt>
+                <dd>{fmt(f.needed)}</dd>
+              </div>
+            </dl>
+          </>
+        )
       )}
       <div className="row">
         {g.action === 'request' && (
@@ -128,7 +156,7 @@ export function GoalCard() {
           </button>
         )}
         {g.action === 'orders' && (
-          <button className="btn" onClick={() => go('rewards')}>
+          <button className="btn" onClick={() => openRewardGroup(r.id)}>
             {g.orders.length} open requests
           </button>
         )}
@@ -141,7 +169,7 @@ export function GoalCard() {
 }
 
 function GoalStrip() {
-  const { ledger, state, canMark, go, openReward, requestReward, user } = useApp();
+  const { ledger, state, canMark, go, openReward, openRewardGroup, requestReward, user } = useApp();
   const g = goalView({
     data: state.data,
     usable: ledger.wallet.usable,
@@ -156,12 +184,13 @@ function GoalStrip() {
       </p>
     );
   const label = g.reward ? g.reward.name : 'Reward goal';
-  const detail = g.kind === 'none' ? g.guidance : g.guidance;
+  const detail = g.kind === 'short' ? `${fmt(g.needed)} pts to go` : g.guidance;
   return (
     <button
       className="goal-strip"
       onClick={() => {
         if (g.action === 'order') openReward(g.orders[0].key);
+        else if (g.action === 'orders' && g.reward) openRewardGroup(g.reward.id);
         else if (g.action === 'request' && g.reward) requestReward(g.reward.id);
         else if (g.kind === 'short' || g.kind === 'funded')
           document.querySelector('.goal')?.scrollIntoView({ block: 'center' });
@@ -171,14 +200,7 @@ function GoalStrip() {
       <span>
         Goal: <strong>{label}</strong>
       </span>
-      <span>
-        {g.kind === 'short' && g.reward
-          ? `${fmt(g.needed)} pts to go`
-          : g.kind === 'funded'
-            ? 'Ready to request'
-            : detail}{' '}
-        ›
-      </span>
+      <span>{detail} ›</span>
     </button>
   );
 }
@@ -199,26 +221,31 @@ function DateHead() {
     <div className="date-block">
       <div className="date-head">
         <div className="date-title">
-          <h1>{heading}</h1>
+          <div className="date-pick">
+            <h1>
+              {heading}
+              <Icon name="down" size={16} />
+            </h1>
+            <input
+              ref={picker}
+              className="date-overlay"
+              type="date"
+              aria-label="Choose a date"
+              value={date}
+              onClick={() => {
+                try {
+                  picker.current?.showPicker();
+                } catch {}
+              }}
+              onChange={(e) => isIsoDate(e.target.value) && setDate(e.target.value)}
+            />
+          </div>
           <p className="date-sub" data-testid="selected-date">
             <Icon name="calendar" size={16} />
             {formatDate(date, 'long')}
             {offset < 0 && <span className="pill">Past day</span>}
             {offset > 0 && <span className="pill">Planning</span>}
           </p>
-          <input
-            ref={picker}
-            className="date-overlay"
-            type="date"
-            aria-label="Choose a date"
-            value={date}
-            onClick={() => {
-              try {
-                picker.current?.showPicker();
-              } catch {}
-            }}
-            onChange={(e) => isIsoDate(e.target.value) && setDate(e.target.value)}
-          />
         </div>
         <div className="date-actions">
           <button
@@ -231,13 +258,13 @@ function DateHead() {
           <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
             <Icon name="right" size={18} />
           </button>
-          {date !== today && (
-            <button className="btn small" onClick={() => setDate(today)}>
-              Back to today
-            </button>
-          )}
           <PageAdd />
         </div>
+        {date !== today && (
+          <button className="btn small return-today" onClick={() => setDate(today)}>
+            Back to today
+          </button>
+        )}
       </div>
       <div className="week-strip" role="group" aria-label="This week">
         {weekOf(date).map((d) => {
@@ -247,7 +274,7 @@ function DateHead() {
               key={d}
               className={`strip-day ${d === today ? 'is-today' : ''}`}
               aria-pressed={d === date}
-              aria-label={`${WEEKDAYS[weekday(d)][0]}${parts(d).d}${x.perfect ? '★' : ''} ${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
+              aria-label={`${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
               onClick={() => setDate(d)}
             >
               <small>{WEEKDAYS[weekday(d)][0]}</small>
@@ -343,6 +370,7 @@ export function Today() {
                 <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
                   <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
                   <span className="sr-only"> · Show day breakdown</span>
+                  <Icon name="right" size={16} />
                 </button>
               </div>
               <p>
@@ -374,6 +402,7 @@ export function Today() {
                 <button type="button" aria-haspopup="dialog" onClick={() => setBreakdown(true)}>
                   <span data-testid="day-earned">+{fmt(day.earned)} pts</span>
                   <span className="sr-only"> · Show day breakdown</span>
+                  <Icon name="right" size={16} />
                 </button>
               </div>
               <p>
@@ -389,7 +418,7 @@ export function Today() {
 
         {ledger.wallet.daysMarked === 0 && canMark && !future && habits.length > 0 && (
           <p className="alert info">
-            Welcome! Tap the check on the first habit you finish to start earning points.
+            Use the right check for Done. The dashed check on the left records Missed.
           </p>
         )}
 
@@ -436,17 +465,20 @@ export function Today() {
           </Empty>
         ) : (
           <>
-            <ul className="habit-list" aria-label="Habits">
-              {shown.map((h) => (
-                <HabitRow
-                  key={`${date}-${h.id}`}
-                  habit={h}
-                  date={date}
-                  future={future}
-                  focused={focusHabit === h.id}
-                />
-              ))}
-            </ul>
+            <div className="mark-block">
+              {canMark && !future && shown.length > 0 && <MarkKey />}
+              <ul className="habit-list" aria-label="Habits">
+                {shown.map((h) => (
+                  <HabitRow
+                    key={`${date}-${h.id}`}
+                    habit={h}
+                    date={date}
+                    future={future}
+                    focused={focusHabit === h.id}
+                  />
+                ))}
+              </ul>
+            </div>
             {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
           </>
         )}
@@ -530,6 +562,15 @@ function TaskDone({ id, done }: { id: string; done: boolean }) {
     >
       {done ? 'Not done yet' : 'I did it'}
     </button>
+  );
+}
+
+export function MarkKey() {
+  return (
+    <div className="mark-key" data-testid="mark-key" aria-hidden="true">
+      <span>Missed</span>
+      <span>Done</span>
+    </div>
   );
 }
 
@@ -626,12 +667,9 @@ export function HabitRow({
         {habit.definition && <p>{habit.definition}</p>}
         <p className="meta">
           <span>{habit.category || 'General'}</span>
-          {habit.type === 'Daily Task' && <span className="chip alt">Daily task</span>}
+          {catalogKind(habit) !== 'Habit' && <span className="chip alt">{catalogKind(habit)}</span>}
           <span className="pts">{fmt(points)} pts</span>
-          <span
-            id={descId}
-            className={`status-text ${canMark && !future && (status === 'Done' || !status) ? 'sr-only' : ''}`}
-          >
+          <span id={descId} className="status-text">
             {stateLabel}
           </span>
           {saving && <span className="saving-text">Saving…</span>}
@@ -736,8 +774,15 @@ export function HabitRow({
                 >
                   Edit habit
                 </button>
-                <ArchiveHabitButton habit={habit} />
-                <DeleteHabitButton habit={habit} />
+                <details className="manage-actions">
+                  <summary>Manage habit</summary>
+                  <p className="small muted">Archive keeps past marks and points.</p>
+                  <ArchiveHabitButton habit={habit} onDone={() => setMenu(false)} />
+                  <div className="delete-zone">
+                    <p className="small">Delete removes check-ins and recalculates points.</p>
+                    <DeleteHabitButton habit={habit} onDone={() => setMenu(false)} />
+                  </div>
+                </details>
               </>
             )}
           </div>
