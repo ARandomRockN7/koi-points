@@ -1,10 +1,10 @@
 ---
-description: Keep Khoi’s points fast, legible and reliable across Family and Practice when editing React views or browser tests.
+description: Keep KoiPoints fast, legible and reliable across Family and Practice when editing React views or browser tests.
 globs: "src/client/**/*,e2e/**/*.ts"
 alwaysApply: false
 ---
 
-# Khoi’s points
+# KoiPoints
 
 - The product is a family habit and reward tracker. Optimize the first screen for a single clear check-in. Show daily earnings, available points and reward cost as distinct quantities.
 - Reuse the existing React, TypeScript, CSS variables, native dialog stack, form primitives, command queue, revision handling and test helpers. Keep user-facing copy short and neutral.

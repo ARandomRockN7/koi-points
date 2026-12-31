@@ -45,7 +45,7 @@ export function App() {
     return () => window.removeEventListener('khoi:signed-out', out);
   }, [load]);
 
-  if (error) return <FullMessage title="Can’t open Khoi’s points" text={error} retry={load} />;
+  if (error) return <FullMessage title="Can’t open KoiPoints" text={error} retry={load} />;
   if (!session) return <FullMessage title="Loading…" />;
   if (!session.user || location.hash.startsWith('#invite='))
     return (
@@ -624,7 +624,7 @@ function Workspace({
         <div className="topbar-inner">
           <span className="brand">
             <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
-            Khoi’s points
+            KoiPoints
           </span>
           <button className={`ws-switch ${profile}`} onClick={onSwitch} title="Switch workspace">
             {profile === 'practice' ? (

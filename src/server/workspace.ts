@@ -1108,7 +1108,7 @@ export class Workspace {
   }
 
   private checkBackup(b: any) {
-    if (!b || b.format !== BACKUP_FORMAT) fail('This is not a Khoi points backup.');
+    if (!b || b.format !== BACKUP_FORMAT) fail('This is not a KoiPoints backup.');
     if (b.version !== BACKUP_VERSION) fail(`Unsupported backup version ${String(b.version)}.`);
     if (!(b.schemaVersion <= SCHEMA_VERSION)) fail('This backup comes from a newer version of the app.');
     if (b.profile !== this.profile)
