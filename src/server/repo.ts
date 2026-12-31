@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { asWeekStart } from '../domain/dates';
 import type { Db, Row } from './db';
+import { readRepeatMode, readWeekdays } from './look';
 import type {
   ActionRecord,
   BonusTask,
@@ -138,6 +139,10 @@ export class Repo {
       sortOrder: r.sort_order,
       rates: rates.get(r.id) ?? [],
       assignedTo: assigned.get(r.id) ?? [],
+      repeatMode: readRepeatMode(r.repeat_mode),
+      weekdays: readWeekdays(r.weekdays),
+      icon: r.icon ?? null,
+      photo: r.photo ?? null,
     }));
   }
 
@@ -173,6 +178,10 @@ export class Repo {
         notes: h.notes,
         draft: h.draft,
         sort_order: h.sortOrder,
+        repeat_mode: h.repeatMode ?? 'daily',
+        weekdays: JSON.stringify(h.weekdays ?? []),
+        icon: h.icon ?? null,
+        photo: h.photo ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -323,10 +332,26 @@ export class Repo {
       cost: r.cost,
       availability: r.availability,
       notes: r.notes,
+      icon: r.icon ?? null,
+      photo: r.photo ?? null,
     }));
   }
   putReward(r: Reward) {
-    this.db.insert('rewards', { workspace: this.ws, ...r }, 'INSERT OR REPLACE');
+    this.db.insert(
+      'rewards',
+      {
+        workspace: this.ws,
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        cost: r.cost,
+        availability: r.availability,
+        notes: r.notes,
+        icon: r.icon ?? null,
+        photo: r.photo ?? null,
+      },
+      'INSERT OR REPLACE',
+    );
   }
 
   tasks(): BonusTask[] {
@@ -341,6 +366,8 @@ export class Repo {
       approvedBy: r.approved_by,
       notes: r.notes,
       person: r.person ?? '',
+      icon: r.icon ?? null,
+      photo: r.photo ?? null,
     }));
   }
   proposals() {
@@ -362,6 +389,8 @@ export class Repo {
       status: r.status,
       dueDate: r.due_date,
       person: r.person ?? '',
+      icon: r.icon ?? null,
+      photo: r.photo ?? null,
     }));
   }
   putProject(p: {
@@ -371,6 +400,8 @@ export class Repo {
     status: string;
     dueDate: string | null;
     person: string;
+    icon?: string | null;
+    photo?: string | null;
   }) {
     this.db.insert(
       'projects',
@@ -382,6 +413,8 @@ export class Repo {
         status: p.status,
         due_date: p.dueDate,
         person: p.person,
+        icon: p.icon ?? null,
+        photo: p.photo ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -428,6 +461,8 @@ export class Repo {
         approved_by: t.approvedBy,
         notes: t.notes,
         person: t.person ?? '',
+        icon: t.icon ?? null,
+        photo: t.photo ?? null,
       },
       'INSERT OR REPLACE',
     );

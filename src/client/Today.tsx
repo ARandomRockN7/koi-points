@@ -11,7 +11,8 @@ import {
   WEEKDAYS,
 } from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
-import { fmt, funding } from '../domain/scoring';
+import { ItemLookButton } from './ItemLook';
+import { fmt, funding, scheduleLabel } from '../domain/scoring';
 import type { Habit } from '../domain/types';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
@@ -40,15 +41,12 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
       </div>
     );
   return (
-    <details className={`wallet ${compact ? 'compact' : ''}`} open={sheet || undefined}>
-      <summary>
-        <span className="wallet-main">
-          <span className="label">Available</span>
-          <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
-          <span className="unit">points</span>
-        </span>
-        <span className="wallet-more">Details</span>
-      </summary>
+    <div className={`wallet ${compact ? 'compact' : ''}`}>
+      <div className="wallet-main">
+        <span className="label">Available</span>
+        <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
+        <span className="unit">points</span>
+      </div>
       <dl className="wallet-grid">
         <div>
           <dt>Lifetime earned</dt>
@@ -68,7 +66,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
         {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
       </p>
-    </details>
+    </div>
   );
 }
 
@@ -125,7 +123,7 @@ export function GoalCard() {
   return (
     <Panel title="Reward goal" className="goal">
       <p className="goal-name">
-        <CategoryIcon category={r.category} /> {r.name}
+        <CategoryIcon category={r.category} icon={r.icon} photo={r.photo} /> {r.name}
       </p>
       <p className="small">{g.guidance}</p>
       {g.orders.length ? (
@@ -227,6 +225,46 @@ function DateHead() {
           : formatDate(date, 'short');
   return (
     <div className="date-block">
+      <div className="week-strip" role="group" aria-label="This week">
+        {weekOf(date, weekStart).map((d) => {
+          const x = ledger.day(d);
+          return (
+            <button
+              key={d}
+              className={`strip-day ${d === today ? 'is-today' : ''}`}
+              aria-pressed={d === date}
+              aria-label={`${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
+              onClick={() => setDate(d)}
+            >
+              <small>{WEEKDAYS[weekday(d)][0]}</small>
+              <strong>{parts(d).d}</strong>
+              <span className={`strip-dot ${x.perfect ? 'perfect' : x.recorded ? 'on' : ''}`} aria-hidden>
+                {x.perfect ? '★' : ''}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="date-nav">
+        {date !== today && (
+          <button className="btn small return-today" onClick={() => setDate(today)}>
+            Back to today
+          </button>
+        )}
+        <div className="date-actions">
+          <button
+            className="strip-arrow"
+            aria-label="Previous day"
+            onClick={() => setDate(addDays(date, -1))}
+          >
+            <Icon name="left" size={18} />
+          </button>
+          <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
+            <Icon name="right" size={18} />
+          </button>
+        </div>
+      </div>
+      <LearnerPick />
       <div className="date-head">
         <div className="date-title">
           <div className="date-pick">
@@ -256,63 +294,56 @@ function DateHead() {
           </p>
         </div>
         <div className="date-actions">
-          <button
-            className="strip-arrow"
-            aria-label="Previous day"
-            onClick={() => setDate(addDays(date, -1))}
-          >
-            <Icon name="left" size={18} />
-          </button>
-          <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
-            <Icon name="right" size={18} />
-          </button>
           <PageAdd />
         </div>
-        {date !== today && (
-          <button className="btn small return-today" onClick={() => setDate(today)}>
-            Back to today
-          </button>
-        )}
-      </div>
-      <div className="week-strip" role="group" aria-label="This week">
-        {weekOf(date, weekStart).map((d) => {
-          const x = ledger.day(d);
-          return (
-            <button
-              key={d}
-              className={`strip-day ${d === today ? 'is-today' : ''}`}
-              aria-pressed={d === date}
-              aria-label={`${formatDate(d, 'long')}${x.perfect ? ', perfect day' : x.recorded ? ', has marks' : ''}`}
-              onClick={() => setDate(d)}
-            >
-              <small>{WEEKDAYS[weekday(d)][0]}</small>
-              <strong>{parts(d).d}</strong>
-              <span className={`strip-dot ${x.perfect ? 'perfect' : x.recorded ? 'on' : ''}`} aria-hidden>
-                {x.perfect ? '★' : ''}
-              </span>
-            </button>
-          );
-        })}
       </div>
     </div>
   );
 }
 
+function LearnerPick() {
+  const { state, learnerId, setLearnerId, user } = useApp();
+  const [open, setOpen] = useState(false);
+  const learners = state.data.learners ?? [];
+  if (user.role === 'learner' || learners.length < 2) return null;
+  const current = learners.find((l) => l.id === learnerId) ?? learners[0]!;
+  return (
+    <>
+      <button
+        type="button"
+        className="learner-pick"
+        aria-haspopup="dialog"
+        aria-label={`Learner ${current.name}`}
+        onClick={() => setOpen(true)}
+      >
+        <span>{current.name}</span>
+        <Icon name="down" size={16} />
+      </button>
+      {open && (
+        <Modal title="Choose a learner" onClose={() => setOpen(false)}>
+          <div className="menu-list">
+            {learners.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                aria-pressed={learnerId === l.id}
+                onClick={() => {
+                  setLearnerId(l.id);
+                  setOpen(false);
+                }}
+              >
+                {l.name}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 export function Today() {
-  const {
-    ledger,
-    date,
-    today,
-    canMark,
-    isReviewer,
-    addHabit,
-    go,
-    focusHabit,
-    state,
-    learnerId,
-    setLearnerId,
-    user,
-  } = useApp();
+  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
   const future = date > today;
@@ -376,21 +407,6 @@ export function Today() {
     <div className="today-layout">
       <div className="today-main">
         <DateHead />
-        {user.role !== 'learner' && (state.data.learners?.length ?? 0) > 1 && (
-          <div className="chips wrap" role="group" aria-label="Learner">
-            {state.data.learners.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                className="filter-chip"
-                aria-pressed={learnerId === l.id}
-                onClick={() => setLearnerId(l.id)}
-              >
-                {l.name}
-              </button>
-            ))}
-          </div>
-        )}
 
         {emptyDay || future ? (
           <div className={`day-summary kp-day${day.perfect ? ' is-perfect' : ''}`} data-testid="day-summary">
@@ -680,7 +696,14 @@ export function HabitRow({
       className={`habit ${status ? status.toLowerCase() : 'unmarked'} ${focused ? 'focused' : ''} ${saving ? 'saving' : ''}`}
       aria-busy={saving || undefined}
     >
-      <CategoryIcon category={habit.category} />
+      <ItemLookButton
+        kind="habit"
+        id={habit.id}
+        name={habit.name}
+        category={habit.category}
+        icon={habit.icon}
+        photo={habit.photo}
+      />
       <div className="habit-text">
         <h3>
           {canMark && !inDialog && !future ? (
@@ -703,6 +726,7 @@ export function HabitRow({
         <p className="meta">
           <span>{habit.category || 'General'}</span>
           {catalogKind(habit) !== 'Habit' && <span className="chip alt">{catalogKind(habit)}</span>}
+          <span>{scheduleLabel(habit)}</span>
           <span className="pts">{fmt(points)} pts</span>
           <span id={descId} className="status-text">
             {stateLabel}

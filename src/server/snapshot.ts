@@ -143,6 +143,10 @@ export function normalizeSnapshot(
         ? [{ effectiveDate: startDate ?? '1900-01-01', points: r.points, origin: 'import' }]
         : [],
       assignedTo: [],
+      repeatMode: 'daily',
+      weekdays: [],
+      icon: null,
+      photo: null,
     };
   });
 
@@ -158,6 +162,8 @@ export function normalizeSnapshot(
       cost: r.cost,
       availability: r.availability,
       notes: text(r.notes),
+      icon: null,
+      photo: null,
     };
   });
 
@@ -184,6 +190,8 @@ export function normalizeSnapshot(
       approvedBy: strayApprover ? null : approvedBy,
       notes: text(r.notes),
       person: text(r.person) ?? '',
+      icon: null,
+      photo: null,
     };
   });
 

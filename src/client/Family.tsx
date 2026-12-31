@@ -6,6 +6,7 @@ import { Accounts, MyAccount } from './Accounts';
 import { api } from './api';
 import { DataTools } from './DataTools';
 import { PageAdd } from './Extras';
+import { ItemLookButton, LookFields } from './ItemLook';
 import { LaterRate } from './Habits';
 import { reviewQueue } from './presentation';
 import { PurchaseItem } from './Rewards';
@@ -279,6 +280,14 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
             <li key={t.id} className="purchase">
               <div className="purchase-head">
                 <div>
+                  <ItemLookButton
+                    kind="task"
+                    id={t.id}
+                    name={t.name}
+                    category={t.category}
+                    icon={t.icon}
+                    photo={t.photo}
+                  />
                   <strong>{t.name}</strong>
                   <small className="muted">
                     {' '}
@@ -754,6 +763,14 @@ function Tasks() {
     <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
       <div className="purchase-head">
         <div>
+          <ItemLookButton
+            kind="task"
+            id={t.id}
+            name={t.name}
+            category={t.category}
+            icon={t.icon}
+            photo={t.photo}
+          />
           <strong>{t.name}</strong>
           <small className="muted">
             {' '}
@@ -889,12 +906,14 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
     definition: '',
     notes: '',
   });
+  const [look, setLook] = useState({ icon: null as string | null, photo: null as string | null });
   return (
     <CommandForm
       submit="Add task"
       onDone={onDone}
-      onSubmit={() => run('task.create', { ...v, points: num(v.points) })}
+      onSubmit={() => run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo })}
     >
+      <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
       </Field>

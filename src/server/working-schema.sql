@@ -28,6 +28,10 @@ CREATE TABLE habits (
   notes TEXT,
   draft INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
+  repeat_mode TEXT NOT NULL DEFAULT 'daily' CHECK (repeat_mode IN ('daily', 'weekdays', 'occasional')),
+  weekdays TEXT NOT NULL DEFAULT '[]',
+  icon TEXT,
+  photo TEXT,
   PRIMARY KEY (workspace, id),
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
@@ -100,6 +104,8 @@ CREATE TABLE rewards (
   cost INTEGER NOT NULL CHECK (cost BETWEEN 1 AND 1000000),
   availability TEXT NOT NULL CHECK (availability IN ('Available', 'Paused', 'Retired')),
   notes TEXT,
+  icon TEXT,
+  photo TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -115,6 +121,8 @@ CREATE TABLE bonus_tasks (
   approved_by TEXT,
   notes TEXT,
   person TEXT NOT NULL DEFAULT '',
+  icon TEXT,
+  photo TEXT,
   PRIMARY KEY (workspace, id)
 );
 
@@ -138,6 +146,8 @@ CREATE TABLE projects (
   status TEXT NOT NULL CHECK (status IN ('Planned', 'Doing', 'Done')),
   due_date TEXT,
   person TEXT NOT NULL DEFAULT '',
+  icon TEXT,
+  photo TEXT,
   PRIMARY KEY (workspace, id)
 );
 

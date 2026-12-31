@@ -76,7 +76,31 @@ const CATEGORY: [RegExp, string][] = [
   [/milestone/i, 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'],
 ];
 
-export function CategoryIcon({ category, large }: { category: string | null | undefined; large?: boolean }) {
+export function CategoryIcon({
+  category,
+  large,
+  icon,
+  photo,
+}: {
+  category: string | null | undefined;
+  large?: boolean;
+  icon?: string | null;
+  photo?: string | null;
+}) {
+  const size = large ? 28 : 20;
+  if (photo)
+    return (
+      <span className={`cat-icon photo ${large ? 'large' : ''}`} aria-hidden="true">
+        <img src={photo} alt="" width={size} height={size} />
+      </span>
+    );
+  if (icon && icon in PATHS) {
+    return (
+      <span className={`cat-icon ${large ? 'large' : ''}`} aria-hidden="true">
+        <Icon name={icon as IconName} size={size} />
+      </span>
+    );
+  }
   const c = category?.trim() || 'General';
   const path = CATEGORY.find(([re]) => re.test(c))?.[1];
   return (
@@ -84,8 +108,8 @@ export function CategoryIcon({ category, large }: { category: string | null | un
       {path ? (
         <svg
           viewBox="0 0 24 24"
-          width={large ? 28 : 20}
-          height={large ? 28 : 20}
+          width={size}
+          height={size}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.85"

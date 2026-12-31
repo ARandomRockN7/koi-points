@@ -14,6 +14,10 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'notes',
       'draft',
       'sort_order',
+      'repeat_mode',
+      'weekdays',
+      'icon',
+      'photo',
     ],
   },
   habit_rates: {
@@ -42,7 +46,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
   days: { pk: ['day_id'], cols: ['day_id', 'date', 'perfect_rate'] },
-  rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes'] },
+  rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes', 'icon', 'photo'] },
   bonus_tasks: {
     pk: ['id'],
     cols: [
@@ -56,6 +60,8 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'approved_by',
       'notes',
       'person',
+      'icon',
+      'photo',
     ],
   },
   reward_proposals: {
@@ -64,7 +70,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
   },
   projects: {
     pk: ['id'],
-    cols: ['id', 'name', 'notes', 'status', 'due_date', 'person'],
+    cols: ['id', 'name', 'notes', 'status', 'due_date', 'person', 'icon', 'photo'],
   },
   purchases: {
     pk: ['key'],

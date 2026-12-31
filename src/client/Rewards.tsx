@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../domain/dates';
 import { fmt, funding, percent } from '../domain/scoring';
 import { CategoryIcon, Icon } from './icons';
+import { ItemLookButton, LookFields } from './ItemLook';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
 import { PageAdd } from './Extras';
 import { goalView, openOrders } from './presentation';
@@ -64,7 +65,15 @@ export function RequestForm({ rewardId, onDone }: { rewardId: string; onDone: ()
       onSubmit={() => run('purchase.request', { rewardId, notes, expectedCost: quoted })}
     >
       <div className="reward-hero">
-        <CategoryIcon category={r.category} large />
+        <ItemLookButton
+          kind="reward"
+          id={r.id}
+          name={r.name}
+          category={r.category}
+          icon={r.icon}
+          photo={r.photo}
+          large
+        />
         <strong>{r.name}</strong>
       </div>
       <dl className="kv">
@@ -123,7 +132,15 @@ function FeaturedGoal() {
   return (
     <section className="featured goal" aria-label="Your goal">
       <div className="reward-hero">
-        <CategoryIcon category={r.category} large />
+        <ItemLookButton
+          kind="reward"
+          id={r.id}
+          name={r.name}
+          category={r.category}
+          icon={r.icon}
+          photo={r.photo}
+          large
+        />
         <div>
           <span className="chip gold">★ Your goal</span>
           <h2>{r.name}</h2>
@@ -252,7 +269,14 @@ export function Rewards() {
     const live = r.availability === 'Available';
     return (
       <li key={r.id} className={`reward ${goal ? 'is-goal' : ''} ${live ? '' : 'off'}`}>
-        <CategoryIcon category={r.category} />
+        <ItemLookButton
+          kind="reward"
+          id={r.id}
+          name={r.name}
+          category={r.category}
+          icon={r.icon}
+          photo={r.photo}
+        />
         <div className="reward-info">
           <h3>{r.name}</h3>
           <p className="cost">
@@ -494,13 +518,17 @@ export function RewardForm({ reward, onDone }: { reward?: Reward; onDone: () => 
     notes: reward?.notes ?? '',
   });
   const [avail, setAvail] = useState(reward?.availability ?? 'Available');
+  const [look, setLook] = useState({ icon: reward?.icon ?? null, photo: reward?.photo ?? null });
   return (
     <div className="stack">
       <CommandForm
         submit="Save reward"
         onDone={onDone}
-        onSubmit={() => run('reward.save', { id: reward?.id, ...v, cost: num(v.cost) })}
+        onSubmit={() =>
+          run('reward.save', { id: reward?.id, ...v, cost: num(v.cost), icon: look.icon, photo: look.photo })
+        }
       >
+        <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
         <Field label="Name">
           <input required maxLength={120} {...bind('name')} />
         </Field>
