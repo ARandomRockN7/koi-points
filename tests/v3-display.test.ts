@@ -11,6 +11,7 @@ function sample(): WorkspaceData {
       timeZone: 'America/Los_Angeles',
       selectedRewardId: 'R1',
       learnerName: 'Demo',
+      weekStart: 0,
       initialized: true,
       openingDate: null,
       revision: 1,

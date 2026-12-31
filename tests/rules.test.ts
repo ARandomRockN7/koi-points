@@ -7,6 +7,8 @@ import {
   isIsoDate,
   localToday,
   monthDays,
+  weekdayOrder,
+  weekDates,
 } from '../src/domain/dates';
 import {
   enterMeeting,
@@ -202,6 +204,35 @@ describe('dates and reviews', () => {
     expect(excelSerialToDate(46254)).toBe('2026-08-20');
     expect(excelSerialToDate(0, true)).toBe('1904-01-01');
     expect(excelSerialToDate(46254.5)).toBeNull();
+    expect(weekDates('2027-01-03', 0)).toEqual([
+      '2027-01-03',
+      '2027-01-04',
+      '2027-01-05',
+      '2027-01-06',
+      '2027-01-07',
+      '2027-01-08',
+      '2027-01-09',
+    ]);
+    expect(weekDates('2027-01-03', 1)[0]).toBe('2026-12-28');
+    expect(weekDates('2027-01-03', 6)[0]).toBe('2027-01-02');
+    expect(weekdayOrder(1).map((d) => d.slice(0, 3))).toEqual([
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Sun',
+    ]);
+    expect(weekdayOrder(6).map((d) => d.slice(0, 3))).toEqual([
+      'Sat',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+    ]);
   });
 
   it('records leap days and 2031', () => {

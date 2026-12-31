@@ -147,6 +147,7 @@ export const WORKSPACE_COLS = [
   'time_zone',
   'selected_reward_id',
   'learner_name',
+  'week_start',
   'initialized',
   'opening_date',
   'revision',

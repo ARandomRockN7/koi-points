@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { asWeekStart } from '../domain/dates';
 import type { Db, Row } from './db';
 import type {
   ActionRecord,
@@ -80,6 +81,7 @@ export class Repo {
       timeZone: r.time_zone,
       selectedRewardId: r.selected_reward_id,
       learnerName: r.learner_name,
+      weekStart: asWeekStart(r.week_start),
       initialized: !!r.initialized,
       openingDate: r.opening_date,
       revision: r.revision,
@@ -89,10 +91,11 @@ export class Repo {
   updateSettings(p: Partial<Settings>) {
     const s = { ...this.settings(), ...p };
     this.db.run(
-      'UPDATE workspace SET time_zone=?, selected_reward_id=?, learner_name=?, initialized=?, opening_date=? WHERE workspace=?',
+      'UPDATE workspace SET time_zone=?, selected_reward_id=?, learner_name=?, week_start=?, initialized=?, opening_date=? WHERE workspace=?',
       s.timeZone,
       s.selectedRewardId,
       s.learnerName,
+      asWeekStart(s.weekStart),
       s.initialized,
       s.openingDate,
       this.ws,

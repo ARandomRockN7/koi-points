@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addDays, formatDate, monthOf } from '../domain/dates';
+import { addDays, asWeekStart, daysFromWeekStart, formatDate, monthOf, weekdayOrder } from '../domain/dates';
 import { PROJECT_STATUSES, type Project, type ProjectStatus } from '../domain/types';
 import { CommandForm, Empty, Field, Modal, useApp, useForm } from './ui';
 
@@ -50,10 +50,9 @@ function ProjectForm({ project, onDone }: { project?: Project; onDone: () => voi
   );
 }
 
-function monthDays(month: string) {
+function monthDays(month: string, weekStart: number) {
   const start = `${month}-01`;
-  const first = new Date(`${start}T12:00:00`);
-  const lead = (first.getDay() + 6) % 7;
+  const lead = daysFromWeekStart(start, asWeekStart(weekStart));
   const days: string[] = [];
   for (let i = 0; i < lead; i++) days.push('');
   let cursor = start;
@@ -67,6 +66,7 @@ function monthDays(month: string) {
 export function Projects() {
   const { state, today, isReviewer, run } = useApp();
   const projects = state.data.projects ?? [];
+  const weekStart = asWeekStart(state.data.settings.weekStart);
   const [view, setView] = useState<'board' | 'calendar'>('board');
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<Project | 'new' | null>(null);
@@ -180,12 +180,12 @@ export function Projects() {
             </button>
           </div>
           <div className="project-month">
-            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+            {weekdayOrder(weekStart).map((day) => (
               <span key={day} className="small muted">
-                {day}
+                {day.slice(0, 3)}
               </span>
             ))}
-            {monthDays(month).map((day, index) => (
+            {monthDays(month, weekStart).map((day, index) => (
               <div key={day || `empty-${index}`} className={`project-day ${day === today ? 'today' : ''}`}>
                 {day && <span className="small">{Number(day.slice(8))}</span>}
                 {(byDay.get(day) ?? []).map((project) => (

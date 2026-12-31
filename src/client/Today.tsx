@@ -1,5 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { addDays, diffDays, formatDate, isIsoDate, parts, weekday, WEEKDAYS } from '../domain/dates';
+import {
+  addDays,
+  asWeekStart,
+  diffDays,
+  formatDate,
+  isIsoDate,
+  parts,
+  weekday,
+  weekDates,
+  WEEKDAYS,
+} from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
 import { fmt, funding } from '../domain/scoring';
 import type { Habit } from '../domain/types';
@@ -9,10 +19,7 @@ import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from 
 import { dayHint, goalView, type GoalView } from './presentation';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
-export const weekOf = (d: string) => {
-  const start = addDays(d, -weekday(d));
-  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
-};
+export const weekOf = (d: string, weekStart: number = 0) => weekDates(d, asWeekStart(weekStart));
 
 export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean }) {
   const { ledger, openQueue, isReviewer } = useApp();
@@ -206,7 +213,8 @@ function GoalStrip() {
 }
 
 function DateHead() {
-  const { ledger, date, setDate, today } = useApp();
+  const { ledger, date, setDate, today, state } = useApp();
+  const weekStart = asWeekStart(state.data.settings.weekStart);
   const picker = useRef<HTMLInputElement>(null);
   const offset = diffDays(today, date);
   const heading =
@@ -267,7 +275,7 @@ function DateHead() {
         )}
       </div>
       <div className="week-strip" role="group" aria-label="This week">
-        {weekOf(date).map((d) => {
+        {weekOf(date, weekStart).map((d) => {
           const x = ledger.day(d);
           return (
             <button

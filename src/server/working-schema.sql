@@ -3,6 +3,7 @@ CREATE TABLE workspace (
   time_zone TEXT NOT NULL DEFAULT 'America/Los_Angeles',
   selected_reward_id TEXT,
   learner_name TEXT NOT NULL DEFAULT 'Khoi',
+  week_start INTEGER NOT NULL DEFAULT 0 CHECK (week_start IN (0, 1, 6)),
   initialized INTEGER NOT NULL DEFAULT 0,
   opening_date TEXT,
   revision INTEGER NOT NULL DEFAULT 0

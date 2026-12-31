@@ -5,6 +5,7 @@ import {
   dayKey,
   isIsoDate,
   isValidTimeZone,
+  isWeekStart,
   localToday,
   type Clock,
   type IsoDate,
@@ -42,7 +43,7 @@ import { validId, type NormalizedImport } from './snapshot';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Actor {
   name: string;
@@ -928,6 +929,11 @@ export class Workspace {
           patch.timeZone = cmd.timeZone;
         }
         if (cmd.learnerName !== undefined) patch.learnerName = str(cmd.learnerName, 'Learner name', 60);
+        if (cmd.weekStart !== undefined) {
+          const weekStart = typeof cmd.weekStart === 'string' ? Number(cmd.weekStart) : cmd.weekStart;
+          if (!isWeekStart(weekStart)) fail('Week start must be Sunday, Monday, or Saturday.');
+          patch.weekStart = weekStart;
+        }
         this.repo.updateSettings(patch);
         const message = 'Settings saved.';
         this.log(cmd, actor, 'settings', 'workspace', message, { detail: patch });
@@ -1121,6 +1127,13 @@ export class Workspace {
       if (!Array.isArray(b.body.tables[t])) fail(`The backup is missing ${t}.`);
     }
     if (!isValidTimeZone(b.body.settings.timeZone)) fail('The backup has an invalid time zone.');
+    if (b.body.settings.weekStart !== undefined && b.body.settings.weekStart !== null) {
+      const weekStart =
+        typeof b.body.settings.weekStart === 'string'
+          ? Number(b.body.settings.weekStart)
+          : b.body.settings.weekStart;
+      if (!isWeekStart(weekStart)) fail('The backup has an invalid week start.');
+    }
     return b.body;
   }
 
@@ -1195,7 +1208,7 @@ export class Workspace {
       const rollback = this.repo.dump();
       const empty = Object.fromEntries(DATA_TABLES.map((t) => [t, []]));
       this.repo.replaceAll({
-        settings: { initialized: false, timeZone: 'America/Los_Angeles', learnerName: 'Khoi' },
+        settings: { initialized: false, timeZone: 'America/Los_Angeles', learnerName: 'Khoi', weekStart: 0 },
         tables: empty,
       });
       this.db.run(
