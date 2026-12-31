@@ -186,6 +186,7 @@ BEGIN
       time_zone = part->>'time_zone',
       selected_reward_id = part->>'selected_reward_id',
       learner_name = part->>'learner_name',
+      week_start = coalesce((part->>'week_start')::int, week_start),
       initialized = (part->>'initialized')::int,
       opening_date = part->>'opening_date',
       revision = rev + 1
