@@ -572,7 +572,7 @@ function Workspace({
         <header className="topbar">
           <div className="topbar-inner">
             <span className="brand">
-              <img className="brand-logo" src="/logo.svg" alt="" width="28" height="28" />
+              <img className="brand-logo" src="/logo.png" alt="" width="28" height="28" />
               KoiPoints
             </span>
             {initialized && (

@@ -1633,6 +1633,7 @@ table.data {
   width: 28px;
   height: 28px;
   flex: none;
+  border-radius: 50%;
 }
 .auth-head .brand-logo {
   width: 40px;
