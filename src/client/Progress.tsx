@@ -356,10 +356,14 @@ function CellModal({ cell, onClose }: { cell: CellRef; onClose: () => void }) {
 }
 
 function useHabitsIn(days: string[]) {
-  const { state } = useApp();
+  const { state, learnerId } = useApp();
   const [cat, setCat] = useSession('progress-cat', '');
   const all = state.data.habits.filter(
-    (h) => isValidHabit(h) && h.startDate! <= days[days.length - 1] && (!h.endDate || h.endDate >= days[0]),
+    (h) =>
+      isValidHabit(h) &&
+      h.startDate! <= days[days.length - 1] &&
+      (!h.endDate || h.endDate >= days[0]) &&
+      (!learnerId || !h.assignedTo?.length || h.assignedTo.includes(learnerId)),
   );
   const cats = [...new Set(all.map((h) => h.category || 'General'))].sort();
   const active = cats.includes(cat) ? cat : '';

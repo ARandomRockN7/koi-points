@@ -37,6 +37,7 @@ export const DATA_TABLES = [
   'id_counters',
   'habits',
   'habit_rates',
+  'habit_assignments',
   'legacy_schedule',
   'checkins',
   'perfect_rates',
@@ -59,6 +60,7 @@ export const OPTIONAL_TABLES = new Set<string>([
   'integration_links',
   'reward_proposals',
   'projects',
+  'habit_assignments',
 ]);
 
 export class Repo {
@@ -110,6 +112,16 @@ export class Repo {
       list.push({ effectiveDate: r.effective_date, points: r.points, origin: r.origin });
       rates.set(r.habit_id, list);
     }
+    const assigned = new Map<string, string[]>();
+    try {
+      for (const r of this.rows('habit_assignments', 'learner_id')) {
+        const list = assigned.get(r.habit_id) ?? [];
+        list.push(r.learner_id);
+        assigned.set(r.habit_id, list);
+      }
+    } catch {
+      // Older working copies have no assignment table.
+    }
     return this.rows('habits', 'sort_order, id').map((r) => ({
       id: r.id,
       name: r.name,
@@ -122,12 +134,14 @@ export class Repo {
       draft: !!r.draft,
       sortOrder: r.sort_order,
       rates: rates.get(r.id) ?? [],
+      assignedTo: assigned.get(r.id) ?? [],
     }));
   }
 
   deleteHabitRecords(id: string) {
     this.db.run('DELETE FROM checkins WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM habit_rates WHERE workspace=? AND habit_id=?', this.ws, id);
+    this.db.run('DELETE FROM habit_assignments WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM legacy_schedule WHERE workspace=? AND habit_id=?', this.ws, id);
     this.db.run('DELETE FROM habits WHERE workspace=? AND id=?', this.ws, id);
     try {
@@ -168,6 +182,13 @@ export class Repo {
         points: r.points,
         origin: r.origin,
       });
+    this.db.run('DELETE FROM habit_assignments WHERE workspace=? AND habit_id=?', this.ws, h.id);
+    for (const learnerId of h.assignedTo ?? [])
+      this.db.insert('habit_assignments', {
+        workspace: this.ws,
+        habit_id: h.id,
+        learner_id: learnerId,
+      });
   }
 
   private toCheckin = (r: Row): Checkin => ({
@@ -180,20 +201,28 @@ export class Repo {
     notes: r.notes,
     sourceCell: r.source_cell,
     updatedAt: r.updated_at,
+    learnerId: r.learner_id ?? '',
   });
 
   checkins() {
-    return this.rows('checkins', 'date, habit_id').map(this.toCheckin);
+    return this.rows('checkins', 'date, habit_id, learner_id').map(this.toCheckin);
   }
 
-  checkin(date: string, habitId: string) {
+  checkin(date: string, habitId: string, learnerId = '') {
     const r = this.db.get(
-      'SELECT * FROM checkins WHERE workspace=? AND date=? AND habit_id=?',
+      'SELECT * FROM checkins WHERE workspace=? AND date=? AND habit_id=? AND learner_id=?',
       this.ws,
       date,
       habitId,
+      learnerId,
     );
     return r ? this.toCheckin(r) : undefined;
+  }
+
+  checkinsForHabit(date: string, habitId: string) {
+    return this.db
+      .all('SELECT * FROM checkins WHERE workspace=? AND date=? AND habit_id=?', this.ws, date, habitId)
+      .map(this.toCheckin);
   }
 
   putCheckin(c: Checkin) {
@@ -210,6 +239,7 @@ export class Repo {
         notes: c.notes,
         source_cell: c.sourceCell,
         updated_at: c.updatedAt,
+        learner_id: c.learnerId ?? '',
       },
       'INSERT OR REPLACE',
     );
@@ -585,6 +615,7 @@ export class Repo {
       purchases: this.purchases(),
       legacyOverrides,
       legacyNotes,
+      learners: [],
     };
   }
 
@@ -607,7 +638,14 @@ export class Repo {
       const st = this.db.raw.prepare(
         `INSERT INTO ${t} (workspace, ${cols.join(',')}) VALUES (?, ${cols.map(() => '?').join(',')})`,
       );
-      for (const row of snapshot.tables[t] ?? []) st.run(this.ws, ...cols.map((c) => row[c] ?? null));
+      for (const row of snapshot.tables[t] ?? [])
+        st.run(
+          this.ws,
+          ...cols.map((c) => {
+            if (c === 'learner_id') return row[c] ?? '';
+            return row[c] ?? null;
+          }),
+        );
     }
     for (const c of counters)
       this.db.run(

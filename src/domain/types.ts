@@ -38,6 +38,11 @@ export interface HabitRate {
   origin: 'import' | 'app';
 }
 
+export interface LearnerRef {
+  id: string;
+  name: string;
+}
+
 export interface Habit {
   id: string;
   name: string;
@@ -50,6 +55,8 @@ export interface Habit {
   draft: boolean;
   sortOrder: number;
   rates: HabitRate[];
+  /** Empty means shared with every current learner. */
+  assignedTo: string[];
 }
 
 export interface Checkin {
@@ -63,6 +70,8 @@ export interface Checkin {
   notes: string | null;
   sourceCell: string | null;
   updatedAt: string | null;
+  /** Empty marks a check-in from before learners were tracked. */
+  learnerId: string;
 }
 
 export interface LegacySlot {
@@ -197,6 +206,7 @@ export interface WorkspaceData {
   /** Legacy per-day rates that differ from the habit's imported base rate. */
   legacyOverrides: { date: IsoDate; habitId: string; points: number }[];
   legacyNotes: { date: IsoDate; habitId: string; notes: string }[];
+  learners: LearnerRef[];
 }
 
 export class DomainError extends Error {

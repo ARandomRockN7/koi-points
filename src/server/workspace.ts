@@ -10,8 +10,10 @@ import {
   type IsoDate,
 } from '../domain/dates';
 import {
+  defaultLearnerId,
   describeChange,
   fmt,
+  habitForLearner,
   isEligible,
   isValidHabit,
   Ledger,
@@ -30,6 +32,7 @@ import {
   type BonusTask,
   type Checkin,
   type Habit,
+  type LearnerRef,
   type Profile,
   type Purchase,
   type Reward,
@@ -42,11 +45,12 @@ import { validId, type NormalizedImport } from './snapshot';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Actor {
   name: string;
   role: 'reviewer' | 'learner' | 'viewer';
+  id?: string;
 }
 
 export interface Command {
@@ -143,6 +147,7 @@ function oneOf<T extends string>(v: unknown, list: readonly T[], label: string):
 export class Workspace {
   readonly db: Db;
   readonly repo: Repo;
+  learners: LearnerRef[] = [];
 
   constructor(
     readonly profile: Profile,
@@ -152,21 +157,35 @@ export class Workspace {
     this.repo = new Repo(this.db, profile);
   }
 
+  setLearners(learners: LearnerRef[]) {
+    this.learners = learners;
+  }
+
+  private data() {
+    return { ...this.repo.load(), learners: this.learners };
+  }
+
+  defaultLearner() {
+    return defaultLearnerId(this.learners, this.repo.settings().learnerName);
+  }
+
   today() {
     return localToday(this.clock, this.repo.settings().timeZone);
   }
   now() {
     return this.clock().toISOString();
   }
-  ledger() {
-    return new Ledger(this.repo.load(), this.today());
+  ledger(learnerId?: string) {
+    const data = this.data();
+    const id = learnerId ?? this.defaultLearner();
+    return new Ledger(data, this.today(), id ? { learnerId: id } : undefined);
   }
   close() {
     this.db.close();
   }
 
   state() {
-    const data = this.repo.load();
+    const data = this.data();
     return {
       data,
       today: this.today(),
@@ -276,18 +295,56 @@ export class Workspace {
     if (d > this.today()) fail(`${label} cannot be in the future.`, 'future');
     return d;
   }
+  private assignedLearners(assignedTo: string[]) {
+    if (!this.learners.length) return [''];
+    if (!assignedTo.length) return this.learners.map((l) => l.id);
+    return assignedTo;
+  }
+
+  private parseAssigned(cmd: Command, current: string[] = []) {
+    if (cmd.assignedTo === undefined && cmd.shared === undefined) return current;
+    if (cmd.shared === true) return [];
+    if (cmd.assignedTo === undefined) return current;
+    if (!Array.isArray(cmd.assignedTo)) fail('Choose which learners share this item.');
+    const ids = [...new Set((cmd.assignedTo as unknown[]).map((v) => String(v).trim()).filter(Boolean))];
+    if (this.learners.length) {
+      const known = new Set(this.learners.map((l) => l.id));
+      if (ids.some((id) => !known.has(id))) fail('That learner is not in this family.');
+      if (!ids.length) return [];
+      if (ids.length === this.learners.length && this.learners.every((l) => ids.includes(l.id))) return [];
+    }
+    return ids;
+  }
+
+  /** Default learner keeps the legacy empty id so existing check-ins stay put. */
+  private storedLearnerId(learnerId: string) {
+    return !learnerId || learnerId === this.defaultLearner() ? '' : learnerId;
+  }
+
+  private checkinFor(date: IsoDate, habitId: string, learnerId: string) {
+    const stored = this.storedLearnerId(learnerId);
+    return (
+      this.repo.checkin(date, habitId, stored) ??
+      (stored === '' && learnerId ? this.repo.checkin(date, habitId, learnerId) : undefined)
+    );
+  }
+
   /** Returns the perfect-day bonus a new habit starting on `start` would remove. */
-  private bonusAtRisk(cmd: Command, start: IsoDate) {
-    const day = this.ledger().day(start);
-    if (!day.perfect || day.perfectBonus === 0) return 0;
+  private bonusAtRisk(cmd: Command, start: IsoDate, assignedTo: string[] = []) {
+    let lost = 0;
+    for (const id of this.assignedLearners(assignedTo)) {
+      const day = this.ledger(id).day(start);
+      if (day.perfect && day.perfectBonus) lost += day.perfectBonus;
+    }
+    if (!lost) return 0;
     if (cmd.acknowledgeBonusLoss !== true)
       fail(
-        `Starting today removes today’s ${fmt(day.perfectBonus)}-point perfect-day bonus until this habit is done. Confirm, or start tomorrow.`,
+        `Starting today removes today’s ${fmt(lost)}-point perfect-day bonus until this habit is done. Confirm, or start tomorrow.`,
         'bonus_loss',
         409,
-        { bonus: day.perfectBonus },
+        { bonus: lost },
       );
-    return day.perfectBonus;
+    return lost;
   }
   /** True when this long note was the one replaced by the latest change to the entry. */
   private wasNote(d: IsoDate, habitId: string, note: unknown) {
@@ -313,9 +370,21 @@ export class Workspace {
         this.notFuture(d, 'A check-in');
         const h = this.habit(cmd.habitId);
         if (!isEligible(h, d)) fail(`${h.name} is not active on ${d}.`, 'ineligible');
+        const learnerId =
+          actor.role === 'learner'
+            ? (actor.id ?? '')
+            : typeof cmd.learnerId === 'string' && cmd.learnerId
+              ? cmd.learnerId
+              : this.defaultLearner();
+        if (actor.role === 'learner' && learnerId && !habitForLearner(h, learnerId))
+          fail('This habit is not assigned to you.', 'forbidden', 403);
+        if (learnerId && this.learners.length && !this.learners.some((l) => l.id === learnerId))
+          fail('That learner is not in this family.');
+        if (learnerId && !habitForLearner(h, learnerId))
+          fail(`${h.name} is not assigned to that learner.`, 'ineligible');
         const status = cmd.status === null ? null : oneOf(cmd.status, ['Done', 'Missed'] as const, 'Outcome');
-        const before = this.ledger();
-        const prev = this.repo.checkin(d, h.id);
+        const before = this.ledger(learnerId);
+        const prev = this.checkinFor(d, h.id, learnerId);
         const notes =
           cmd.notes === undefined
             ? prev
@@ -342,12 +411,13 @@ export class Workspace {
           notes,
           sourceCell: prev?.sourceCell ?? null,
           updatedAt: this.now(),
+          learnerId: this.storedLearnerId(learnerId),
         };
         if (prev && prev.entryId === null) next.entryId = null;
         this.repo.putCheckin(next);
         if (status)
           this.repo.putDay({ dayId: dayKey(d), date: d, perfectRate: perfectRateOn(before.data, d) });
-        const after = this.ledger();
+        const after = this.ledger(learnerId);
         const b = before.day(d),
           a = after.day(d);
         const delta = a.earned - b.earned;
@@ -374,6 +444,7 @@ export class Workspace {
             type: 'checkin.set',
             date: d,
             habitId: h.id,
+            learnerId,
             status: prev?.status ?? null,
             ...(prevNotes !== notes ? { notes: prevNotes, restoreNote: true } : {}),
           },
@@ -406,8 +477,9 @@ export class Workspace {
           draft,
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
+          assignedTo: this.parseAssigned(cmd, []),
         };
-        const lost = draft ? 0 : this.bonusAtRisk(cmd, startDate!);
+        const lost = draft ? 0 : this.bonusAtRisk(cmd, startDate!, h.assignedTo);
         this.repo.putHabit(h);
         const message =
           (draft ? `Saved ${name} as a draft.` : `Added ${name} starting ${startDate}.`) +
@@ -431,6 +503,7 @@ export class Workspace {
               ? h.definition
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
+          assignedTo: this.parseAssigned(cmd, h.assignedTo ?? []),
         };
         let lost = 0;
         if (h.draft && cmd.activate) {
@@ -438,7 +511,7 @@ export class Workspace {
           const startDate = this.fromToday(date(cmd.startDate ?? today, 'Start date'), 'Start date');
           const endDate = cmd.endDate ? date(cmd.endDate, 'Last day') : null;
           if (endDate && endDate < startDate) fail('The last day cannot be before the start date.');
-          lost = this.bonusAtRisk(cmd, startDate);
+          lost = this.bonusAtRisk(cmd, startDate, next.assignedTo);
           Object.assign(next, {
             draft: false,
             startDate,
@@ -507,7 +580,7 @@ export class Workspace {
         if (!isValidHabit(h)) fail('Finish this draft before archiving it.');
         if (h.endDate && h.endDate < today)
           fail('This habit is already archived. Its history is kept.', 'retroactive');
-        const markedToday = !!this.repo.checkin(today, h.id)?.status;
+        const markedToday = this.repo.checkinsForHabit(today, h.id).some((c) => !!c.status);
         let endDate = today;
         if (!markedToday && h.startDate! < today) endDate = addDays(today, -1);
         if (endDate < h.startDate!) endDate = h.startDate!;

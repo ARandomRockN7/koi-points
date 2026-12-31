@@ -143,6 +143,7 @@ export function normalizeSnapshot(
       rates: pointsOk
         ? [{ effectiveDate: startDate ?? '1900-01-01', points: r.points, origin: 'import' }]
         : [],
+      assignedTo: [],
     };
   });
 
@@ -280,6 +281,7 @@ export function normalizeSnapshot(
       notes: text(c.notes),
       sourceCell: text(c.sourceCell),
       updatedAt: null,
+      learnerId: '',
     });
   }
 

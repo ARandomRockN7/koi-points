@@ -291,7 +291,20 @@ function DateHead() {
 }
 
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const {
+    ledger,
+    date,
+    today,
+    canMark,
+    isReviewer,
+    addHabit,
+    go,
+    focusHabit,
+    state,
+    learnerId,
+    setLearnerId,
+    user,
+  } = useApp();
   const day = ledger.day(date);
   const habits = ledger.eligibleHabits(date);
   const future = date > today;
@@ -355,6 +368,21 @@ export function Today() {
     <div className="today-layout">
       <div className="today-main">
         <DateHead />
+        {user.role !== 'learner' && (state.data.learners?.length ?? 0) > 1 && (
+          <div className="chips wrap" role="group" aria-label="Learner">
+            {state.data.learners.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                className="filter-chip"
+                aria-pressed={learnerId === l.id}
+                onClick={() => setLearnerId(l.id)}
+              >
+                {l.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         {emptyDay || future ? (
           <div className={`day-summary kp-day${day.perfect ? ' is-perfect' : ''}`} data-testid="day-summary">
@@ -587,7 +615,7 @@ export function HabitRow({
   focused?: boolean;
   inDialog?: boolean;
 }) {
-  const { ledger, run, busy, canMark, isReviewer, state, openHabitProgress } = useApp();
+  const { ledger, run, busy, canMark, isReviewer, state, openHabitProgress, learnerId } = useApp();
   const [manage, setManage] = useState<'edit' | null>(null);
   const mark = ledger.mark(date, habit.id);
   const entry = ledger.entry(date, habit.id);
@@ -627,7 +655,7 @@ export function HabitRow({
     if (saving) return;
     setSaving(true);
     setFailed(false);
-    const r = await run('checkin.set', { date, habitId: habit.id, status: s });
+    const r = await run('checkin.set', { date, habitId: habit.id, status: s, learnerId });
     setSaving(false);
     if (!r) setFailed(true);
     else if (s === 'Done' && (r.delta ?? 0) > 0) setGain(r.delta!);
@@ -798,7 +826,7 @@ export function HabitRow({
           className="note-form"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await run('checkin.set', { date, habitId: habit.id, status, notes: draft }))
+            if (await run('checkin.set', { date, habitId: habit.id, status, notes: draft, learnerId }))
               setEditing(false);
           }}
         >

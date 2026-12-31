@@ -21,6 +21,7 @@ function sample(): WorkspaceData {
     perfectRates: [],
     legacyOverrides: [],
     legacyNotes: [],
+    learners: [],
     rewards: [
       { id: 'R1', name: 'Movie night', cost: 50, availability: 'Available', category: 'Home', notes: null },
     ],

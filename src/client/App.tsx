@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { initialReview, type ReviewState } from '../domain/review';
-import { fmt, Ledger } from '../domain/scoring';
+import { defaultLearnerId, fmt, Ledger } from '../domain/scoring';
 import { isProfile, type Profile } from '../domain/types';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
@@ -475,7 +475,27 @@ function Workspace({
     [profile],
   );
 
-  const ledger = useMemo(() => (state ? new Ledger(state.data, state.today) : null), [state]);
+  const learners = state?.data.learners ?? [];
+  const [pickedLearner, setPickedLearner] = useState(
+    () => sessionStorage.getItem(`khoi:${profile}:learner`) ?? '',
+  );
+  const learnerId =
+    user.role === 'learner'
+      ? user.id
+      : pickedLearner && learners.some((l) => l.id === pickedLearner)
+        ? pickedLearner
+        : defaultLearnerId(learners, state?.data.settings.learnerName ?? '');
+  const setLearnerId = useCallback(
+    (id: string) => {
+      setPickedLearner(id);
+      sessionStorage.setItem(`khoi:${profile}:learner`, id);
+    },
+    [profile],
+  );
+  const ledger = useMemo(
+    () => (state ? new Ledger(state.data, state.today, learnerId ? { learnerId } : undefined) : null),
+    [state, learnerId],
+  );
   const ready = !!state?.data.settings.initialized;
 
   useEffect(() => {
@@ -599,6 +619,8 @@ function Workspace({
     },
     queueIntent,
     clearQueueIntent: () => setQueueIntent(false),
+    learnerId,
+    setLearnerId,
   };
 
   const initialized = state.data.settings.initialized;

@@ -20,9 +20,13 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
     pk: ['habit_id', 'effective_date'],
     cols: ['habit_id', 'effective_date', 'points', 'origin'],
   },
+  habit_assignments: {
+    pk: ['habit_id', 'learner_id'],
+    cols: ['habit_id', 'learner_id'],
+  },
   legacy_schedule: { pk: ['entry_id'], cols: ['entry_id', 'date', 'habit_id', 'captured_points', 'notes'] },
   checkins: {
-    pk: ['date', 'habit_id'],
+    pk: ['date', 'habit_id', 'learner_id'],
     cols: [
       'date',
       'habit_id',
@@ -33,6 +37,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'notes',
       'source_cell',
       'updated_at',
+      'learner_id',
     ],
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
