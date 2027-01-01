@@ -13,7 +13,9 @@ import {
 import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton } from './ItemLook';
 import { fmt, funding, scheduleLabel } from '../domain/scoring';
+import { habitProof, pendingProof, proofLabel, proofReady } from '../domain/proof';
 import type { Habit } from '../domain/types';
+import { PHOTO_ACCEPT, preparePhoto } from './photos';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
 import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
@@ -638,27 +640,34 @@ export function HabitRow({
   focused?: boolean;
   inDialog?: boolean;
 }) {
-  const { ledger, run, busy, canMark, isReviewer, state, openHabitProgress, learnerId } = useApp();
-  const [manage, setManage] = useState<'edit' | null>(null);
+  const { ledger, run, busy, canMark, isReviewer, state, learnerId } = useApp();
   const mark = ledger.mark(date, habit.id);
   const entry = ledger.entry(date, habit.id);
   const status = mark?.status ?? null;
   const note = entry
     ? entry.notes
     : (state.data.legacyNotes.find((n) => n.date === date && n.habitId === habit.id)?.notes ?? null);
+  const proofPhoto = entry?.proofPhoto ?? null;
+  const need = habitProof(habit);
+  const waiting = pendingProof(habit, {
+    status,
+    notes: note,
+    proofPhoto,
+    capturedPoints: mark?.capturedPoints ?? entry?.capturedPoints ?? null,
+  });
   const [editing, setEditing] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [panel, setPanel] = useState<'menu' | 'progress' | 'edit' | 'manage' | 'proof' | null>(null);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [gain, setGain] = useState(0);
   const descId = useId();
   const points = ledger.pointsFor(habit, date);
-  const stateLabel = status ?? (future ? 'Upcoming' : 'Not marked');
+  const stateLabel = waiting ? 'Needs proof' : (status ?? (future ? 'Upcoming' : 'Not marked'));
 
   useEffect(() => {
     setEditing(false);
-    setMenu(false);
+    setPanel(null);
     setDraft('');
     setGain(0);
     setFailed(false);
@@ -682,9 +691,10 @@ export function HabitRow({
     setSaving(false);
     if (!r) setFailed(true);
     else if (s === 'Done' && (r.delta ?? 0) > 0) setGain(r.delta!);
+    else if (s === 'Done' && need !== 'none' && (r.delta ?? 0) === 0) setPanel('proof');
   };
   const editNote = () => {
-    setMenu(false);
+    setPanel(null);
     setDraft(note ?? '');
     setEditing(true);
   };
@@ -707,7 +717,7 @@ export function HabitRow({
       <div className="habit-text">
         <h3>
           {canMark && !inDialog && !future ? (
-            <button className="habit-name" onClick={() => setMenu(true)} aria-haspopup="dialog">
+            <button className="habit-name" onClick={() => setPanel('menu')} aria-haspopup="dialog">
               {habit.name}
               <span className="habit-chevron" aria-hidden>
                 ›
@@ -727,6 +737,7 @@ export function HabitRow({
           <span>{habit.category || 'General'}</span>
           {catalogKind(habit) !== 'Habit' && <span className="chip alt">{catalogKind(habit)}</span>}
           <span>{scheduleLabel(habit)}</span>
+          {need !== 'none' && <span className="chip">{proofLabel(need)}</span>}
           <span className="pts">{fmt(points)} pts</span>
           <span id={descId} className="status-text">
             {stateLabel}
@@ -734,6 +745,11 @@ export function HabitRow({
           {saving && <span className="saving-text">Saving…</span>}
         </p>
         {note && !editing && <p className="note">“{note}”</p>}
+        {proofPhoto && (
+          <p className="proof-thumb">
+            <img src={proofPhoto} alt={`Proof photo for ${habit.name}`} />
+          </p>
+        )}
         {failed && <p className="row-error small">Not saved. Try again.</p>}
       </div>
       {canMark && (
@@ -752,7 +768,7 @@ export function HabitRow({
                   className="more-btn"
                   aria-label={`More for ${habit.name}`}
                   aria-haspopup="dialog"
-                  onClick={() => setMenu(true)}
+                  onClick={() => setPanel('menu')}
                 >
                   <Icon name="more" size={18} />
                 </button>
@@ -764,7 +780,7 @@ export function HabitRow({
                 aria-describedby={descId}
                 onClick={() => status !== 'Missed' && set('Missed')}
               >
-                <Icon name="check" size={22} />
+                <Icon name="x" size={22} />
               </button>
             </>
           )}
@@ -796,60 +812,102 @@ export function HabitRow({
           </button>
         </div>
       )}
-      {menu && (
-        <Modal title={habit.name} onClose={() => setMenu(false)}>
-          <p className="small muted">
-            {formatDate(date, 'long')} · {stateLabel}
-          </p>
-          <div className="menu-list">
-            <button
-              aria-label={`Clear ${habit.name}`}
-              disabled={!status || saving}
-              onClick={() => {
-                setMenu(false);
-                set(null);
-              }}
-            >
-              Clear mark
-            </button>
-            <button aria-label={noteName} onClick={editNote}>
-              {note ? 'Edit note' : 'Add note'}
-            </button>
-            <button
-              onClick={() => {
-                setMenu(false);
-                openHabitProgress(habit.id, date);
-              }}
-            >
-              See progress for this habit
-            </button>
-            {isReviewer && (
-              <>
+      {panel && (
+        <Modal
+          title={
+            panel === 'edit'
+              ? `Edit ${habit.name}`
+              : panel === 'progress'
+                ? `${habit.name} progress`
+                : panel === 'manage'
+                  ? `Manage ${habit.name}`
+                  : panel === 'proof'
+                    ? `Proof for ${habit.name}`
+                    : habit.name
+          }
+          onClose={() => setPanel(null)}
+        >
+          <div className="habit-panel-nav" role="tablist" aria-label={`${habit.name} panels`}>
+            {(
+              [
+                ['menu', 'Habit'],
+                ['progress', 'See progress'],
+                ...(need !== 'none' || waiting ? [['proof', 'Proof'] as const] : []),
+                ...(isReviewer
+                  ? ([
+                      ['edit', 'Edit habit'],
+                      ['manage', 'Manage habit'],
+                    ] as const)
+                  : []),
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={panel === id}
+                className={panel === id ? 'on' : ''}
+                onClick={() => setPanel(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {panel === 'menu' && (
+            <>
+              <p className="small muted">
+                {formatDate(date, 'long')} · {stateLabel}
+              </p>
+              {need !== 'none' && (
+                <p className="small">{proofLabel(need)}. A plain check does not award points.</p>
+              )}
+              <div className="menu-list">
                 <button
+                  aria-label={`Clear ${habit.name}`}
+                  disabled={!status || saving}
                   onClick={() => {
-                    setMenu(false);
-                    setManage('edit');
+                    setPanel(null);
+                    set(null);
                   }}
                 >
-                  Edit habit
+                  Clear mark
                 </button>
-                <details className="manage-actions">
-                  <summary>Manage habit</summary>
-                  <p className="small muted">Archive keeps past marks and points.</p>
-                  <ArchiveHabitButton habit={habit} onDone={() => setMenu(false)} />
-                  <div className="delete-zone">
-                    <p className="small">Delete removes check-ins and recalculates points.</p>
-                    <DeleteHabitButton habit={habit} onDone={() => setMenu(false)} />
-                  </div>
-                </details>
-              </>
-            )}
-          </div>
-        </Modal>
-      )}
-      {manage === 'edit' && (
-        <Modal title={`Edit ${habit.name}`} onClose={() => setManage(null)}>
-          <HabitEditor habit={habit} onDone={() => setManage(null)} />
+                <button aria-label={noteName} onClick={editNote}>
+                  {note ? 'Edit note' : 'Add note'}
+                </button>
+                <button onClick={() => setPanel('progress')}>See progress for this habit</button>
+                {need !== 'none' && <button onClick={() => setPanel('proof')}>Add or see proof</button>}
+                {isReviewer && (
+                  <>
+                    <button onClick={() => setPanel('edit')}>Edit habit</button>
+                    <button onClick={() => setPanel('manage')}>Manage habit</button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+          {panel === 'progress' && <HabitProgressPanel habit={habit} date={date} />}
+          {panel === 'proof' && (
+            <ProofPanel
+              habit={habit}
+              date={date}
+              note={note}
+              photo={proofPhoto}
+              canMark={canMark && !future}
+              waiting={waiting}
+            />
+          )}
+          {panel === 'edit' && isReviewer && <HabitEditor habit={habit} onDone={() => setPanel('menu')} />}
+          {panel === 'manage' && isReviewer && (
+            <div className="stack">
+              <p className="small muted">Archive keeps past marks and points.</p>
+              <ArchiveHabitButton habit={habit} onDone={() => setPanel(null)} />
+              <div className="delete-zone">
+                <p className="small">Delete removes check-ins and recalculates points.</p>
+                <DeleteHabitButton habit={habit} onDone={() => setPanel(null)} />
+              </div>
+            </div>
+          )}
         </Modal>
       )}
       {editing && (
@@ -877,5 +935,130 @@ export function HabitRow({
         </form>
       )}
     </li>
+  );
+}
+
+function HabitProgressPanel({ habit, date }: { habit: Habit; date: string }) {
+  const { ledger, openHabitProgress } = useApp();
+  const days = Array.from({ length: 14 }, (_, i) => addDays(date, i - 13));
+  return (
+    <div className="stack">
+      <p className="small muted">
+        Last 14 days for this habit. Switch panels above without going back to the list.
+      </p>
+      <ul className="plain divided habit-progress-list">
+        {days.map((d) => {
+          const mark = ledger.mark(d, habit.id);
+          const label = mark?.status ?? (d > ledger.today ? 'Upcoming' : 'Not marked');
+          return (
+            <li key={d}>
+              <strong>{formatDate(d)}</strong> · {label}
+              {mark?.status === 'Done' && mark.capturedPoints == null ? ' · Needs proof' : ''}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="btn" onClick={() => openHabitProgress(habit.id, date)}>
+        Open full progress
+      </button>
+    </div>
+  );
+}
+
+function ProofPanel({
+  habit,
+  date,
+  note,
+  photo,
+  canMark,
+  waiting,
+}: {
+  habit: Habit;
+  date: string;
+  note: string | null;
+  photo: string | null;
+  canMark: boolean;
+  waiting: boolean;
+}) {
+  const { run, learnerId, isReviewer } = useApp();
+  const need = habitProof(habit);
+  const [draft, setDraft] = useState(note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const save = async (next: { notes?: string | null; proofPhoto?: string | null }) => {
+    setBusy(true);
+    setError('');
+    const ok = await run('checkin.set', {
+      date,
+      habitId: habit.id,
+      status: 'Done',
+      learnerId,
+      notes: next.notes === undefined ? draft : next.notes,
+      proofPhoto: next.proofPhoto === undefined ? photo : next.proofPhoto,
+    });
+    setBusy(false);
+    if (!ok) setError('Proof was not saved.');
+  };
+  return (
+    <div className="stack">
+      <p className="small">
+        {proofLabel(need) || 'Proof'}.{' '}
+        {waiting
+          ? 'This mark earns no points until the required proof is attached.'
+          : 'Proof is on this mark.'}
+      </p>
+      {(need === 'note' || need === 'both') && (
+        <label className="stack">
+          <span>Note</span>
+          {canMark ? (
+            <textarea maxLength={280} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          ) : (
+            <p>{note || 'No note yet.'}</p>
+          )}
+        </label>
+      )}
+      {(need === 'photo' || need === 'both') && (
+        <div className="stack">
+          <span>Photo</span>
+          {photo ? (
+            <img className="proof-photo" src={photo} alt={`Proof photo for ${habit.name}`} />
+          ) : (
+            <p>No photo yet.</p>
+          )}
+          {canMark && (
+            <input
+              type="file"
+              accept={PHOTO_ACCEPT}
+              aria-label={`Proof photo for ${habit.name}`}
+              disabled={busy}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                try {
+                  await save({ proofPhoto: await preparePhoto(file, 960) });
+                } catch (err) {
+                  setError((err as Error).message);
+                }
+              }}
+            />
+          )}
+        </div>
+      )}
+      {canMark && (need === 'note' || need === 'both') && (
+        <button type="button" className="btn primary" disabled={busy} onClick={() => save({ notes: draft })}>
+          Save proof
+        </button>
+      )}
+      {isReviewer && photo && <p className="small muted">Reviewers can see the attached proof here.</p>}
+      {error && (
+        <p className="alert error" role="alert">
+          {error}
+        </p>
+      )}
+      {!proofReady(need, draft, photo) && waiting && (
+        <p className="small muted">A plain check is not enough while proof is required.</p>
+      )}
+    </div>
   );
 }

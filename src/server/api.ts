@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
 import { checkinOwner, defaultLearnerId, habitForLearner } from '../domain/scoring';
+import { sessionHasDeveloper } from '../domain/developer';
 import { DomainError, type LearnerRef } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
 import { checkinsCsv, purchasesCsv } from './csv';
@@ -298,9 +299,12 @@ export function createApi(opts: ApiOptions) {
 
       if (route === 'auth/session' && method === 'GET') {
         const needsSetup = (await backend.admin<number>('member.count')) === 0;
+        const accounts = await remembered(true);
+        const developerMode = sessionHasDeveloper(accounts.map((a) => a.email));
         return respond(200, {
           user: me && userView(me),
-          accounts: await remembered(true),
+          accounts: developerMode ? accounts : me ? [userView(me)] : [],
+          developerMode,
           needsSetup,
           setupEnabled: needsSetup && !!opts.setupCode,
           storage: backend.kind,
@@ -328,6 +332,9 @@ export function createApi(opts: ApiOptions) {
       if (route === 'auth/switch' && method === 'POST') {
         const b = await readJson(req);
         const target = String(b.userId ?? '');
+        const known = await remembered(true);
+        if (!sessionHasDeveloper(known.map((a) => a.email)))
+          err('Developer Mode is only for the reviewer account.', 'forbidden', 403);
         if (!isUserId(target)) err('Choose an account that is already signed in on this browser.');
         if (me && me.user_id === target)
           return respond(200, { user: userView(me), accounts: await remembered(true) });

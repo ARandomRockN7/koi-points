@@ -26,7 +26,7 @@ import { CategoryFilter, Empty, Modal, Panel, TabPanel, Tabs, useApp, useNarrow,
 
 const CELL: Record<CellState, { sym: string; label: string }> = {
   done: { sym: '✓', label: 'Done' },
-  missed: { sym: '—', label: 'Missed' },
+  missed: { sym: '✕', label: 'Missed' },
   unmarked: { sym: '○', label: 'Not marked' },
   inactive: { sym: '', label: 'Not active' },
   future: { sym: '·', label: 'Upcoming' },

@@ -162,7 +162,7 @@ export function AuthScreen({
               <h2>Sign in</h2>
               {accounts.length > 0 && (
                 <div className="account-switch-login">
-                  <p className="small muted">Already signed in on this browser:</p>
+                  <p className="small muted">Developer Mode: already signed in on this browser.</p>
                   <ul className="plain divided account-switch-list">
                     {accounts.map((a) => (
                       <li key={a.id}>
@@ -188,7 +188,7 @@ export function AuthScreen({
                             <br />
                             <span className="small muted">{a.email}</span>
                           </span>
-                          <span className="small">Switch account</span>
+                          <span className="small">View this account</span>
                         </button>
                       </li>
                     ))}

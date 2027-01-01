@@ -40,7 +40,8 @@ import {
   type Purchase,
   type Reward,
 } from '../domain/types';
-import { parseLook, parseSchedule } from './look';
+import { habitProof, proofReady } from '../domain/proof';
+import { parseLook, parsePhoto, parseProof, parseSchedule } from './look';
 import { Db } from './db';
 import { legacyChanges, planImport, writeImport } from './importer';
 import type { IntegrationHost } from './integrations/records';
@@ -420,11 +421,22 @@ export class Workspace {
                 cmd.restoreNote === true && this.wasNote(d, h.id, cmd.notes) ? 5000 : 280,
               );
         const prevNotes = prev ? prev.notes : (this.repo.legacySlot(d, h.id)?.notes ?? null);
-        if ((prev?.status ?? null) === status && prevNotes === notes)
+        const proofPhoto =
+          cmd.proofPhoto === undefined ? (prev?.proofPhoto ?? null) : parsePhoto(cmd.proofPhoto, null);
+        const prevPhoto = prev?.proofPhoto ?? null;
+        if ((prev?.status ?? null) === status && prevNotes === notes && prevPhoto === proofPhoto)
           return { message: `${h.name} is already ${status ?? 'unmarked'}.`, delta: 0, unchanged: true };
         const slot = this.repo.legacySlot(d, h.id);
         let captured = prev?.capturedPoints ?? null;
-        if (captured === null && status !== null) captured = before.scheduledPoints(h, d);
+        const need = habitProof(h);
+        const ready = proofReady(need, notes, proofPhoto);
+        if (status === 'Done') {
+          if (need !== 'none' && !ready)
+            captured = prev?.status === 'Done' ? (prev.capturedPoints ?? null) : null;
+          else if (captured === null) captured = before.scheduledPoints(h, d);
+        } else if (captured === null && status !== null) {
+          captured = before.scheduledPoints(h, d);
+        }
         const next: Checkin = {
           date: d,
           habitId: h.id,
@@ -436,6 +448,7 @@ export class Workspace {
           sourceCell: prev?.sourceCell ?? null,
           updatedAt: this.now(),
           learnerId: this.storedLearnerId(learnerId),
+          proofPhoto,
         };
         if (prev && prev.entryId === null) next.entryId = null;
         this.repo.putCheckin(next);
@@ -447,8 +460,12 @@ export class Workspace {
         const delta = a.earned - b.earned;
         const message =
           (prev?.status ?? null) === status
-            ? `Note saved for ${h.name}.`
-            : describeChange(b, a, h.name, status);
+            ? status === 'Done' && need !== 'none' && ready && (prev?.capturedPoints ?? null) === null
+              ? `Proof saved for ${h.name}.`
+              : `Note saved for ${h.name}.`
+            : status === 'Done' && need !== 'none' && !ready
+              ? `${h.name} marked Done. Points wait for the required proof.`
+              : describeChange(b, a, h.name, status);
         this.log(cmd, actor, 'checkin', `${d}|${h.id}`, message, {
           date: d,
           delta,
@@ -471,6 +488,7 @@ export class Workspace {
             learnerId,
             status: prev?.status ?? null,
             ...(prevNotes !== notes ? { notes: prevNotes, restoreNote: true } : {}),
+            ...(prevPhoto !== proofPhoto ? { proofPhoto: prevPhoto } : {}),
           },
         };
       }
@@ -504,6 +522,7 @@ export class Workspace {
           assignedTo: this.parseAssigned(cmd, []),
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
+          proof: parseProof(cmd.proof),
         };
         const dueToday =
           h.repeatMode === 'daily' ||
@@ -535,6 +554,7 @@ export class Workspace {
           assignedTo: this.parseAssigned(cmd, h.assignedTo ?? []),
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }, h),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }, h),
+          proof: parseProof(cmd.proof, h.proof ?? 'none'),
         };
         let lost = 0;
         if (h.draft && cmd.activate) {

@@ -26,6 +26,42 @@ export const ITEM_ICONS = [
   'check',
 ] as const;
 export type ItemIcon = (typeof ITEM_ICONS)[number];
+/** Iconoir ids offered in the compact picker. Older saved icons still render. */
+export const ICONOIR_ITEM_ICONS = [
+  'book',
+  'bookmark-book',
+  'graduation-cap',
+  'brain',
+  'running',
+  'gym',
+  'music-double-note',
+  'home-simple',
+  'bed',
+  'apple',
+  'glass-half',
+  'sun-light',
+  'half-moon',
+  'edit-pencil',
+  'code',
+  'flask',
+  'language',
+  'heart',
+  'star',
+  'calendar',
+  'check-circle',
+  'task-list',
+  'camera',
+  'notes',
+  'trophy',
+  'bicycle',
+  'basketball',
+  'community',
+  'clock',
+  'medal',
+  'leaf',
+] as const;
+export type ProofNeed = 'none' | 'photo' | 'note' | 'both';
+export const PROOF_NEEDS: ProofNeed[] = ['none', 'photo', 'note', 'both'];
 export const AVAILABILITIES: Availability[] = ['Available', 'Paused', 'Retired'];
 export const TASK_STATUSES: TaskStatus[] = ['Not started', 'In progress', 'Done', 'Approved', 'Cancelled'];
 export const PURCHASE_STATUSES: PurchaseStatus[] = [
@@ -77,6 +113,8 @@ export interface Habit {
   weekdays?: number[];
   icon?: string | null;
   photo?: string | null;
+  /** Proof required before a Done mark earns points. */
+  proof?: ProofNeed;
 }
 
 export interface Checkin {
@@ -92,6 +130,7 @@ export interface Checkin {
   updatedAt: string | null;
   /** Empty marks a check-in from before learners were tracked. */
   learnerId: string;
+  proofPhoto?: string | null;
 }
 
 export interface LegacySlot {

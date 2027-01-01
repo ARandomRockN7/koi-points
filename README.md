@@ -72,6 +72,8 @@ A hosted deployment needs a Supabase project. Do not point Vercel at the local `
    - `supabase/migrations/20261231030000_khoi_week_start.sql`
    - `supabase/migrations/20261231040000_khoi_habit_sharing.sql`
    - `supabase/migrations/20261231120000_khoi_decline_reason.sql`
+   - `supabase/migrations/20261231180000_khoi_schedule_look.sql`
+   - `supabase/migrations/20270101120000_khoi_habit_proof.sql`
 
    ```bash
    npx supabase link --project-ref YOUR_PROJECT_REF

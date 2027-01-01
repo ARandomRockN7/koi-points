@@ -11,7 +11,7 @@ import { Icon, type IconName } from './icons';
 import { monthOf } from '../domain/dates';
 import { takeTickTickOutcome, TICKTICK_API, tickTickIssues, type TickTickStatus } from './TickTick';
 import { MyAccount } from './Accounts';
-import { SwitchAccountButton, SwitchAccountModal } from './SwitchAccount';
+import { DeveloperModeButton, DeveloperModeModal } from './SwitchAccount';
 import { HabitForm, Habits } from './Habits';
 import { Projects } from './Projects';
 import { DailyLog } from './DailyLog';
@@ -23,6 +23,7 @@ import { AppCtx, Modal, useNarrow, useTopDialog, type Ctx, type View } from './u
 interface SessionInfo {
   user: User | null;
   accounts?: User[];
+  developerMode?: boolean;
   needsSetup: boolean;
   setupEnabled: boolean;
   storage: string;
@@ -52,14 +53,21 @@ export function App() {
     return (
       <AuthScreen
         info={session}
-        accounts={session.accounts ?? []}
+        accounts={session.developerMode ? (session.accounts ?? []) : []}
         onDone={() => {
           history.replaceState(null, '', location.pathname);
           load();
         }}
       />
     );
-  return <Signed user={session.user} accounts={session.accounts ?? [session.user]} onSignOut={load} />;
+  return (
+    <Signed
+      user={session.user}
+      accounts={session.accounts ?? [session.user]}
+      developerMode={!!session.developerMode}
+      onSignOut={load}
+    />
+  );
 }
 
 function FullMessage({ title, text, retry }: { title: string; text?: string; retry?: () => void }) {
@@ -83,10 +91,12 @@ function FullMessage({ title, text, retry }: { title: string; text?: string; ret
 function Signed({
   user: signedIn,
   accounts,
+  developerMode,
   onSignOut,
 }: {
   user: User;
   accounts: User[];
+  developerMode: boolean;
   onSignOut: () => void;
 }) {
   const [user, setUser] = useState(signedIn);
@@ -126,6 +136,7 @@ function Signed({
         key={user.id}
         user={user}
         accounts={accounts}
+        developerMode={developerMode}
         setUser={setUser}
         ticktick={user.role !== 'viewer' && integrations.includes('ticktick')}
         onAccountSwitch={afterAccountSwitch}
@@ -186,6 +197,7 @@ function navFor(role: User['role']): { view: View; label: string; icon: IconName
 function Workspace({
   user,
   accounts,
+  developerMode,
   setUser,
   ticktick,
   onAccountSwitch,
@@ -193,6 +205,7 @@ function Workspace({
 }: {
   user: User;
   accounts: User[];
+  developerMode: boolean;
   setUser: (user: User) => void;
   ticktick: boolean;
   onAccountSwitch: () => void;
@@ -615,7 +628,7 @@ function Workspace({
                   Make a Request
                 </button>
               )}
-              <SwitchAccountButton onClick={() => setSheet('switch')} />
+              {developerMode && <DeveloperModeButton onClick={() => setSheet('switch')} />}
               <ThemeToggle />
             </span>
             <button
@@ -782,8 +795,8 @@ function Workspace({
           <Wallet sheet />
         </Modal>
       )}
-      {sheet === 'switch' && (
-        <SwitchAccountModal
+      {sheet === 'switch' && developerMode && (
+        <DeveloperModeModal
           user={user}
           accounts={accounts}
           onClose={() => setSheet(null)}

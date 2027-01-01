@@ -32,6 +32,7 @@ CREATE TABLE habits (
   weekdays TEXT NOT NULL DEFAULT '[]',
   icon TEXT,
   photo TEXT,
+  proof TEXT NOT NULL DEFAULT 'none' CHECK (proof IN ('none', 'photo', 'note', 'both')),
   PRIMARY KEY (workspace, id),
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
@@ -75,8 +76,8 @@ CREATE TABLE checkins (
   source_cell TEXT,
   updated_at TEXT,
   learner_id TEXT NOT NULL DEFAULT '',
-  PRIMARY KEY (workspace, date, habit_id, learner_id),
-  CHECK (status IS NOT 'Done' OR captured_points IS NOT NULL)
+  proof_photo TEXT,
+  PRIMARY KEY (workspace, date, habit_id, learner_id)
 );
 CREATE INDEX checkins_habit ON checkins (workspace, habit_id, date);
 

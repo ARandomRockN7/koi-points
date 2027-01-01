@@ -230,6 +230,7 @@ export function writeImport(
           weekdays: v.weekdays?.length ? v.weekdays : (cur?.weekdays ?? []),
           icon: v.icon ?? cur?.icon ?? null,
           photo: v.photo ?? cur?.photo ?? null,
+          proof: v.proof ?? cur?.proof ?? 'none',
           rates: [...v.rates, ...keep].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)),
         });
         repo.reserveId('G', v.id);

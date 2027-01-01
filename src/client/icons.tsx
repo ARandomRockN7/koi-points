@@ -1,3 +1,5 @@
+import { isIconoirId, IconoirIcon } from './iconoir';
+
 const PATHS = {
   today:
     'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
@@ -9,6 +11,7 @@ const PATHS = {
   habits: 'M9 6h11M9 12h11M9 18h11M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  x: 'M7 7l10 10M17 7 7 17',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
@@ -98,6 +101,13 @@ export function CategoryIcon({
     return (
       <span className={`cat-icon ${large ? 'large' : ''}`} aria-hidden="true">
         <Icon name={icon as IconName} size={size} />
+      </span>
+    );
+  }
+  if (isIconoirId(icon)) {
+    return (
+      <span className={`cat-icon ${large ? 'large' : ''}`} aria-hidden="true">
+        <IconoirIcon name={icon} size={size} />
       </span>
     );
   }

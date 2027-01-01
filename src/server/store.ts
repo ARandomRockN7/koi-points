@@ -55,7 +55,12 @@ export class Store {
           `INSERT INTO ${t} (workspace, ${def.cols.join(',')}) VALUES (?, ${def.cols.map(() => '?').join(',')})`,
         );
         for (const r of snap.tables[t] ?? [])
-          st.run(p, ...def.cols.map((c) => (c === 'learner_id' ? (r[c] ?? '') : (r[c] ?? null))));
+          st.run(
+            p,
+            ...def.cols.map((c) =>
+              c === 'learner_id' ? (r[c] ?? '') : c === 'proof' ? (r[c] ?? 'none') : (r[c] ?? null),
+            ),
+          );
       }
     });
     return w;

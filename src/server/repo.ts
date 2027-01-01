@@ -143,6 +143,7 @@ export class Repo {
       weekdays: readWeekdays(r.weekdays),
       icon: r.icon ?? null,
       photo: r.photo ?? null,
+      proof: r.proof === 'photo' || r.proof === 'note' || r.proof === 'both' ? r.proof : 'none',
     }));
   }
 
@@ -182,6 +183,7 @@ export class Repo {
         weekdays: JSON.stringify(h.weekdays ?? []),
         icon: h.icon ?? null,
         photo: h.photo ?? null,
+        proof: h.proof ?? 'none',
       },
       'INSERT OR REPLACE',
     );
@@ -214,6 +216,7 @@ export class Repo {
     sourceCell: r.source_cell,
     updatedAt: r.updated_at,
     learnerId: r.learner_id ?? '',
+    proofPhoto: r.proof_photo ?? null,
   });
 
   checkins() {
@@ -252,6 +255,7 @@ export class Repo {
         source_cell: c.sourceCell,
         updated_at: c.updatedAt,
         learner_id: c.learnerId ?? '',
+        proof_photo: c.proofPhoto ?? null,
       },
       'INSERT OR REPLACE',
     );
