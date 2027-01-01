@@ -3191,6 +3191,14 @@ option {
   font-size: 1.25rem;
   margin-top: 4px;
 }
+.free-purchase .conversion-rate {
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin: 0;
+}
+.free-purchase .form {
+  margin-top: 4px;
+}
 .featured .cat-icon {
   background: var(--gold-soft);
   color: var(--gold-ink);

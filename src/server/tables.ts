@@ -93,6 +93,10 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'cancelled_date',
       'decline_reason',
       'decline_media',
+      'kind',
+      'quoted_cents',
+      'conversion_points',
+      'conversion_cents',
     ],
   },
   actions: {
@@ -164,4 +168,6 @@ export const WORKSPACE_COLS = [
   'initialized',
   'opening_date',
   'revision',
+  'conversion_points',
+  'conversion_cents',
 ];

@@ -1,5 +1,6 @@
 import { dayKey, isIsoDate, monthDays, monthOf, weekday, yearMonths, type IsoDate } from './dates';
 import {
+  FREE_PURCHASE_NAME,
   inRange,
   LIMITS,
   type BonusTask,
@@ -8,6 +9,7 @@ import {
   type LearnerRef,
   type Purchase,
   type Reward,
+  type Settings,
   type WorkspaceData,
 } from './types';
 
@@ -152,13 +154,14 @@ export function assessPurchase(
 ): PurchaseAssessment {
   const none = { blocking: null, warning: null, debit: null, credit: null };
   const paid = p.status === 'Approved' || p.status === 'Fulfilled' || p.status === 'Refunded';
+  const free = isFreePurchase(p);
   const identity = !hasText(p.id)
     ? 'Missing purchase ID'
     : duplicateIds.has(p.id)
       ? 'Duplicate purchase ID'
       : !isIsoDate(p.requestDate)
         ? 'Missing request date'
-        : !hasText(p.rewardId) || !rewardIds.has(p.rewardId)
+        : !free && (!hasText(p.rewardId) || !rewardIds.has(p.rewardId))
           ? 'Unknown reward'
           : !hasText(p.requestedBy)
             ? 'Missing requester'
@@ -534,6 +537,28 @@ export function goalReward(data: WorkspaceData): Reward | undefined {
 export const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 export const fmt = (n: number) => n.toLocaleString('en-US');
 export const signed = (n: number) => (n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '0');
+export const money = (cents: number) =>
+  (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+export const isFreePurchase = (p: Pick<Purchase, 'kind' | 'rewardId' | 'quotedName'>) =>
+  p.kind === 'free' || (!p.rewardId && p.quotedName === FREE_PURCHASE_NAME);
+
+export function conversionReady(
+  s: Pick<Settings, 'conversionPoints' | 'conversionCents'>,
+): s is { conversionPoints: number; conversionCents: number } {
+  return (
+    inRange(s.conversionPoints, LIMITS.conversionPoints) && inRange(s.conversionCents, LIMITS.conversionCents)
+  );
+}
+
+export function conversionLabel(points: number, cents: number) {
+  return `${fmt(points)} points = ${money(cents)}`;
+}
+
+/** Dollar cents for a point spend at the current factor. */
+export function pointsToCents(points: number, factorPoints: number, factorCents: number) {
+  return Math.round((points * factorCents) / factorPoints);
+}
 
 export function describeChange(
   before: DaySummary,
@@ -614,7 +639,13 @@ export function dailyLog(l: Ledger): LogDay[] {
       purchaseKey: f.purchase.key,
       points: -f.points,
       detail:
-        f.kind === 'debit' ? `Reward approved by ${f.purchase.approvedBy}` : `Refund: ${f.purchase.reason}`,
+        f.kind === 'debit'
+          ? isFreePurchase(f.purchase)
+            ? f.purchase.quotedCents != null
+              ? `Free purchase · ${money(f.purchase.quotedCents)}`
+              : 'Free purchase'
+            : `Reward approved by ${f.purchase.approvedBy}`
+          : `Refund: ${f.purchase.reason}`,
     });
   let balance = 0;
   return [...byDate.keys()].sort().map((date) => {

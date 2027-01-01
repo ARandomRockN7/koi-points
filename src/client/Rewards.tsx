@@ -1,6 +1,15 @@
 import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../domain/dates';
-import { fmt, funding, percent } from '../domain/scoring';
+import {
+  conversionLabel,
+  conversionReady,
+  fmt,
+  funding,
+  isFreePurchase,
+  money,
+  percent,
+  pointsToCents,
+} from '../domain/scoring';
 import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton, LookFields } from './ItemLook';
 import { PURCHASE_STATUSES, type Purchase, type Reward } from '../domain/types';
@@ -402,6 +411,7 @@ export function Rewards() {
         />
       </TabPanel>
       <TabPanel id={tabsId} value="catalog" selected={tab === 'catalog'}>
+        <FreePurchase />
         {proposals.length > 0 && (
           <Panel title={`Reward requests (${proposals.length})`}>
             <ul className="plain divided">
@@ -484,6 +494,115 @@ function PriceForm({ id, onDone }: { id: string; onDone: () => void }) {
         <input type="number" min={1} max={1000000} required {...bind('cost')} />
       </Field>
       <Presets values={[50, 100, 250, 500]} current={v.cost} onPick={(cost) => setV({ cost })} />
+    </CommandForm>
+  );
+}
+
+function FreePurchase() {
+  const { state, ledger, isReviewer, canMark, user } = useApp();
+  const settings = state.data.settings;
+  const ready = conversionReady(settings);
+  const avail = ledger.wallet.available;
+  const worth = ready
+    ? pointsToCents(Math.max(avail, 0), settings.conversionPoints, settings.conversionCents)
+    : 0;
+  return (
+    <section className="featured free-purchase" aria-label="Free purchase">
+      <div>
+        <span className="chip gold">Free purchase</span>
+        <h2>Spend points at the current rate</h2>
+      </div>
+      {ready ? (
+        <p className="conversion-rate" data-testid="conversion-rate">
+          {conversionLabel(settings.conversionPoints, settings.conversionCents)}
+        </p>
+      ) : (
+        <p className="muted">A reviewer sets how many points equal a dollar amount.</p>
+      )}
+      {ready && ledger.wallet.usable && (
+        <p className="small">
+          {fmt(avail)} available points are worth {money(worth)} at this rate.
+        </p>
+      )}
+      {isReviewer && <ConversionForm />}
+      {user.role === 'learner' && canMark && ready && ledger.wallet.usable && <SpendForm />}
+      {user.role === 'learner' && !ready && (
+        <p className="small muted">Ask a reviewer to set the conversion before you spend points.</p>
+      )}
+      {user.role === 'viewer' && ready && (
+        <p className="small muted">Viewer accounts can see the conversion. They cannot spend points.</p>
+      )}
+    </section>
+  );
+}
+
+function ConversionForm() {
+  const { state, run } = useApp();
+  const s = state.data.settings;
+  const { v, bind } = useForm({
+    points: s.conversionPoints != null ? String(s.conversionPoints) : '1000',
+    dollars: s.conversionCents != null ? (s.conversionCents / 100).toFixed(2) : '10.00',
+  });
+  return (
+    <CommandForm
+      submit="Save conversion"
+      onSubmit={() => run('conversion.set', { points: num(v.points), dollars: num(v.dollars) })}
+    >
+      <p className="small muted">
+        A lower point amount makes each point worth more. A higher amount makes each point worth less.
+      </p>
+      <div className="grid2">
+        <Field label="Points" hint="pts">
+          <input type="number" min={1} max={1000000} required {...bind('points')} />
+        </Field>
+        <Field label="Dollars" hint="USD">
+          <input type="number" min={0.01} max={100000} step={0.01} required {...bind('dollars')} />
+        </Field>
+      </div>
+    </CommandForm>
+  );
+}
+
+function SpendForm() {
+  const { state, ledger, run } = useApp();
+  const s = state.data.settings;
+  const [points, setPoints] = useState('');
+  const spend = num(points);
+  const cents =
+    conversionReady(s) && Number.isInteger(spend) && spend > 0
+      ? pointsToCents(spend, s.conversionPoints, s.conversionCents)
+      : 0;
+  const avail = ledger.wallet.available;
+  return (
+    <CommandForm
+      submit="Spend points"
+      onSubmit={() =>
+        run('purchase.free', {
+          points: spend,
+          expectedPoints: s.conversionPoints,
+          expectedCents: s.conversionCents,
+        })
+      }
+    >
+      <p className="small muted">Points are spent now. A reviewer does not need to approve this purchase.</p>
+      <Field label="Points to spend" hint="pts">
+        <input
+          type="number"
+          min={1}
+          max={Math.max(avail, 1)}
+          required
+          value={points}
+          onChange={(e) => setPoints(e.target.value)}
+        />
+      </Field>
+      {cents > 0 && (
+        <p className="small" data-testid="spend-preview">
+          {fmt(spend)} points = {money(cents)}
+          {spend > avail
+            ? ` You have ${fmt(avail)} points.`
+            : ` After this, ${fmt(avail - spend)} points remain.`}
+        </p>
+      )}
     </CommandForm>
   );
 }
@@ -655,14 +774,19 @@ export function PurchaseItem({
             {' '}
             {isReviewer && `${p.id ?? 'No ID'} · `}
             {p.quotedPoints != null ? `${fmt(p.quotedPoints)} pts` : 'No price'}
-            {p.requestDate && ` · requested ${formatDate(p.requestDate)}`}
+            {isFreePurchase(p) && p.quotedCents != null ? ` · ${money(p.quotedCents)}` : ''}
+            {p.requestDate && ` · ${isFreePurchase(p) ? 'spent' : 'requested'} ${formatDate(p.requestDate)}`}
           </small>
         </div>
         <span className={`status s-${p.status}`}>
-          {p.declineReason ? 'Declined' : (STATUS_LABEL[p.status ?? ''] ?? p.status ?? 'Unknown')}
+          {p.declineReason
+            ? 'Declined'
+            : isFreePurchase(p) && p.status === 'Fulfilled'
+              ? 'Spent'
+              : (STATUS_LABEL[p.status ?? ''] ?? p.status ?? 'Unknown')}
         </span>
       </div>
-      {step >= 0 && <Steps steps={PURCHASE_STEPS} at={step} label="Request progress" />}
+      {step >= 0 && !isFreePurchase(p) && <Steps steps={PURCHASE_STEPS} at={step} label="Request progress" />}
       {extra}
       {(a.blocking || a.warning) && <p className="alert error small">{a.blocking ?? a.warning}</p>}
       {p.reason && <p className="small">Refund reason: {p.reason}</p>}

@@ -88,19 +88,23 @@ export class Repo {
       initialized: !!r.initialized,
       openingDate: r.opening_date,
       revision: r.revision,
+      conversionPoints: r.conversion_points ?? null,
+      conversionCents: r.conversion_cents ?? null,
     };
   }
 
   updateSettings(p: Partial<Settings>) {
     const s = { ...this.settings(), ...p };
     this.db.run(
-      'UPDATE workspace SET time_zone=?, selected_reward_id=?, learner_name=?, week_start=?, initialized=?, opening_date=? WHERE workspace=?',
+      'UPDATE workspace SET time_zone=?, selected_reward_id=?, learner_name=?, week_start=?, initialized=?, opening_date=?, conversion_points=?, conversion_cents=? WHERE workspace=?',
       s.timeZone,
       s.selectedRewardId,
       s.learnerName,
       asWeekStart(s.weekStart),
       s.initialized,
       s.openingDate,
+      s.conversionPoints,
+      s.conversionCents,
       this.ws,
     );
   }
@@ -488,6 +492,10 @@ export class Repo {
       cancelledDate: r.cancelled_date,
       declineReason: r.decline_reason ?? null,
       declineMedia: r.decline_media ?? null,
+      kind: r.kind === 'free' ? 'free' : 'reward',
+      quotedCents: r.quoted_cents ?? null,
+      conversionPoints: r.conversion_points ?? null,
+      conversionCents: r.conversion_cents ?? null,
     }));
   }
   putPurchase(p: Purchase) {
@@ -513,6 +521,10 @@ export class Repo {
         cancelled_date: p.cancelledDate,
         decline_reason: p.declineReason,
         decline_media: p.declineMedia,
+        kind: p.kind === 'free' ? 'free' : 'reward',
+        quoted_cents: p.quotedCents ?? null,
+        conversion_points: p.conversionPoints ?? null,
+        conversion_cents: p.conversionCents ?? null,
       },
       'INSERT OR REPLACE',
     );
@@ -696,6 +708,10 @@ export class Repo {
         c.prefix,
         c.next_value,
       );
-    this.updateSettings(snapshot.settings);
+    this.updateSettings({
+      ...snapshot.settings,
+      conversionPoints: snapshot.settings.conversionPoints ?? null,
+      conversionCents: snapshot.settings.conversionCents ?? null,
+    });
   }
 }

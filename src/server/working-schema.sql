@@ -6,7 +6,9 @@ CREATE TABLE workspace (
   week_start INTEGER NOT NULL DEFAULT 0 CHECK (week_start IN (0, 1, 6)),
   initialized INTEGER NOT NULL DEFAULT 0,
   opening_date TEXT,
-  revision INTEGER NOT NULL DEFAULT 0
+  revision INTEGER NOT NULL DEFAULT 0,
+  conversion_points INTEGER CHECK (conversion_points IS NULL OR conversion_points BETWEEN 1 AND 1000000),
+  conversion_cents INTEGER CHECK (conversion_cents IS NULL OR conversion_cents BETWEEN 1 AND 10000000)
 );
 
 CREATE TABLE id_counters (
@@ -171,6 +173,10 @@ CREATE TABLE purchases (
   cancelled_date TEXT,
   decline_reason TEXT,
   decline_media TEXT,
+  kind TEXT NOT NULL DEFAULT 'reward' CHECK (kind IN ('reward', 'free')),
+  quoted_cents INTEGER,
+  conversion_points INTEGER,
+  conversion_cents INTEGER,
   PRIMARY KEY (workspace, key)
 );
 CREATE INDEX purchases_id ON purchases (workspace, id);

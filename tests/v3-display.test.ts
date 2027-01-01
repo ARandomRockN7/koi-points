@@ -15,6 +15,8 @@ function sample(): WorkspaceData {
       initialized: true,
       openingDate: null,
       revision: 1,
+      conversionPoints: null,
+      conversionCents: null,
     },
     habits: [],
     checkins: [],
