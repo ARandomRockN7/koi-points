@@ -1169,22 +1169,20 @@ input[type='checkbox'] {
   min-width: 48px;
   min-height: 48px;
   padding: 0;
-  background: transparent;
-  border-style: dashed;
-  border-color: #b88b74;
+  border: 2px solid var(--miss);
   color: var(--miss);
   border-radius: 50%;
 }
 .mark.missed .icon {
-  opacity: 0.38;
+  opacity: 1;
 }
 .mark.missed[aria-pressed='true'] {
-  background: var(--miss-soft);
+  background: var(--miss);
   border-color: var(--miss);
-  color: var(--miss);
+  color: var(--on-miss);
 }
 .mark.missed[aria-pressed='true'] .icon {
-  opacity: 0.55;
+  opacity: 1;
 }
 .mark.clear {
   font-weight: 600;

@@ -868,7 +868,7 @@ export function HabitRow({
                 aria-describedby={descId}
                 onClick={() => status !== 'Missed' && set('Missed')}
               >
-                <Icon name="x" size={22} />
+                <Icon name="x" size={24} />
               </button>
             </>
           )}
