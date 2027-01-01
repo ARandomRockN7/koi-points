@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { ITEM_ICONS } from '../domain/types';
-import { CategoryIcon, Icon, type IconName } from './icons';
+import { useEffect, useId, useRef, useState } from 'react';
+import { CategoryIcon } from './icons';
+import { ICONOIR_ICONS, IconoirIcon } from './iconoir';
 import { PHOTO_ACCEPT, preparePhoto } from './photos';
 import { Field, Modal, useApp } from './ui';
 
@@ -65,6 +65,25 @@ export function LookFields({
 }) {
   const [error, setError] = useState('');
   const [preparing, setPreparing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [hint, setHint] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   return (
     <fieldset className="look-fields">
       <legend>Picture</legend>
@@ -72,28 +91,59 @@ export function LookFields({
         <CategoryIcon category={category} icon={icon} photo={photo} large />
         <span className="small muted">Starts from the default icon. Choose another icon or a photo.</span>
       </div>
-      <div className="look-icons" role="listbox" aria-label="Default icons">
+      <div className="look-picker" ref={box}>
         <button
           type="button"
-          className={`look-choice ${!icon && !photo ? 'on' : ''}`}
-          aria-pressed={!icon && !photo}
-          onClick={() => onChange({ icon: null, photo: null })}
+          className="btn small"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((v) => !v)}
         >
-          <CategoryIcon category={category} />
-          <span>Default</span>
+          Choose icon
         </button>
-        {ITEM_ICONS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`look-choice ${icon === key && !photo ? 'on' : ''}`}
-            aria-pressed={icon === key && !photo}
-            onClick={() => onChange({ icon: key, photo: null })}
-          >
-            <Icon name={key as IconName} />
-            <span>{key}</span>
-          </button>
-        ))}
+        {hint && <span className="look-hint">{hint}</span>}
+        {open && (
+          <div className="look-icons" id={listId} role="listbox" aria-label="Icons">
+            <button
+              type="button"
+              className={`look-choice ${!icon && !photo ? 'on' : ''}`}
+              aria-pressed={!icon && !photo}
+              aria-label="Default"
+              title="Default"
+              onMouseEnter={() => setHint('Default')}
+              onFocus={() => setHint('Default')}
+              onMouseLeave={() => setHint('')}
+              onBlur={() => setHint('')}
+              onClick={() => {
+                onChange({ icon: null, photo: null });
+                setOpen(false);
+              }}
+            >
+              <CategoryIcon category={category} />
+            </button>
+            {ICONOIR_ICONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`look-choice ${icon === item.id && !photo ? 'on' : ''}`}
+                aria-pressed={icon === item.id && !photo}
+                aria-label={item.label}
+                title={item.label}
+                onMouseEnter={() => setHint(item.label)}
+                onFocus={() => setHint(item.label)}
+                onMouseLeave={() => setHint('')}
+                onBlur={() => setHint('')}
+                onClick={() => {
+                  onChange({ icon: item.id, photo: null });
+                  setOpen(false);
+                }}
+              >
+                <IconoirIcon name={item.id} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Field label="Photo">
         <input
@@ -121,6 +171,14 @@ export function LookFields({
         <button type="button" className="btn small" onClick={() => onChange({ icon, photo: null })}>
           Use icon
         </button>
+      )}
+      {!open && (
+        <p className="small muted look-license">
+          Icons from Iconoir, MIT license.{' '}
+          <a href="/licenses/iconoir-MIT.txt" target="_blank" rel="noreferrer">
+            Iconoir license
+          </a>
+        </p>
       )}
       {error && (
         <p className="alert error" role="alert">

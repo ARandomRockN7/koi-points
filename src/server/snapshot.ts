@@ -147,6 +147,7 @@ export function normalizeSnapshot(
       weekdays: [],
       icon: null,
       photo: null,
+      proof: 'none',
     };
   });
 
@@ -289,6 +290,7 @@ export function normalizeSnapshot(
       sourceCell: text(c.sourceCell),
       updatedAt: null,
       learnerId: '',
+      proofPhoto: null,
     });
   }
 

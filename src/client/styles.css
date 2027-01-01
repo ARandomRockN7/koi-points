@@ -127,6 +127,10 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scrollbar-gutter: stable;
+  overflow-y: scroll;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -3804,21 +3808,40 @@ option {
   align-items: center;
   gap: 10px;
 }
-.look-icons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.look-picker {
+  position: relative;
+  display: inline-block;
 }
-.look-choice {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
+.look-icons {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 36px);
   gap: 4px;
-  min-width: 64px;
-  min-height: 64px;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  max-height: 196px;
+  overflow: auto;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 10px 24px rgba(20, 40, 75, 0.18);
+}
+.look-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--card);
   cursor: pointer;
 }
@@ -3826,9 +3849,39 @@ option {
   border-color: var(--teal);
   background: var(--mint);
 }
-.look-choice span {
-  font-size: 0.7rem;
-  text-transform: capitalize;
+.look-license {
+  margin: 0;
+}
+.look-hint {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.habit-panel-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.habit-panel-nav button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 6px 10px;
+}
+.habit-panel-nav button.on {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.proof-thumb img,
+.proof-photo {
+  max-width: 180px;
+  max-height: 180px;
+  border-radius: 10px;
+  display: block;
+}
+.habit-progress-list li {
+  padding: 6px 0;
 }
 .weekday-picks {
   display: flex;

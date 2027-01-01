@@ -2,22 +2,22 @@ import { useState, type FormEvent } from 'react';
 import { api, ROLE_LABEL, type User } from './api';
 import { Field, Modal } from './ui';
 
-export function SwitchAccountButton({ onClick }: { onClick: () => void }) {
+export function DeveloperModeButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
       className="btn small top-switch"
       aria-haspopup="dialog"
-      aria-label="Switch account"
-      title="Temporary development control"
+      aria-label="Developer Mode"
+      title="Developer Mode"
       onClick={onClick}
     >
-      Switch account
+      Developer Mode
     </button>
   );
 }
 
-export function SwitchAccountModal({
+export function DeveloperModeModal({
   user,
   accounts,
   onClose,
@@ -62,9 +62,10 @@ export function SwitchAccountModal({
   };
 
   return (
-    <Modal title="Switch account" onClose={onClose}>
+    <Modal title="Developer Mode" onClose={onClose}>
       <p className="small muted">
-        Temporary development control. It only switches to accounts already signed in on this browser.
+        Switch accounts and see each signed-in account. This control is only for the reviewer developer
+        account.
       </p>
       {error && (
         <p className="alert error" role="alert">
@@ -88,7 +89,7 @@ export function SwitchAccountModal({
               {a.id === user.id ? (
                 <span className="small">Current</span>
               ) : (
-                <span className="small">Switch</span>
+                <span className="small">View this account</span>
               )}
             </button>
           </li>

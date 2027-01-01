@@ -8,7 +8,8 @@ import {
   rateOn,
   scheduleLabel,
 } from '../domain/scoring';
-import { HABIT_TYPES, type Habit, type LearnerRef, type RepeatMode } from '../domain/types';
+import { HABIT_TYPES, type Habit, type LearnerRef, type ProofNeed, type RepeatMode } from '../domain/types';
+import { proofLabel } from '../domain/proof';
 import { PageAdd } from './Extras';
 import { ItemLookButton, LookFields } from './ItemLook';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
@@ -116,11 +117,15 @@ export function RepeatFields({
   return (
     <fieldset className="role-cards">
       <legend>Repeat</legend>
+      {mode === 'occasional' && (
+        <p className="small muted">
+          This habit is occasional until you save Daily or Certain days. It keeps working until then.
+        </p>
+      )}
       {(
         [
           ['daily', 'Daily', 'Show this every day'],
           ['weekdays', 'Certain days', 'Choose days of the week, such as only Friday'],
-          ['occasional', 'Occasional', 'Show it on Today without requiring it every day'],
         ] as const
       ).map(([key, label, hint]) => (
         <label key={key} className={`role-card ${mode === key ? 'on' : ''}`}>
@@ -213,6 +218,7 @@ export function HabitForm({
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit?.repeatMode ?? 'daily');
   const [weekdays, setWeekdays] = useState<number[]>(habit?.weekdays ?? []);
   const [look, setLook] = useState({ icon: habit?.icon ?? null, photo: habit?.photo ?? null });
+  const [proof, setProof] = useState<ProofNeed>(habit?.proof ?? 'none');
   const [shared, setShared] = useState(habitIsShared({ assignedTo: habit?.assignedTo ?? [] }));
   const [assignedTo, setAssignedTo] = useState<string[]>(habit?.assignedTo ?? []);
   const [draft, setDraft] = useState(false);
@@ -234,6 +240,7 @@ export function HabitForm({
     weekdays,
     icon: look.icon,
     photo: look.photo,
+    proof,
   });
   return (
     <CommandForm
@@ -333,6 +340,7 @@ export function HabitForm({
           </Field>
         )}
         <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
+        <ProofFields value={proof} onChange={setProof} />
         <LearnerChecklist
           learners={state.data.learners ?? []}
           shared={shared}
@@ -481,6 +489,9 @@ export function Habits() {
                           <span className="chip">{h.category || 'General'}</span>
                           <span>{catalogKind(h)}</span>
                           <span>{scheduleLabel(h)}</span>
+                          {h.proof && h.proof !== 'none' && (
+                            <span className="chip">{proofLabel(h.proof)}</span>
+                          )}
                           <span className="pts">{fmt(rateOn(h, today)?.points ?? 0)} pts</span>
                           {isReviewer && (
                             <span className="chip">{assignmentLabel(h, state.data.learners)}</span>
@@ -569,6 +580,30 @@ export function Habits() {
   );
 }
 
+function ProofFields({ value, onChange }: { value: ProofNeed; onChange: (next: ProofNeed) => void }) {
+  return (
+    <fieldset className="role-cards">
+      <legend>Proof before points</legend>
+      {(
+        [
+          ['none', 'No proof', 'A check is enough'],
+          ['photo', 'Photo', 'A photo is required before points'],
+          ['note', 'Note', 'A note is required before points'],
+          ['both', 'Photo and note', 'Both a photo and a note are required'],
+        ] as const
+      ).map(([key, label, hint]) => (
+        <label key={key} className={`role-card ${value === key ? 'on' : ''}`}>
+          <input type="radio" name="habit-proof" checked={value === key} onChange={() => onChange(key)} />
+          <span>
+            <strong>{label}</strong>
+            <small>{hint}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
   const { run, today, ledger, state } = useApp();
   const [tab, setTab] = useState<'details' | 'rate' | 'end'>('details');
@@ -582,6 +617,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
   const [repeatMode, setRepeatMode] = useState<RepeatMode>(habit.repeatMode ?? 'daily');
   const [weekdays, setWeekdays] = useState<number[]>(habit.weekdays ?? []);
   const [look, setLook] = useState({ icon: habit.icon ?? null, photo: habit.photo ?? null });
+  const [proof, setProof] = useState<ProofNeed>(habit.proof ?? 'none');
   const [shared, setShared] = useState(habitIsShared(habit));
   const [assignedTo, setAssignedTo] = useState<string[]>(habit.assignedTo ?? []);
   const earliest = habit.startDate! > today ? habit.startDate! : today;
@@ -613,6 +649,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
               weekdays,
               icon: look.icon,
               photo: look.photo,
+              proof,
             })
           }
         >
@@ -640,6 +677,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
             <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
           </Field>
           <RepeatFields mode={repeatMode} days={weekdays} onMode={setRepeatMode} onDays={setWeekdays} />
+          <ProofFields value={proof} onChange={setProof} />
           <LearnerChecklist
             learners={state.data.learners ?? []}
             shared={shared}

@@ -1,4 +1,10 @@
-import { ITEM_ICONS, REPEAT_MODES, type RepeatMode } from '../domain/types';
+import {
+  ICONOIR_ITEM_ICONS,
+  ITEM_ICONS,
+  PROOF_NEEDS,
+  type ProofNeed,
+  type RepeatMode,
+} from '../domain/types';
 import { DomainError } from '../domain/types';
 
 const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -11,9 +17,20 @@ const fail = (msg: string): never => {
 export function parseIcon(v: unknown, current: string | null = null): string | null {
   if (v === undefined) return current;
   if (v === null || v === '') return null;
-  if (typeof v !== 'string' || !(ITEM_ICONS as readonly string[]).includes(v))
+  if (
+    typeof v !== 'string' ||
+    (!(ITEM_ICONS as readonly string[]).includes(v) && !(ICONOIR_ITEM_ICONS as readonly string[]).includes(v))
+  )
     fail('Choose an icon from the list.');
   return v as string;
+}
+
+export function parseProof(v: unknown, current: ProofNeed = 'none'): ProofNeed {
+  if (v === undefined) return current;
+  if (v === null || v === '' || v === 'none') return 'none';
+  if (typeof v !== 'string' || !PROOF_NEEDS.includes(v as ProofNeed))
+    fail('Choose no proof, a photo, a note, or both.');
+  return v as ProofNeed;
 }
 
 export function parsePhoto(v: unknown, current: string | null = null): string | null {
@@ -58,7 +75,9 @@ export function parseSchedule(
   const repeatMode = (
     cmd.repeatMode === undefined ? (current.repeatMode ?? 'daily') : cmd.repeatMode
   ) as RepeatMode;
-  if (!REPEAT_MODES.includes(repeatMode)) fail('Choose daily, certain days, or occasional.');
+  const keepingOccasional = repeatMode === 'occasional' && current.repeatMode === 'occasional';
+  if (!keepingOccasional && repeatMode !== 'daily' && repeatMode !== 'weekdays')
+    fail('Choose daily or certain days.');
   const weekdays = parseWeekdays(cmd.weekdays, current.weekdays ?? []);
   if (repeatMode === 'weekdays' && !weekdays.length) fail('Choose at least one day of the week.');
   return { repeatMode, weekdays: repeatMode === 'weekdays' ? weekdays : [] };

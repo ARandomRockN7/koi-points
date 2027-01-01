@@ -115,7 +115,7 @@ export function perfectRateOn(data: Pick<WorkspaceData, 'perfectRates'>, date: I
 
 export function isValidMark(c: Checkin, h: Habit | undefined, today: IsoDate) {
   if (!h || !isIsoDate(c.date) || c.date > today || !canCheckIn(h, c.date)) return false;
-  if (c.status === 'Done') return inRange(c.capturedPoints, LIMITS.habitPoints);
+  if (c.status === 'Done') return c.capturedPoints == null || inRange(c.capturedPoints, LIMITS.habitPoints);
   return c.status === 'Missed';
 }
 
@@ -315,8 +315,10 @@ export class Ledger {
       const habit = this.habits.get(c.habitId);
       const required = !!habit && isEligible(habit, c.date);
       if (c.status === 'Done') {
-        if (required) d.done++;
-        d.habitPoints += c.capturedPoints!;
+        if (c.capturedPoints != null) {
+          if (required) d.done++;
+          d.habitPoints += c.capturedPoints;
+        }
       } else if (required) d.missed++;
     }
     for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;

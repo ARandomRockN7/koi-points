@@ -18,6 +18,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'weekdays',
       'icon',
       'photo',
+      'proof',
     ],
   },
   habit_rates: {
@@ -42,6 +43,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'source_cell',
       'updated_at',
       'learner_id',
+      'proof_photo',
     ],
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
