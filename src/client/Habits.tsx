@@ -26,14 +26,6 @@ export function catalogKind(h: Habit) {
   return h.type === 'Daily Task' ? 'Task' : 'Habit';
 }
 
-const SUGGESTIONS = [
-  { name: 'Reading', category: 'Reading', definition: 'Read for 20 focused minutes' },
-  { name: 'Math practice', category: 'Math', definition: 'Finish a short set of problems' },
-  { name: 'Movement', category: 'Health', definition: 'Move for 20 minutes' },
-  { name: 'Help at home', category: 'Life Skills', definition: 'Do one helpful job at home' },
-  { name: 'Music practice', category: 'Music', definition: 'Practice for 15 minutes' },
-];
-
 function LearnerChecklist({
   learners,
   shared,
@@ -262,20 +254,6 @@ export function HabitForm({
       }
     >
       <Categories />
-      {!habit && (
-        <div className="chips wrap" role="group" aria-label="Suggestions">
-          {SUGGESTIONS.filter((s) => !state.data.habits.some((h) => h.name === s.name)).map((s) => (
-            <button
-              key={s.name}
-              type="button"
-              className="filter-chip"
-              onClick={() => setV((x) => ({ ...x, ...s }))}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="habit-form-main">
         <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
         <Field label="Name">
