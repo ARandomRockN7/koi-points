@@ -242,7 +242,7 @@ export class IntegrationSync {
       const n = (c: number, one: string, many = `${one}s`) => `${c} ${c === 1 ? one : many}`;
       const parts = [
         counts.marked && `marked ${n(counts.marked, 'day')} done`,
-        counts.bonuses && `moved ${n(counts.bonuses, 'bonus task')} to approval`,
+        counts.bonuses && `moved ${n(counts.bonuses, 'task')} to approval`,
         counts.flagged && `found ${n(counts.flagged, 'change')} to review`,
       ].filter(Boolean);
       return {

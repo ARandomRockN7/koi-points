@@ -607,7 +607,7 @@ export function dailyLog(l: Ledger): LogDay[] {
         kind: 'task',
         label: t.name,
         points: t.points,
-        detail: `Bonus task approved by ${t.approvedBy}`,
+        detail: `Task approved by ${t.approvedBy}`,
       });
   for (const f of l.flows)
     push(f.date, {

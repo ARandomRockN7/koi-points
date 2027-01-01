@@ -9,7 +9,7 @@ type Kind = 'all' | 'perfect' | 'bonus' | 'spend';
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'perfect', label: 'Perfect days' },
-  { value: 'bonus', label: 'Bonus tasks' },
+  { value: 'bonus', label: 'Tasks' },
   { value: 'spend', label: 'Rewards' },
 ];
 const ICON: Record<string, IconName> = { perfect: 'star', task: 'task', debit: 'rewards', refund: 'refund' };
@@ -110,7 +110,7 @@ export function DailyLog() {
           </Empty>
         ) : (
           <Empty title="No activity yet">
-            Marked habits, bonus tasks and rewards will be listed here day by day.
+            Marked habits, daily tasks, chores, tasks and rewards will be listed here day by day.
           </Empty>
         )
       ) : (

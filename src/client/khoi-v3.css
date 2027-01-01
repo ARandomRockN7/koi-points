@@ -333,18 +333,18 @@ span.version {
   margin: 0;
 }
 .mark.missed {
-  border: 2px dashed var(--miss);
+  border: 2px solid var(--miss);
 }
 .mark.missed .icon {
-  opacity: 0.72;
+  opacity: 1;
 }
 .mark.missed[aria-pressed='true'] {
-  box-shadow:
-    inset 0 0 0 2px var(--miss-soft),
-    inset 0 0 0 3px var(--miss);
+  background: var(--miss);
+  color: var(--on-miss);
+  box-shadow: none;
 }
 .mark.missed[aria-pressed='true'] .icon {
-  opacity: 0.9;
+  opacity: 1;
 }
 .habit.saving .mark.done {
   opacity: 1;
@@ -547,6 +547,10 @@ span.version {
   }
   .mark.missed[aria-pressed]:hover:not(:disabled) .icon {
     opacity: 1;
+  }
+  .mark.missed[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--miss);
+    color: var(--on-miss);
   }
   .top-btn:hover,
   .kp-inner button:hover,

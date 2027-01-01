@@ -172,7 +172,7 @@ for (const [w, h] of [
         els.map((el) => el.querySelector('span:nth-of-type(2)')?.textContent?.trim() ?? ''),
       );
     expect(navLabels.slice(0, 5)).toEqual(['Family', 'Today', 'Log', 'Progress', 'Rewards']);
-    if (w > 760) expect(navLabels.slice(5)).toEqual(['Projects', 'Tasks', 'Chores', 'Habits']);
+    if (w > 760) expect(navLabels.slice(5)).toEqual(['Projects', 'Daily tasks', 'Chores', 'Habits']);
     else expect(navLabels).toHaveLength(5);
     for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
       await nav(page, view);
@@ -291,13 +291,13 @@ test('quick add, version history and focus', async ({ page }) => {
   await expect(add).toBeFocused();
 
   await add.click();
-  await d.getByRole('button', { name: 'Bonus task' }).click();
+  await d.getByRole('button', { name: 'Task', exact: true }).click();
   await d.getByLabel('Name').fill('Tidy desk');
   await d.getByLabel('Points').fill('8');
   await d.getByRole('button', { name: 'Add task' }).click();
   await expect(d).toBeHidden();
   await nav(page, 'Family');
-  await page.getByRole('tab', { name: 'Bonus tasks' }).click();
+  await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
   const task = page.locator('.purchase', { hasText: 'Tidy desk' });
   await task.getByRole('button', { name: 'Mark done' }).click();
   await task.getByRole('button', { name: 'Back to in progress' }).click();
@@ -487,21 +487,21 @@ test('TickTick settings use the integration API', async ({ page }) => {
   expect(calls.configure).toMatchObject({ listIds: ['L1'], habitId: 'G001', enabled: true });
   await page.getByRole('button', { name: 'Sync now' }).click();
   await expect(page.locator('.toast')).toContainText('sync ok');
-  await page.getByRole('button', { name: 'Link a bonus task' }).click();
+  await page.getByRole('button', { name: 'Link a task' }).click();
   await d.getByLabel('TickTick task').selectOption('T1');
-  await expect(d.getByLabel('Bonus task name')).toHaveValue('Science fair');
+  await expect(d.getByLabel('Task name')).toHaveValue('Science fair');
   await d.getByLabel('Points').fill('20');
-  await d.getByRole('button', { name: 'Create bonus task' }).click();
+  await d.getByRole('button', { name: 'Create task' }).click();
   await expect(d).toBeHidden();
   expect(calls.link).toMatchObject({ listId: 'L1', taskId: 'T1', points: 20 });
-  await expect(page.getByText('Linked bonus tasks')).toBeVisible();
+  await expect(page.getByText('Linked tasks')).toBeVisible();
 });
 
 test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   await signIn(page);
   const d = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Add something' }).click();
-  await d.getByRole('button', { name: 'Bonus task' }).click();
+  await d.getByRole('button', { name: 'Task', exact: true }).click();
   await d.getByLabel('Name').fill('Water plants');
   await d.getByLabel('Points').fill('5');
 
@@ -528,7 +528,7 @@ test('toast Retry finishes the dialog without duplicates', async ({ page }) => {
   expect(ids).toHaveLength(2);
   expect(ids[1]).toBe(ids[0]);
   await nav(page, 'Family');
-  await page.getByRole('tab', { name: 'Bonus tasks' }).click();
+  await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
   await expect(page.locator('.purchase', { hasText: 'Water plants' })).toHaveCount(1);
 });
 

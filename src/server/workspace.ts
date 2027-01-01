@@ -306,9 +306,7 @@ export class Workspace {
     );
   }
   private task(id: unknown): BonusTask {
-    return (
-      this.repo.tasks().find((t) => t.id === id) ?? fail('That bonus task does not exist.', 'not_found', 404)
-    );
+    return this.repo.tasks().find((t) => t.id === id) ?? fail('That task does not exist.', 'not_found', 404);
   }
   private purchase(key: unknown): Purchase {
     return (
@@ -838,7 +836,7 @@ export class Workspace {
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
         this.repo.putTask(t);
-        const message = `Added bonus task ${t.name}.`;
+        const message = `Added task ${t.name}.`;
         this.log(cmd, actor, 'bonusTask', t.id, message, { date: t.date });
         return { message, id: t.id };
       }
