@@ -3199,6 +3199,38 @@ option {
 .free-purchase .form {
   margin-top: 4px;
 }
+@media (max-width: 760px) {
+  .free-purchase {
+    gap: 8px;
+    padding: 12px;
+  }
+  .free-purchase h2 {
+    font-size: 1.1rem;
+    margin-top: 2px;
+  }
+  .free-purchase .spend-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: end;
+    margin-top: 0;
+  }
+  .free-purchase .spend-form > p,
+  .free-purchase .spend-form > .alert {
+    grid-column: 1 / -1;
+  }
+  .free-purchase .spend-form .field small {
+    display: none;
+  }
+  .free-purchase .spend-form .form-actions {
+    margin: 0;
+  }
+  .free-purchase .spend-form .form-actions .btn {
+    width: auto;
+    min-width: 7.5rem;
+    scroll-margin-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  }
+}
 .featured .cat-icon {
   background: var(--gold-soft);
   color: var(--gold-ink);

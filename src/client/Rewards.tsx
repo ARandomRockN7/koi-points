@@ -575,6 +575,7 @@ function SpendForm() {
   const avail = ledger.wallet.available;
   return (
     <CommandForm
+      className="spend-form"
       submit="Spend points"
       onSubmit={() =>
         run('purchase.free', {
@@ -584,7 +585,7 @@ function SpendForm() {
         })
       }
     >
-      <p className="small muted">Points are spent now. A reviewer does not need to approve this purchase.</p>
+      <p className="small muted spend-note">Spent now. No extra approval.</p>
       <Field label="Points to spend" hint="pts">
         <input
           type="number"
