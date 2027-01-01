@@ -336,6 +336,10 @@ export function normalizeSnapshot(
       cancelledDate: null,
       declineReason: text(p.declineReason),
       declineMedia: null,
+      kind: p.kind === 'free' ? 'free' : 'reward',
+      quotedCents: inRange(p.quotedCents, LIMITS.conversionCents) ? p.quotedCents : null,
+      conversionPoints: inRange(p.conversionPoints, LIMITS.conversionPoints) ? p.conversionPoints : null,
+      conversionCents: inRange(p.conversionCents, LIMITS.conversionCents) ? p.conversionCents : null,
     };
     if (!paid && !evidence && status !== UNREADABLE_STATUS) {
       const problem = !id

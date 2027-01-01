@@ -41,7 +41,12 @@ export const LIMITS = {
   taskPoints: [1, 100000],
   perfectRate: [0, 100000],
   rewardCost: [1, 1000000],
+  conversionPoints: [1, 1000000],
+  conversionCents: [1, 10000000],
 } as const;
+
+export const FREE_PURCHASE_NAME = 'Free purchase';
+export type PurchaseKind = 'reward' | 'free';
 
 export const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
@@ -185,6 +190,11 @@ export interface Purchase {
   declineReason: string | null;
   /** JSON array of JPEG/PNG/WebP data URLs attached when the request was declined. */
   declineMedia: string | null;
+  /** Catalog rewards stay `reward`. A free purchase spends points at the conversion factor. */
+  kind?: PurchaseKind | null;
+  quotedCents?: number | null;
+  conversionPoints?: number | null;
+  conversionCents?: number | null;
 }
 
 export interface ActionRecord {
@@ -221,6 +231,9 @@ export interface Settings {
   initialized: boolean;
   openingDate: IsoDate | null;
   revision: number;
+  /** Points that equal `conversionCents`. Null until a reviewer sets the factor. */
+  conversionPoints: number | null;
+  conversionCents: number | null;
 }
 
 export interface WorkspaceData {

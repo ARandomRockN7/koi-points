@@ -12,21 +12,27 @@ import {
   type IsoDate,
 } from '../domain/dates';
 import {
+  conversionLabel,
+  conversionReady,
   defaultLearnerId,
   describeChange,
   fmt,
   habitForLearner,
   canCheckIn,
   isEligible,
+  isFreePurchase,
   isValidHabit,
   Ledger,
+  money,
   perfectRateOn,
+  pointsToCents,
   rateOn,
   signed,
 } from '../domain/scoring';
 import {
   AVAILABILITIES,
   DomainError,
+  FREE_PURCHASE_NAME,
   HABIT_TYPES,
   inRange,
   LIMITS,
@@ -49,7 +55,7 @@ import { validId, type NormalizedImport } from './snapshot';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export interface Actor {
   name: string;
@@ -94,6 +100,7 @@ const REVIEW_COMMANDS = new Set([
   'purchase.decline',
   'purchase.repair',
   'settings.update',
+  'conversion.set',
   'quarantine.resolve',
   'project.save',
   'project.delete',
@@ -140,6 +147,20 @@ function opt(v: unknown, label: string, max = 1000): string | null {
 function int(v: unknown, label: string, range: readonly [number, number]) {
   if (!inRange(v, range)) fail(`${label} must be a whole number from ${fmt(range[0])} to ${fmt(range[1])}.`);
   return v as number;
+}
+function conversionCents(cmd: Command) {
+  if (cmd.cents !== undefined)
+    return int(
+      typeof cmd.cents === 'string' ? Number(cmd.cents) : cmd.cents,
+      'Dollar amount',
+      LIMITS.conversionCents,
+    );
+  const dollars = typeof cmd.dollars === 'string' ? Number(cmd.dollars) : cmd.dollars;
+  if (typeof dollars !== 'number' || !Number.isFinite(dollars) || dollars <= 0)
+    fail('Dollar amount must be greater than zero.');
+  const cents = Math.round(dollars * 100);
+  if (Math.abs(dollars * 100 - cents) > 1e-6) fail('Dollar amount can have at most two decimal places.');
+  return int(cents, 'Dollar amount', LIMITS.conversionCents);
 }
 function date(v: unknown, label: string): IsoDate {
   if (!isIsoDate(v)) fail(`${label} must be a valid date.`);
@@ -904,11 +925,81 @@ export class Workspace {
           cancelledDate: null,
           declineReason: null,
           declineMedia: null,
+          kind: 'reward',
+          quotedCents: null,
+          conversionPoints: null,
+          conversionCents: null,
         };
         this.repo.putPurchase(p);
         const message = `Requested ${r.name} for ${fmt(r.cost)} points. Nothing is spent until it is approved.`;
         this.log(cmd, actor, 'purchase', id, message, { delta: 0, detail: { quotedPoints: r.cost } });
         return { message, id, delta: 0 };
+      }
+
+      case 'purchase.free': {
+        const ledger = this.ledger();
+        if (!ledger.wallet.usable)
+          fail('The wallet needs a family review before a free purchase.', 'wallet_blocked', 409);
+        const settings = this.repo.settings();
+        if (!conversionReady(settings))
+          fail('A reviewer needs to set the point conversion first.', 'conversion', 409);
+        const factorPoints = settings.conversionPoints!;
+        const factorCents = settings.conversionCents!;
+        if (
+          cmd.expectedPoints !== undefined &&
+          (cmd.expectedPoints !== factorPoints || cmd.expectedCents !== factorCents)
+        )
+          fail(
+            `The conversion changed to ${conversionLabel(factorPoints, factorCents)}. Please review it again.`,
+            'conversion_changed',
+            409,
+          );
+        const points = int(cmd.points, 'Points', LIMITS.rewardCost);
+        const cents = pointsToCents(points, factorPoints, factorCents);
+        if (cents < 1) fail('That spend is worth less than one cent. Spend more points.');
+        if (points > ledger.wallet.available)
+          fail(`You have ${fmt(ledger.wallet.available)} points available.`, 'insufficient', 409, {
+            available: ledger.wallet.available,
+          });
+        const id = this.repo.nextId('X');
+        const who = actor.role === 'learner' ? actor.name : this.repo.settings().learnerName;
+        const p: Purchase = {
+          key: id,
+          id,
+          requestDate: today,
+          rewardId: null,
+          quotedName: FREE_PURCHASE_NAME,
+          quotedPoints: points,
+          status: 'Fulfilled',
+          approvedBy: who,
+          approvalDate: today,
+          fulfilledDate: today,
+          refundDate: null,
+          requestedBy: who,
+          reason: null,
+          notes: opt(cmd.notes, 'Note', 300),
+          refundedBy: null,
+          cancelledDate: null,
+          declineReason: null,
+          declineMedia: null,
+          kind: 'free',
+          quotedCents: cents,
+          conversionPoints: factorPoints,
+          conversionCents: factorCents,
+        };
+        this.repo.putPurchase(p);
+        const projected = ledger.wallet.available - points;
+        const message = `Spent ${fmt(points)} points on a free purchase worth ${money(cents)}. Balance is now ${fmt(projected)}.`;
+        this.log(cmd, actor, 'purchase', id, message, {
+          delta: -points,
+          detail: {
+            quotedPoints: points,
+            quotedCents: cents,
+            conversionPoints: settings.conversionPoints,
+            conversionCents: settings.conversionCents,
+          },
+        });
+        return { message, id, delta: -points };
       }
 
       case 'purchase.cancel': {
@@ -1021,7 +1112,6 @@ export class Workspace {
           ...p,
           id: str(pick('id'), 'Purchase ID', 32),
           requestDate: date(pick('requestDate'), 'Request date'),
-          rewardId: this.reward(pick('rewardId')).id,
           quotedName: str(pick('quotedName'), 'Quoted name', 120),
           quotedPoints: int(pick('quotedPoints'), 'Quoted points', LIMITS.rewardCost),
           status: oneOf(pick('status'), PURCHASE_STATUSES, 'Status'),
@@ -1032,6 +1122,7 @@ export class Workspace {
           refundDate: pick('refundDate') ? date(pick('refundDate'), 'Refund date') : null,
           refundedBy: opt(pick('refundedBy'), 'Refunder', 80),
           reason: opt(pick('reason'), 'Reason', 300),
+          rewardId: isFreePurchase(p) ? null : this.reward(pick('rewardId')).id,
         };
         if (!validId(next.id)) fail('Purchase ID may only use letters, numbers, - and _.');
         if (next.status === 'Requested' || next.status === 'Cancelled')
@@ -1104,6 +1195,21 @@ export class Workspace {
         this.repo.updateSettings(patch);
         const message = 'Settings saved.';
         this.log(cmd, actor, 'settings', 'workspace', message, { detail: patch });
+        return { message };
+      }
+
+      case 'conversion.set': {
+        const points = int(
+          typeof cmd.points === 'string' ? Number(cmd.points) : cmd.points,
+          'Points',
+          LIMITS.conversionPoints,
+        );
+        const cents = conversionCents(cmd);
+        this.repo.updateSettings({ conversionPoints: points, conversionCents: cents });
+        const message = `Point conversion is now ${conversionLabel(points, cents)}.`;
+        this.log(cmd, actor, 'settings', 'conversion', message, {
+          detail: { conversionPoints: points, conversionCents: cents },
+        });
         return { message };
       }
 
@@ -1293,6 +1399,16 @@ export class Workspace {
       if (!Array.isArray(b.body.tables[t])) fail(`The backup is missing ${t}.`);
     }
     if (!isValidTimeZone(b.body.settings.timeZone)) fail('The backup has an invalid time zone.');
+    if (
+      b.body.settings.conversionPoints != null &&
+      !inRange(b.body.settings.conversionPoints, LIMITS.conversionPoints)
+    )
+      fail('The backup has an invalid point conversion.');
+    if (
+      b.body.settings.conversionCents != null &&
+      !inRange(b.body.settings.conversionCents, LIMITS.conversionCents)
+    )
+      fail('The backup has an invalid dollar conversion.');
     if (b.body.settings.weekStart !== undefined && b.body.settings.weekStart !== null) {
       const weekStart =
         typeof b.body.settings.weekStart === 'string'
