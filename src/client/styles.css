@@ -3476,6 +3476,9 @@ option {
     color: var(--teal-dark);
     box-shadow: inset 0 3px 0 var(--teal);
   }
+  .nav a {
+    transition: none;
+  }
   .badge {
     position: absolute;
     top: 0;

@@ -644,6 +644,11 @@ span.version {
     opacity: 0;
   }
 }
+@media (max-width: 760px) {
+  .nav a {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .gain {
     display: none;
