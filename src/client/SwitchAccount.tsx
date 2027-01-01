@@ -9,7 +9,7 @@ export function SwitchAccountButton({ onClick }: { onClick: () => void }) {
       className="btn small top-switch"
       aria-haspopup="dialog"
       aria-label="Switch account"
-      title="Temporary development control"
+      title="Developer Mode account switch"
       onClick={onClick}
     >
       Switch account
@@ -64,7 +64,8 @@ export function SwitchAccountModal({
   return (
     <Modal title="Switch account" onClose={onClose}>
       <p className="small muted">
-        Temporary development control. It only switches to accounts already signed in on this browser.
+        Developer Mode. It only switches to accounts already signed in on this browser. Passwords stay on the
+        sign-in form and are not stored in the page.
       </p>
       {error && (
         <p className="alert error" role="alert">

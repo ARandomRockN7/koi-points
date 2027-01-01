@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { addDays, asWeekStart, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
+import { addDays, asWeekStart, deviceTimeZone, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
 import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
 import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
 import { Accounts, MyAccount } from './Accounts';
@@ -988,6 +988,15 @@ function Settings() {
               <option key={z} value={z} />
             ))}
           </datalist>
+          <p className="small muted">
+            This zone decides when a day starts. This device uses {deviceTimeZone()}. Changing it does not
+            rewrite past check-ins or point balances.
+          </p>
+          {deviceTimeZone() !== tz && (
+            <button type="button" className="btn small" onClick={() => setTz(deviceTimeZone())}>
+              Use this device’s time zone
+            </button>
+          )}
         </CommandForm>
       </details>
       <details>

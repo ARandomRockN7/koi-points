@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ITEM_ICONS } from '../domain/types';
-import { CategoryIcon, Icon, type IconName } from './icons';
+import { CategoryIcon, Icon, ITEM_ICON_LABEL, type IconName } from './icons';
 import { PHOTO_ACCEPT, preparePhoto } from './photos';
 import { Field, Modal, useApp } from './ui';
 
@@ -65,6 +65,27 @@ export function LookFields({
 }) {
   const [error, setError] = useState('');
   const [preparing, setPreparing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const chosen = photo ? 'Photo' : icon ? (ITEM_ICON_LABEL[icon] ?? icon) : 'Default';
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
   return (
     <fieldset className="look-fields">
       <legend>Picture</legend>
@@ -72,28 +93,52 @@ export function LookFields({
         <CategoryIcon category={category} icon={icon} photo={photo} large />
         <span className="small muted">Starts from the default icon. Choose another icon or a photo.</span>
       </div>
-      <div className="look-icons" role="listbox" aria-label="Default icons">
+      <div className="look-picker" ref={box}>
         <button
           type="button"
-          className={`look-choice ${!icon && !photo ? 'on' : ''}`}
-          aria-pressed={!icon && !photo}
-          onClick={() => onChange({ icon: null, photo: null })}
+          className="look-trigger"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((v) => !v)}
         >
-          <CategoryIcon category={category} />
-          <span>Default</span>
+          <CategoryIcon category={category} icon={icon} photo={photo} />
+          <span>{chosen}</span>
+          <Icon name="down" size={16} />
         </button>
-        {ITEM_ICONS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            className={`look-choice ${icon === key && !photo ? 'on' : ''}`}
-            aria-pressed={icon === key && !photo}
-            onClick={() => onChange({ icon: key, photo: null })}
-          >
-            <Icon name={key as IconName} />
-            <span>{key}</span>
-          </button>
-        ))}
+        {open && (
+          <div className="look-menu" id={menuId} role="listbox" aria-label="Default icons">
+            <button
+              type="button"
+              role="option"
+              className={`look-choice ${!icon && !photo ? 'on' : ''}`}
+              aria-selected={!icon && !photo}
+              onClick={() => {
+                onChange({ icon: null, photo: null });
+                setOpen(false);
+              }}
+            >
+              <CategoryIcon category={category} />
+              <span>Default</span>
+            </button>
+            {ITEM_ICONS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="option"
+                className={`look-choice ${icon === key && !photo ? 'on' : ''}`}
+                aria-selected={icon === key && !photo}
+                onClick={() => {
+                  onChange({ icon: key, photo: null });
+                  setOpen(false);
+                }}
+              >
+                <Icon name={key as IconName} />
+                <span>{ITEM_ICON_LABEL[key] ?? key}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Field label="Photo">
         <input

@@ -3346,6 +3346,11 @@ option {
   }
 }
 @media (max-width: 760px) {
+  html,
+  body {
+    overflow-x: hidden;
+    scrollbar-gutter: auto;
+  }
   .topbar {
     height: auto;
     min-height: var(--header);
@@ -3490,6 +3495,7 @@ option {
   .modal.wide {
     width: 100%;
     max-width: 100%;
+    box-sizing: border-box;
     max-height: calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom) - 28px);
     margin: auto 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
     overflow: auto;
@@ -3498,7 +3504,7 @@ option {
     border-bottom: 1px solid var(--line);
   }
   .modal-body {
-    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+    padding: 14px 16px calc(72px + env(safe-area-inset-bottom));
   }
   .modal .form-actions {
     position: sticky;
@@ -3508,6 +3514,10 @@ option {
     padding: 10px 16px;
     background: var(--raised);
     border-top: 1px solid var(--line-soft);
+  }
+  .modal .habit-form,
+  .modal .form {
+    padding-bottom: 72px;
   }
   .modal-body > .form > .form-actions {
     margin-bottom: calc(-16px - env(safe-area-inset-bottom));
@@ -3596,7 +3606,8 @@ option {
     flex: 0 1 9.5rem;
   }
   .toolbar input.search {
-    flex: 1 1 10rem;
+    flex-basis: 100%;
+    width: 100%;
     max-width: none;
   }
   .period {
@@ -3799,6 +3810,54 @@ option {
   padding: 0;
   border: 0;
 }
+.look-picker {
+  position: relative;
+}
+.look-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  background: var(--input-bg);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.look-trigger span {
+  flex: 1;
+  min-width: 0;
+}
+.look-menu {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+  max-height: min(280px, 50dvh);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 12px 28px rgba(20, 40, 75, 0.18);
+}
+.day-zone {
+  margin: 0;
+}
+.day-zone > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.developer-mode {
+  margin-top: 8px;
+}
 .look-preview {
   display: flex;
   align-items: center;
@@ -3894,6 +3953,9 @@ option {
   }
   .habit-form .look-choice span {
     display: none;
+  }
+  .habit-form .look-menu {
+    max-height: 220px;
   }
   .habit-form .look-fields {
     gap: 8px;

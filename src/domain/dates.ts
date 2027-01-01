@@ -78,6 +78,15 @@ export function isValidTimeZone(tz: unknown): tz is string {
   }
 }
 
+export function deviceTimeZone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidTimeZone(tz) ? tz : DEFAULT_TIME_ZONE;
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
 export function localToday(clock: Clock, timeZone = DEFAULT_TIME_ZONE): IsoDate {
   const f = new Intl.DateTimeFormat('en-US', {
     timeZone,

@@ -115,7 +115,9 @@ function Signed({
     onSignOut();
   };
   const afterAccountSwitch = () => {
+    const dev = sessionStorage.getItem('khoi:developer-mode');
     sessionStorage.clear();
+    if (dev === '1') sessionStorage.setItem('khoi:developer-mode', '1');
     history.replaceState(null, '', `${location.pathname}#today`);
     onSignOut();
   };
@@ -224,6 +226,7 @@ function Workspace({
   const [toastHeld, setToastHeld] = useState(false);
   const [tickTickStatus, setTickTickStatus] = useState<TickTickStatus | null>(null);
   const [queueIntent, setQueueIntent] = useState(false);
+  const [devMode, setDevMode] = useState(() => sessionStorage.getItem('khoi:developer-mode') === '1');
   const narrow = useNarrow(760);
   const told = useRef(new Set<string>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -430,6 +433,8 @@ function Workspace({
     [state, learnerId],
   );
   const ready = !!state?.data.settings.initialized;
+  const canDevelop = user.role === 'reviewer';
+  const canSwitch = canDevelop && devMode;
 
   useEffect(() => {
     if (profile !== 'personal') return;
@@ -615,7 +620,7 @@ function Workspace({
                   Make a Request
                 </button>
               )}
-              <SwitchAccountButton onClick={() => setSheet('switch')} />
+              {canSwitch && <SwitchAccountButton onClick={() => setSheet('switch')} />}
               <ThemeToggle />
             </span>
             <button
@@ -782,7 +787,7 @@ function Workspace({
           <Wallet sheet />
         </Modal>
       )}
-      {sheet === 'switch' && (
+      {sheet === 'switch' && canSwitch && (
         <SwitchAccountModal
           user={user}
           accounts={accounts}
@@ -793,6 +798,32 @@ function Workspace({
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
           <MyAccount onSignOut={onSignOut} />
+          {canDevelop && (
+            <label className="check developer-mode">
+              <input
+                type="checkbox"
+                checked={devMode}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setDevMode(on);
+                  sessionStorage.setItem('khoi:developer-mode', on ? '1' : '0');
+                  if (!on) setSheet('account');
+                }}
+              />
+              <span>Developer Mode</span>
+            </label>
+          )}
+          {canSwitch && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setSheet('switch');
+              }}
+            >
+              Switch account
+            </button>
+          )}
           <div className="menu-list">
             {initialized &&
               CATALOG_SECTIONS.map(([id, label]) => (

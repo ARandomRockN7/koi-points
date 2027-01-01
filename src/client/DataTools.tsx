@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatDate } from '../domain/dates';
+import { deviceTimeZone, formatDate } from '../domain/dates';
 import { fmt } from '../domain/scoring';
 import { api, download, request, type AppState } from './api';
 import { CommandForm, Field, Modal, Panel, useApp } from './ui';
@@ -80,7 +80,11 @@ export function DataTools() {
           <button
             className="btn primary"
             disabled={busy}
-            onClick={() => attempt(async () => finish(await api(`${base}/setup`, {}), 'Workspace is ready.'))}
+            onClick={() =>
+              attempt(async () =>
+                finish(await api(`${base}/setup`, { timeZone: deviceTimeZone() }), 'Workspace is ready.'),
+              )
+            }
           >
             Load the starting data
           </button>

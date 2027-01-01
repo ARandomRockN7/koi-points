@@ -14,6 +14,7 @@ import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton } from './ItemLook';
 import { fmt, funding, scheduleLabel } from '../domain/scoring';
 import type { Habit } from '../domain/types';
+import { DayTimeZone } from './DayTimeZone';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
 import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
@@ -265,6 +266,7 @@ function DateHead() {
         </div>
       </div>
       <LearnerPick />
+      <DayTimeZone />
       <div className="date-head">
         <div className="date-title">
           <div className="date-pick">
