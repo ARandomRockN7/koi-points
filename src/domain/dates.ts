@@ -78,6 +78,16 @@ export function isValidTimeZone(tz: unknown): tz is string {
   }
 }
 
+export function resolvedDayTimeZone(
+  saved: string | null | undefined,
+  household: string,
+  device = household,
+): string {
+  if (isValidTimeZone(saved)) return saved;
+  if (isValidTimeZone(household)) return household;
+  return isValidTimeZone(device) ? device : DEFAULT_TIME_ZONE;
+}
+
 export function deviceTimeZone(): string {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;

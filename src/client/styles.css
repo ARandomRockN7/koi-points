@@ -3470,9 +3470,12 @@ option {
   }
   .main {
     margin-left: 0;
-    padding: 8px max(12px, env(safe-area-inset-right)) calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px)
-      max(12px, env(safe-area-inset-left));
-    scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
+    padding: 8px max(12px, env(safe-area-inset-right))
+      calc(var(--nav-h) + env(safe-area-inset-bottom) + 120px) max(12px, env(safe-area-inset-left));
+    scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 120px);
+  }
+  .main-foot {
+    padding-bottom: 24px;
   }
   .panel-body {
     padding: 12px;
@@ -3492,7 +3495,8 @@ option {
     bottom: auto;
   }
   .modal,
-  .modal.wide {
+  .modal.wide,
+  dialog.modal[open] {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
@@ -3500,11 +3504,23 @@ option {
     margin: auto 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
     overflow: auto;
     background: var(--raised);
+    opacity: 1;
     border-radius: 18px 18px 0 0;
     border-bottom: 1px solid var(--line);
   }
+  .modal-body,
+  .modal .habit-form,
+  .modal .form {
+    background: var(--raised);
+    opacity: 1;
+  }
   .modal-body {
     padding: 14px 16px calc(72px + env(safe-area-inset-bottom));
+  }
+  .modal input,
+  .modal select,
+  .modal textarea {
+    background: var(--input-bg);
   }
   .modal .form-actions {
     position: sticky;
@@ -3847,6 +3863,10 @@ option {
   border-radius: 12px;
   background: var(--raised);
   box-shadow: 0 12px 28px rgba(20, 40, 75, 0.18);
+}
+.look-search {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 .day-zone {
   margin: 0;

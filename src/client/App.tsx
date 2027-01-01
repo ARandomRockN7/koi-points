@@ -610,7 +610,7 @@ function Workspace({
               {busy ? 'Saving…' : !online ? 'Offline' : ''}
             </span>
             <span className={`top-tools ${initialized ? '' : 'push'}`}>
-              {user.role === 'reviewer' && (
+              {user.role === 'reviewer' && !narrow && (
                 <button className="btn small top-family" onClick={() => go('family')}>
                   <Icon name="family" size={16} /> Family
                 </button>
@@ -710,16 +710,10 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {initialized && narrow && view !== 'rewards' && (
+        {initialized && narrow && view === 'today' && (
           <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={view === id ? 'on' : ''}
-                aria-current={view === id ? 'page' : undefined}
-                onClick={() => go(id)}
-              >
+              <button key={id} type="button" onClick={() => go(id)}>
                 {label}
               </button>
             ))}

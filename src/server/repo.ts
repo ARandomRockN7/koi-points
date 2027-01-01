@@ -314,12 +314,20 @@ export class Repo {
       dayId: r.day_id,
       date: r.date,
       perfectRate: r.perfect_rate,
+      timeZone: r.time_zone ?? null,
     }));
   }
   putDay(d: DayRecord, replace = false) {
+    const prev = this.db.get('SELECT time_zone FROM days WHERE workspace=? AND day_id=?', this.ws, d.dayId);
     this.db.insert(
       'days',
-      { workspace: this.ws, day_id: d.dayId, date: d.date, perfect_rate: d.perfectRate },
+      {
+        workspace: this.ws,
+        day_id: d.dayId,
+        date: d.date,
+        perfect_rate: d.perfectRate,
+        time_zone: d.timeZone === undefined ? (prev?.time_zone ?? null) : d.timeZone,
+      },
       replace ? 'INSERT OR REPLACE' : 'INSERT OR IGNORE',
     );
   }

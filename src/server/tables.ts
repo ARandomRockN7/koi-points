@@ -45,7 +45,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
     ],
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
-  days: { pk: ['day_id'], cols: ['day_id', 'date', 'perfect_rate'] },
+  days: { pk: ['day_id'], cols: ['day_id', 'date', 'perfect_rate', 'time_zone'] },
   rewards: { pk: ['id'], cols: ['id', 'name', 'category', 'cost', 'availability', 'notes', 'icon', 'photo'] },
   bonus_tasks: {
     pk: ['id'],

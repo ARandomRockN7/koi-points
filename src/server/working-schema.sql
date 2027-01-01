@@ -92,6 +92,7 @@ CREATE TABLE days (
   day_id TEXT NOT NULL,
   date TEXT NOT NULL,
   perfect_rate INTEGER NOT NULL CHECK (perfect_rate BETWEEN 0 AND 100000),
+  time_zone TEXT,
   PRIMARY KEY (workspace, day_id),
   UNIQUE (workspace, date)
 );

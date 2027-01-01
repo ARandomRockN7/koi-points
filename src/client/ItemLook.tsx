@@ -66,9 +66,15 @@ export function LookFields({
   const [error, setError] = useState('');
   const [preparing, setPreparing] = useState(false);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const chosen = photo ? 'Photo' : icon ? (ITEM_ICON_LABEL[icon] ?? icon) : 'Default';
+  const q = query.trim().toLowerCase();
+  const shownIcons = ITEM_ICONS.filter((key) => {
+    if (!q) return true;
+    return key.includes(q) || (ITEM_ICON_LABEL[key] ?? '').toLowerCase().includes(q);
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +114,14 @@ export function LookFields({
         </button>
         {open && (
           <div className="look-menu" id={menuId} role="listbox" aria-label="Default icons">
+            <input
+              className="look-search"
+              type="search"
+              aria-label="Search icons"
+              placeholder="Search icons"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
             <button
               type="button"
               role="option"
@@ -121,7 +135,7 @@ export function LookFields({
               <CategoryIcon category={category} />
               <span>Default</span>
             </button>
-            {ITEM_ICONS.map((key) => (
+            {shownIcons.map((key) => (
               <button
                 key={key}
                 type="button"

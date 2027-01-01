@@ -142,6 +142,8 @@ export interface DayRecord {
   dayId: string;
   date: IsoDate;
   perfectRate: number;
+  /** Saved zone for this civil day. Null means use the household or device zone. */
+  timeZone?: string | null;
 }
 
 export interface Reward {
