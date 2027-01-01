@@ -10,7 +10,7 @@ const LABEL: Record<string, string> = {
   habits: 'Habits',
   rewards: 'Rewards',
   checkins: 'Check-ins',
-  bonusTasks: 'Bonus tasks',
+  bonusTasks: 'Tasks',
   purchases: 'Reward requests',
   legacySlots: 'Schedule slots',
 };

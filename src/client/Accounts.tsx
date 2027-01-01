@@ -20,8 +20,8 @@ interface Invite {
 }
 
 const ROLE_HELP: Record<Role, string> = {
-  reviewer: 'Approves rewards and bonus tasks, changes habits and settings, and manages accounts.',
-  learner: 'Checks in habits, works on bonus tasks and requests rewards.',
+  reviewer: 'Approves rewards and tasks, changes habits and settings, and manages accounts.',
+  learner: 'Checks in habits, works on tasks and requests rewards.',
   viewer: 'Can see progress and the daily log, but cannot change anything.',
 };
 

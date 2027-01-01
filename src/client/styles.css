@@ -2756,6 +2756,17 @@ option {
   gap: 8px;
   margin-top: 4px;
 }
+.today-kind {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.task-section {
+  border: 1px solid var(--cell-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 4px 14px;
+}
 .list-actions {
   gap: 12px 16px;
 }

@@ -17,8 +17,9 @@ import { habitProof, pendingProof, proofLabel, proofReady } from '../domain/proo
 import type { Habit } from '../domain/types';
 import { PHOTO_ACCEPT, preparePhoto } from './photos';
 import { DayTrack } from './DayTrack';
-import { PageAdd } from './Extras';
-import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
+import { PageAdd, type QuickKind } from './Extras';
+import { ArchiveHabitButton, DeleteHabitButton, HabitEditor } from './Habits';
+import { catalogKind } from './kinds';
 import { dayHint, goalView, type GoalView } from './presentation';
 import { Bar, Empty, Modal, Panel, useApp } from './ui';
 
@@ -64,7 +65,7 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         </div>
       </dl>
       <p className="small muted">
-        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)} and bonus tasks{' '}
+        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)} and tasks{' '}
         {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
         {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
       </p>
@@ -344,10 +345,72 @@ function LearnerPick() {
   );
 }
 
+function CheckinSection({
+  title,
+  items,
+  date,
+  future,
+  hideDone,
+  focusHabit,
+  addLabel,
+  addKind,
+  empty,
+}: {
+  title: string;
+  items: Habit[];
+  date: string;
+  future: boolean;
+  hideDone: boolean;
+  focusHabit: string | null;
+  addLabel: string;
+  addKind: QuickKind;
+  empty: string;
+}) {
+  const { ledger, canMark, isReviewer, pickQuick } = useApp();
+  const shown = hideDone ? items.filter((h) => ledger.mark(date, h.id)?.status !== 'Done') : items;
+  if (!items.length && !isReviewer) return null;
+  return (
+    <section className="today-kind" aria-labelledby={`today-${addKind}`}>
+      <div className="list-head">
+        <h2 id={`today-${addKind}`}>{title}</h2>
+        {isReviewer && (
+          <button className="btn primary" onClick={() => pickQuick(addKind)}>
+            {addLabel}
+          </button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <Empty title={empty} />
+      ) : (
+        <>
+          <div className="mark-block">
+            {canMark && !future && shown.length > 0 && <MarkKey />}
+            <ul className="habit-list" aria-label={title}>
+              {shown.map((h) => (
+                <HabitRow
+                  key={`${date}-${h.id}`}
+                  habit={h}
+                  date={date}
+                  future={future}
+                  focused={focusHabit === h.id}
+                />
+              ))}
+            </ul>
+          </div>
+          {hideDone && shown.length === 0 && <Empty title={`Every ${title.toLowerCase()} item is done`} />}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, addHabit, go, focusHabit, state } = useApp();
+  const { ledger, date, today, canMark, isReviewer, pickQuick, go, focusHabit, state } = useApp();
   const day = ledger.day(date);
-  const habits = ledger.eligibleHabits(date);
+  const scheduled = ledger.eligibleHabits(date);
+  const habits = scheduled.filter((h) => catalogKind(h) === 'Habit');
+  const dailyTasks = scheduled.filter((h) => catalogKind(h) === 'Task');
+  const chores = scheduled.filter((h) => catalogKind(h) === 'Chore');
   const future = date > today;
   const first = useRef(true);
   const [hideDone, setHideDone] = useState(false);
@@ -396,12 +459,6 @@ export function Today() {
 
   const tasks = state.data.bonusTasks.filter(
     (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
-  );
-  const shown = hideDone ? habits.filter((h) => ledger.mark(date, h.id)?.status !== 'Done') : habits;
-  const addButton = isReviewer && (
-    <button className="btn primary" onClick={addHabit}>
-      + Add habit
-    </button>
   );
   const emptyDay = !day.eligible && !day.earned;
 
@@ -470,14 +527,14 @@ export function Today() {
         )}
         <GoalStrip />
 
-        {ledger.wallet.daysMarked === 0 && canMark && !future && habits.length > 0 && (
+        {ledger.wallet.daysMarked === 0 && canMark && !future && scheduled.length > 0 && (
           <p className="alert info">
             Use the right check for Done. The dashed check on the left records Missed.
           </p>
         )}
 
         <div className="list-head">
-          <h2>Habits</h2>
+          <p className="small muted">Habits, daily tasks, chores, and tasks stay in separate lists.</p>
           <div className="row">
             {day.done > 0 && (
               <label className="check small">
@@ -511,54 +568,88 @@ export function Today() {
           </div>
         </div>
 
-        {habits.length === 0 ? (
-          <Empty title="Nothing scheduled" action={addButton}>
+        {scheduled.length === 0 && tasks.length === 0 ? (
+          <Empty
+            title="Nothing scheduled"
+            action={
+              isReviewer && (
+                <button className="btn primary" onClick={() => pickQuick('habit')}>
+                  + Add habit
+                </button>
+              )
+            }
+          >
             {isReviewer
-              ? 'Add a habit to start tracking.'
-              : 'Habits will show up here once a reviewer adds them.'}
+              ? 'Add a habit, daily task, chore, or task to start tracking.'
+              : 'Habits, daily tasks, chores, and tasks will show up here once a reviewer adds them.'}
           </Empty>
         ) : (
           <>
-            <div className="mark-block">
-              {canMark && !future && shown.length > 0 && <MarkKey />}
-              <ul className="habit-list" aria-label="Habits">
-                {shown.map((h) => (
-                  <HabitRow
-                    key={`${date}-${h.id}`}
-                    habit={h}
-                    date={date}
-                    future={future}
-                    focused={focusHabit === h.id}
-                  />
-                ))}
-              </ul>
-            </div>
-            {hideDone && shown.length === 0 && <Empty title="Every habit is done" />}
+            <CheckinSection
+              title="Habits"
+              items={habits}
+              date={date}
+              future={future}
+              hideDone={hideDone}
+              focusHabit={focusHabit}
+              addLabel="+ Add habit"
+              addKind="habit"
+              empty="No habits scheduled"
+            />
+            <CheckinSection
+              title="Daily tasks"
+              items={dailyTasks}
+              date={date}
+              future={future}
+              hideDone={hideDone}
+              focusHabit={focusHabit}
+              addLabel="+ Add daily task"
+              addKind="daily"
+              empty="No daily tasks scheduled"
+            />
+            <CheckinSection
+              title="Chores"
+              items={chores}
+              date={date}
+              future={future}
+              hideDone={hideDone}
+              focusHabit={focusHabit}
+              addLabel="+ Add chore"
+              addKind="chore"
+              empty="No chores scheduled"
+            />
+            {(tasks.length > 0 || isReviewer) && (
+              <section className="today-kind" aria-labelledby="today-task">
+                <div className="list-head">
+                  <h2 id="today-task">Tasks</h2>
+                  {isReviewer && (
+                    <button className="btn primary" onClick={() => pickQuick('task')}>
+                      + Add task
+                    </button>
+                  )}
+                </div>
+                {tasks.length === 0 ? (
+                  <Empty title="No open tasks">
+                    One-time tasks earn points after a reviewer approves them.
+                  </Empty>
+                ) : (
+                  <ul className="plain task-section">
+                    {tasks.map((t) => (
+                      <li key={t.id} className="task-mini">
+                        <div>
+                          <strong>{t.name}</strong>
+                          <small>
+                            {fmt(t.points)} pts · {t.status === 'Done' ? 'Waiting for approval' : t.status}
+                          </small>
+                        </div>
+                        {canMark && <TaskDone id={t.id} done={t.status === 'Done'} />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
           </>
-        )}
-
-        {habits.length > 0 && isReviewer && <div className="row list-actions">{addButton}</div>}
-
-        {tasks.length > 0 && (
-          <details className="bonus-row">
-            <summary>
-              <Icon name="task" size={18} />
-              <span>Bonus tasks · {tasks.length} open</span>
-            </summary>
-            <ul className="plain">
-              {tasks.map((t) => (
-                <li key={t.id} className="task-mini">
-                  <div>
-                    <strong>{t.name}</strong>
-                    <small>
-                      {fmt(t.points)} pts · {t.status === 'Done' ? 'Waiting for approval' : t.status}
-                    </small>
-                  </div>
-                  {canMark && <TaskDone id={t.id} done={t.status === 'Done'} />}
-                </li>
-              ))}
-            </ul>
-          </details>
         )}
       </div>
       <aside className="today-side">
@@ -580,7 +671,7 @@ export function Today() {
               <dd>{fmt(day.perfectBonus)}</dd>
             </div>
             <div>
-              <dt>Approved bonus tasks</dt>
+              <dt>Approved tasks</dt>
               <dd>{fmt(day.taskPoints)}</dd>
             </div>
             <div>
@@ -735,7 +826,6 @@ export function HabitRow({
         {habit.definition && <p>{habit.definition}</p>}
         <p className="meta">
           <span>{habit.category || 'General'}</span>
-          {catalogKind(habit) !== 'Habit' && <span className="chip alt">{catalogKind(habit)}</span>}
           <span>{scheduleLabel(habit)}</span>
           {need !== 'none' && <span className="chip">{proofLabel(need)}</span>}
           <span className="pts">{fmt(points)} pts</span>

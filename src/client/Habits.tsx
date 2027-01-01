@@ -8,23 +8,14 @@ import {
   rateOn,
   scheduleLabel,
 } from '../domain/scoring';
-import { HABIT_TYPES, type Habit, type LearnerRef, type ProofNeed, type RepeatMode } from '../domain/types';
+import { type Habit, type LearnerRef, type ProofNeed, type RepeatMode } from '../domain/types';
 import { proofLabel } from '../domain/proof';
 import { PageAdd } from './Extras';
 import { ItemLookButton, LookFields } from './ItemLook';
 import { CommandForm, Empty, Field, Modal, MoreOptions, num, Panel, Presets, useApp, useForm } from './ui';
+import { catalogKind, catalogLabel, FORM_COPY, formKind, type FormKind } from './kinds';
 
-function isChore(h: Habit) {
-  return (
-    /^(home|chore|chores)$/i.test(h.category.trim()) ||
-    /\b(chore|pack|recycl|clean|dishes|laundry|tidy)\b/i.test(`${h.name} ${h.definition}`)
-  );
-}
-
-export function catalogKind(h: Habit) {
-  if (isChore(h)) return 'Chore';
-  return h.type === 'Daily Task' ? 'Task' : 'Habit';
-}
+export { catalogKind, catalogLabel, formKind, type FormKind };
 
 function LearnerChecklist({
   learners,
@@ -184,14 +175,19 @@ export function LaterRate({
 export function HabitForm({
   onDone,
   habit,
+  kind,
   defaults,
 }: {
   onDone: () => void;
   habit?: Habit;
+  kind?: FormKind;
   defaults?: { type?: Habit['type']; category?: string; start?: 'later' };
 }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
+  const form = kind ?? (habit ? formKind(habit) : defaults?.type === 'Daily Task' ? 'daily' : 'habit');
+  const copy = FORM_COPY[form];
+  const lockedType: Habit['type'] = form === 'habit' ? 'Habit' : 'Daily Task';
   const { v, setV, bind } = useForm({
     name: habit?.name ?? '',
     points: habit?.rates[0] ? String(habit.rates[0].points) : '',
@@ -202,8 +198,8 @@ export function HabitForm({
           ? addDays(today, 2)
           : today,
     endDate: habit?.endDate ?? '',
-    category: habit?.category ?? defaults?.category ?? '',
-    habitType: habit?.type ?? defaults?.type ?? 'Habit',
+    category: habit?.category ?? defaults?.category ?? (form === 'chore' ? 'Home' : ''),
+    habitType: lockedType,
     definition: habit?.definition ?? '',
     notes: habit?.notes ?? '',
   });
@@ -224,7 +220,7 @@ export function HabitForm({
     startDate: v.startDate || null,
     endDate: v.endDate || null,
     category: v.category,
-    habitType: v.habitType,
+    habitType: lockedType,
     definition: v.definition,
     notes: v.notes,
     assignedTo: shared ? [] : assignedTo,
@@ -237,15 +233,7 @@ export function HabitForm({
   return (
     <CommandForm
       className="habit-form"
-      submit={
-        draftMode
-          ? 'Start this habit'
-          : draft
-            ? 'Save draft'
-            : v.startDate > today
-              ? 'Schedule habit'
-              : 'Add habit'
-      }
+      submit={draftMode ? copy.start : draft ? 'Save draft' : v.startDate > today ? copy.schedule : copy.add}
       onDone={onDone}
       onSubmit={() =>
         draftMode
@@ -254,6 +242,7 @@ export function HabitForm({
       }
     >
       <Categories />
+      <p className="small muted">{copy.purpose}</p>
       <div className="habit-form-main">
         <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
         <Field label="Name">
@@ -330,13 +319,6 @@ export function HabitForm({
         />
       </div>
       <MoreOptions>
-        <Field label="Type" hint="Habits and tasks use the repeat schedule above.">
-          <select {...bind('habitType')}>
-            {HABIT_TYPES.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </Field>
         <Field label="Last day (optional)">
           <input type="date" min={v.startDate || today} {...bind('endDate')} />
         </Field>
@@ -359,8 +341,8 @@ export function HabitForm({
             onChange={(e) => setLoseBonus(e.target.checked)}
           />
           <span>
-            Starting today removes today’s {fmt(day.perfectBonus)}-point perfect-day bonus until this habit is
-            done. Continue, or choose tomorrow as the start date.
+            Starting today removes today’s {fmt(day.perfectBonus)}-point perfect-day bonus until this{' '}
+            {copy.noun} is done. Continue, or choose tomorrow as the start date.
           </span>
         </label>
       )}
@@ -385,11 +367,12 @@ export function Habits() {
   const [detail, setDetail] = useState<string | null>(null);
   const inSection = (h: Habit) =>
     section === 'chores'
-      ? isChore(h)
+      ? catalogKind(h) === 'Chore'
       : section === 'tasks'
-        ? h.type === 'Daily Task' && !isChore(h)
-        : h.type === 'Habit' && !isChore(h);
-  const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'task' : 'chore';
+        ? catalogKind(h) === 'Task'
+        : catalogKind(h) === 'Habit';
+  const sectionKind: FormKind = section === 'habits' ? 'habit' : section === 'tasks' ? 'daily' : 'chore';
+  const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'daily task' : 'chore';
   const [addingHere, setAddingHere] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
@@ -411,7 +394,7 @@ export function Habits() {
           <button className="link" onClick={() => go('today')}>
             ‹ Back to Today
           </button>
-          <h1>{section === 'habits' ? 'Habits' : section === 'tasks' ? 'Tasks' : 'Chores'}</h1>
+          <h1>{section === 'habits' ? 'Habits' : section === 'tasks' ? 'Daily tasks' : 'Chores'}</h1>
         </div>
         <div className="row">
           {isReviewer && (
@@ -430,7 +413,7 @@ export function Habits() {
       <div className="tabs" role="tablist" aria-label="Catalog sections">
         {(
           [
-            ['tasks', 'Tasks'],
+            ['tasks', 'Daily tasks'],
             ['chores', 'Chores'],
             ['habits', 'Habits'],
           ] as const
@@ -465,7 +448,7 @@ export function Habits() {
                         <p className="small">{h.definition}</p>
                         <p className="meta">
                           <span className="chip">{h.category || 'General'}</span>
-                          <span>{catalogKind(h)}</span>
+                          <span>{catalogLabel(h)}</span>
                           <span>{scheduleLabel(h)}</span>
                           {h.proof && h.proof !== 'none' && (
                             <span className="chip">{proofLabel(h.proof)}</span>
@@ -509,7 +492,7 @@ export function Habits() {
         <Modal title={open.name} onClose={() => setDetail(null)}>
           <p>{open.definition || 'No details yet.'}</p>
           <p className="small muted">
-            {open.category || 'General'} · {catalogKind(open)} · {fmt(rateOn(open, today)?.points ?? 0)} pts
+            {open.category || 'General'} · {catalogLabel(open)} · {fmt(rateOn(open, today)?.points ?? 0)} pts
             {isReviewer ? ` · ${assignmentLabel(open, state.data.learners)}` : ''}
           </p>
         </Modal>
@@ -517,13 +500,8 @@ export function Habits() {
       {addingHere && (
         <Modal title={`Add a ${sectionLabel}`} wide onClose={() => setAddingHere(false)}>
           <HabitForm
-            defaults={
-              section === 'chores'
-                ? { type: 'Daily Task', category: 'Home' }
-                : section === 'tasks'
-                  ? { type: 'Daily Task' }
-                  : { type: 'Habit' }
-            }
+            kind={sectionKind}
+            defaults={section === 'chores' ? { category: 'Home' } : undefined}
             onDone={() => setAddingHere(false)}
           />
         </Modal>
@@ -531,13 +509,8 @@ export function Habits() {
       {scheduling && (
         <Modal title={`Schedule a ${sectionLabel}`} wide onClose={() => setScheduling(false)}>
           <HabitForm
-            defaults={
-              section === 'chores'
-                ? { type: 'Daily Task', category: 'Home', start: 'later' }
-                : section === 'tasks'
-                  ? { type: 'Daily Task', start: 'later' }
-                  : { type: 'Habit', start: 'later' }
-            }
+            kind={sectionKind}
+            defaults={section === 'chores' ? { category: 'Home', start: 'later' } : { start: 'later' }}
             onDone={() => setScheduling(false)}
           />
         </Modal>
@@ -585,6 +558,7 @@ function ProofFields({ value, onChange }: { value: ProofNeed; onChange: (next: P
 export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => void }) {
   const { run, today, ledger, state } = useApp();
   const [tab, setTab] = useState<'details' | 'rate' | 'end'>('details');
+  const kind = formKind(habit);
   const d = useForm({
     name: habit.name,
     category: habit.category,
@@ -610,7 +584,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
       <div className="tabs" role="tablist">
         {(['details', 'rate', 'end'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {{ details: 'Details', rate: 'Change points', end: 'End habit' }[t]}
+            {{ details: 'Details', rate: 'Change points', end: `End ${FORM_COPY[kind].noun}` }[t]}
           </button>
         ))}
       </div>
@@ -639,18 +613,12 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
           <Field label="What counts">
             <input maxLength={300} {...d.bind('definition')} />
           </Field>
-          <div className="grid2">
-            <Field label="Category">
-              <input list="habit-categories" maxLength={60} {...d.bind('category')} />
-            </Field>
-            <Field label="Type">
-              <select {...d.bind('habitType')}>
-                {HABIT_TYPES.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
+          <Field label="Category">
+            <input list="habit-categories" maxLength={60} {...d.bind('category')} />
+          </Field>
+          <p className="small muted">
+            {catalogLabel(habit)} · {FORM_COPY[kind].purpose}
+          </p>
           <Field label="Notes">
             <textarea rows={2} maxLength={1000} {...d.bind('notes')} />
           </Field>
@@ -715,7 +683,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
           <>
             <ArchiveHabitButton habit={habit} onDone={onDone} />
             <CommandForm
-              submit="End habit"
+              submit={`End ${FORM_COPY[kind].noun}`}
               danger
               onDone={onDone}
               confirm="End this habit after the chosen day."

@@ -93,7 +93,7 @@ export function Family({
             onChange={setSection}
             options={[
               { value: 'queue', label: 'Queue' },
-              { value: 'tasks', label: 'Bonus tasks' },
+              { value: 'tasks', label: 'Tasks' },
               { value: 'people', label: 'People' },
               { value: 'settings', label: 'Settings' },
             ]}
@@ -210,7 +210,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
         <Empty title="No decisions pending">
           {deliveries
             ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
-            : 'New reward requests and finished bonus tasks will show up here.'}
+            : 'New reward requests and finished tasks will show up here.'}
         </Empty>
       ) : (
         <ul className="plain divided">
@@ -291,7 +291,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
                   <strong>{t.name}</strong>
                   <small className="muted">
                     {' '}
-                    Bonus task · {fmt(t.points)} pts · {formatDate(t.date)}
+                    Task · {fmt(t.points)} pts · {formatDate(t.date)}
                   </small>
                 </div>
                 <span className="status s-Done">Waiting for approval</span>
@@ -843,7 +843,7 @@ function Tasks() {
   );
   return (
     <Panel
-      title="Bonus tasks"
+      title="Tasks"
       action={
         isReviewer && (
           <button className="btn small primary" onClick={() => setAdding(true)}>
@@ -863,7 +863,7 @@ function Tasks() {
         </div>
       </dl>
       {tasks.length === 0 ? (
-        <Empty title="No bonus tasks">One-off tasks earn points after a reviewer approves them.</Empty>
+        <Empty title="No tasks">One-time tasks earn points after a reviewer approves them.</Empty>
       ) : (
         <>
           {openTasks.length ? (
@@ -887,7 +887,7 @@ function Tasks() {
         </>
       )}
       {adding && (
-        <Modal title="Add a bonus task" onClose={() => setAdding(false)}>
+        <Modal title="Add a task" onClose={() => setAdding(false)}>
           <TaskForm onDone={() => setAdding(false)} />
         </Modal>
       )}
@@ -913,6 +913,7 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
       onDone={onDone}
       onSubmit={() => run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo })}
     >
+      <p className="small muted">A one-time job. One date, no repeat. Points after approval.</p>
       <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />

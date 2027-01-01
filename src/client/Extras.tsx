@@ -9,25 +9,29 @@ import { Empty, Modal, useApp } from './ui';
 export const APP_VERSION = __APP_VERSION__;
 export const launched = () => localToday(systemClock) >= LAUNCH_DATE;
 
-export type QuickKind = 'habit' | 'task' | 'reward' | 'request' | 'update' | 'goal';
+export type QuickKind = 'habit' | 'daily' | 'chore' | 'task' | 'reward' | 'request' | 'update' | 'goal';
 
 export const QUICK_TITLE: Record<QuickKind, string> = {
   habit: 'Add a habit',
-  task: 'Add a bonus task',
+  daily: 'Add a daily task',
+  chore: 'Add a chore',
+  task: 'Add a task',
   reward: 'Add a reward',
   request: 'Request a reward',
-  update: 'Update a bonus task',
+  update: 'Update a task',
   goal: 'Choose a goal',
 };
 
 const REVIEWER: [QuickKind, IconName, string, string][] = [
-  ['habit', 'habits', 'Habit', 'Repeats every day'],
-  ['task', 'task', 'Bonus task', 'A one-time job'],
+  ['habit', 'habits', 'Habit', 'A practice to keep doing'],
+  ['daily', 'task', 'Daily task', 'A scheduled job to finish'],
+  ['chore', 'note', 'Chore', 'A home job to finish'],
+  ['task', 'calendar', 'Task', 'A one-time job'],
   ['reward', 'rewards', 'Reward', 'Something to earn'],
 ];
 const LEARNER: [QuickKind, IconName, string, string][] = [
   ['request', 'rewards', 'Request a reward', 'Ask for something you earned'],
-  ['update', 'task', 'Update a bonus task', 'Show how a one-time job is going'],
+  ['update', 'task', 'Update a task', 'Show how a one-time job is going'],
   ['goal', 'target', 'Choose a goal', 'Pick what you’re saving for'],
 ];
 
@@ -92,7 +96,7 @@ export function LearnerQuick({ kind, onDone }: { kind: QuickKind; onDone: () => 
     const tasks = state.data.bonusTasks.filter((t) =>
       ['Not started', 'In progress', 'Done'].includes(t.status),
     );
-    if (!tasks.length) return <Empty title="No open bonus tasks">New bonus tasks will show up here.</Empty>;
+    if (!tasks.length) return <Empty title="No open tasks">New tasks will show up here.</Empty>;
     const move = async (id: string, status: string) =>
       (await run('task.progress', { id, status })) && onDone();
     return (

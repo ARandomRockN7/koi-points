@@ -128,8 +128,8 @@ export function TickTickPanel() {
       }
     >
       <p className="small muted">
-        Finished tasks in chosen TickTick lists can check off one daily habit or finish a linked bonus task.
-        This app only reads from TickTick.
+        Finished tasks in chosen TickTick lists can check off one daily habit or finish a linked task. This
+        app only reads from TickTick.
       </p>
       {error && (
         <p className="alert error" role="alert">
@@ -228,7 +228,7 @@ export function TickTickPanel() {
           )}
           {s.links.length > 0 && (
             <div>
-              <h3>Linked bonus tasks</h3>
+              <h3>Linked tasks</h3>
               <ul className="plain divided small">
                 {s.links.map((l) => (
                   <li key={l.id}>
@@ -263,7 +263,7 @@ export function TickTickPanel() {
             )}
             {isReviewer && live && settings && (
               <button className="btn small" onClick={() => setDialog('link')}>
-                Link a bonus task
+                Link a task
               </button>
             )}
             {isReviewer && settings?.enabled && (
@@ -382,7 +382,7 @@ function SetupForm({ status, call, onDone }: { status: TickTickStatus; call: Cal
       </fieldset>
       <Field label="Daily habit" hint="One finished task marks this habit done for the day.">
         <select value={habitId} onChange={(e) => setHabitId(e.target.value)}>
-          <option value="">None, only linked bonus tasks</option>
+          <option value="">None, only linked tasks</option>
           {habits.map((h) => (
             <option key={h.id} value={h.id}>
               {h.name}
@@ -421,7 +421,7 @@ function LinkForm({ call, onDone }: { call: Call; onDone: () => void }) {
   const t = data.tasks.find((x) => x.id === id);
   return (
     <Form
-      submit="Create bonus task"
+      submit="Create task"
       onDone={onDone}
       run={() =>
         call('link', {
@@ -452,7 +452,7 @@ function LinkForm({ call, onDone }: { call: Call; onDone: () => void }) {
           ))}
         </select>
       </Field>
-      <Field label="Bonus task name" hint="Viewers can see this name.">
+      <Field label="Task name" hint="Viewers can see this name.">
         <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <Field label="Points">
@@ -465,7 +465,7 @@ function LinkForm({ call, onDone }: { call: Call; onDone: () => void }) {
           onChange={(e) => setPoints(e.target.value)}
         />
       </Field>
-      <p className="small muted">When it’s finished in TickTick, the bonus task waits for your approval.</p>
+      <p className="small muted">When it’s finished in TickTick, the task waits for your approval.</p>
     </Form>
   );
 }

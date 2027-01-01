@@ -207,7 +207,7 @@ function Breakdown({ s }: { s: PeriodSummary }) {
   const partsOf = [
     { key: 'habits', label: 'Habits', value: s.habitPoints },
     { key: 'perfect', label: 'Perfect days', value: s.perfectBonus },
-    { key: 'tasks', label: 'Bonus tasks', value: s.taskPoints },
+    { key: 'tasks', label: 'Tasks', value: s.taskPoints },
   ];
   return (
     <div className="breakdown">
@@ -612,7 +612,7 @@ function MonthView({ month }: { month: string }) {
                   <span aria-hidden>★</span> Perfect day
                 </li>
                 <li>
-                  <span aria-hidden>+</span> Bonus task
+                  <span aria-hidden>+</span> Task
                 </li>
                 <li>
                   <span className="cal-key untracked" aria-hidden /> Not tracked

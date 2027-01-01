@@ -175,7 +175,7 @@ function readView(): View {
 
 const CATALOG_SECTIONS = [
   ['projects', 'Projects', 'calendar'],
-  ['tasks', 'Tasks', 'task'],
+  ['tasks', 'Daily tasks', 'task'],
   ['chores', 'Chores', 'note'],
   ['habits', 'Habits', 'habits'],
 ] as const;
@@ -688,7 +688,7 @@ function Workspace({
           </a>
         ))}
         {initialized && (
-          <div className="nav-catalog" role="group" aria-label="Projects, tasks, chores, and habits">
+          <div className="nav-catalog" role="group" aria-label="Projects, daily tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label, icon]) => (
               <a
                 key={id}
@@ -719,7 +719,7 @@ function Workspace({
       </nav>
       <main id="main" className="main" tabIndex={-1}>
         {initialized && narrow && view !== 'rewards' && (
-          <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
+          <nav className="section-links" aria-label="Projects, daily tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label]) => (
               <button
                 key={id}
@@ -778,9 +778,13 @@ function Workspace({
         </Modal>
       )}
       {adding && (
-        <Modal title={QUICK_TITLE[adding]} wide={adding === 'habit'} onClose={() => setAdding(null)}>
-          {adding === 'habit' ? (
-            <HabitForm onDone={() => setAdding(null)} />
+        <Modal
+          title={QUICK_TITLE[adding]}
+          wide={adding === 'habit' || adding === 'daily' || adding === 'chore'}
+          onClose={() => setAdding(null)}
+        >
+          {adding === 'habit' || adding === 'daily' || adding === 'chore' ? (
+            <HabitForm kind={adding} onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
             <TaskForm onDone={() => setAdding(null)} />
           ) : adding === 'reward' ? (
