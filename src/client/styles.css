@@ -3368,6 +3368,10 @@ option {
   }
 }
 @media (max-width: 760px) {
+  html {
+    scrollbar-gutter: auto;
+    overflow-y: auto;
+  }
   .topbar {
     height: auto;
     min-height: var(--header);
