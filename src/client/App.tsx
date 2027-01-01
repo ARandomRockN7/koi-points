@@ -18,7 +18,7 @@ import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Modal, useNarrow, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Modal, scrollPageTop, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -394,7 +394,7 @@ function Workspace({
     setSheet(null);
     location.hash = v;
     setView(v);
-    window.scrollTo({ top: 0 });
+    scrollPageTop();
   }, []);
   const setDate = useCallback(
     (d: string) => {

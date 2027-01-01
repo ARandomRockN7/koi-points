@@ -19,7 +19,7 @@ import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
 import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
 import { dayHint, goalView, type GoalView } from './presentation';
-import { Bar, Empty, Modal, Panel, useApp } from './ui';
+import { Bar, Empty, Modal, Panel, scrollPageTop, useApp } from './ui';
 
 export const weekOf = (d: string, weekStart: number = 0) => weekDates(d, asWeekStart(weekStart));
 
@@ -391,7 +391,7 @@ export function Today() {
       first.current = false;
       return;
     }
-    window.scrollTo({ top: 0 });
+    scrollPageTop();
   }, [date]);
 
   const tasks = state.data.bonusTasks.filter(
