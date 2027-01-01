@@ -304,25 +304,27 @@ export function CommandForm({
         else setError(lastError.current);
       }}
     >
-      {children}
-      {confirm && (
-        <label className="check">
-          <input
-            type="checkbox"
-            required
-            disabled={locked}
-            checked={checked}
-            onChange={(e) => setChecked(e.target.checked)}
-          />
-          <span>{confirm}</span>
-        </label>
-      )}
-      {error && (
-        <p className="alert error" role="alert" id={errorId}>
-          <span aria-hidden>⚠ </span>
-          {error}
-        </p>
-      )}
+      <div className="form-fields">
+        {children}
+        {confirm && (
+          <label className="check">
+            <input
+              type="checkbox"
+              required
+              disabled={locked}
+              checked={checked}
+              onChange={(e) => setChecked(e.target.checked)}
+            />
+            <span>{confirm}</span>
+          </label>
+        )}
+        {error && (
+          <p className="alert error" role="alert" id={errorId}>
+            <span aria-hidden>⚠ </span>
+            {error}
+          </p>
+        )}
+      </div>
       <div className="form-actions">
         <button
           className={`btn ${danger ? 'danger' : 'primary'}`}
