@@ -528,9 +528,7 @@ export function Today() {
         <GoalStrip />
 
         {ledger.wallet.daysMarked === 0 && canMark && !future && scheduled.length > 0 && (
-          <p className="alert info">
-            Use the right check for Done. The dashed check on the left records Missed.
-          </p>
+          <p className="alert info">Use the check on the right for Done. The X on the left records Missed.</p>
         )}
 
         <div className="list-head">

@@ -249,7 +249,7 @@ export function HabitForm({
           <input required maxLength={120} {...bind('name')} />
         </Field>
         <Field label="What counts">
-          <input maxLength={300} placeholder="e.g. Practice for 15 minutes" {...bind('definition')} />
+          <input maxLength={300} placeholder={copy.countsPlaceholder} {...bind('definition')} />
         </Field>
         <Field label="Points" hint="pts">
           <input type="number" min={1} max={100000} step={1} required={!draft} {...bind('points')} />

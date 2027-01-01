@@ -26,7 +26,14 @@ export function catalogLabel(h: Habit) {
 
 export const FORM_COPY: Record<
   FormKind,
-  { purpose: string; add: string; schedule: string; start: string; noun: string }
+  {
+    purpose: string;
+    add: string;
+    schedule: string;
+    start: string;
+    noun: string;
+    countsPlaceholder: string;
+  }
 > = {
   habit: {
     purpose: 'A practice to keep doing.',
@@ -34,6 +41,7 @@ export const FORM_COPY: Record<
     schedule: 'Schedule habit',
     start: 'Start this habit',
     noun: 'habit',
+    countsPlaceholder: 'e.g. Practice for 15 minutes',
   },
   daily: {
     purpose: 'A scheduled job to finish.',
@@ -41,6 +49,7 @@ export const FORM_COPY: Record<
     schedule: 'Schedule daily task',
     start: 'Start this daily task',
     noun: 'daily task',
+    countsPlaceholder: 'e.g. Finish the math worksheet',
   },
   chore: {
     purpose: 'A home job to finish.',
@@ -48,5 +57,6 @@ export const FORM_COPY: Record<
     schedule: 'Schedule chore',
     start: 'Start this chore',
     noun: 'chore',
+    countsPlaceholder: 'e.g. Wash the dishes',
   },
 };

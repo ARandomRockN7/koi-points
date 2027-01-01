@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogKind, catalogLabel, formKind } from '../src/client/kinds';
+import { catalogKind, catalogLabel, FORM_COPY, formKind } from '../src/client/kinds';
 import type { Habit } from '../src/domain/types';
 
 function habit(partial: Partial<Habit> & Pick<Habit, 'id' | 'name' | 'type'>): Habit {
@@ -48,5 +48,11 @@ describe('three kinds keep existing records', () => {
     expect(catalogKind(dishes)).toBe('Chore');
     expect(catalogLabel(dishes)).toBe('Chore');
     expect(formKind(dishes)).toBe('chore');
+  });
+
+  it('uses a What counts placeholder that matches each add form', () => {
+    expect(FORM_COPY.habit.countsPlaceholder).toBe('e.g. Practice for 15 minutes');
+    expect(FORM_COPY.daily.countsPlaceholder).toBe('e.g. Finish the math worksheet');
+    expect(FORM_COPY.chore.countsPlaceholder).toBe('e.g. Wash the dishes');
   });
 });
