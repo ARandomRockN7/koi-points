@@ -160,7 +160,7 @@ export function AuthScreen({
           ) : (
             <form className="form" onSubmit={submit('auth/login', { email: f.email, password: f.password })}>
               <h2>Sign in</h2>
-              {accounts.length > 0 && (
+              {accounts.length > 0 && sessionStorage.getItem('khoi:developer-mode') === '1' && (
                 <div className="account-switch-login">
                   <p className="small muted">Already signed in on this browser:</p>
                   <ul className="plain divided account-switch-list">

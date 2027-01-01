@@ -98,6 +98,7 @@ const REVIEW_COMMANDS = new Set([
   'project.save',
   'project.delete',
   'item.look',
+  'day.timezone',
 ]);
 
 const CONFIRM_COMMANDS = new Set([
@@ -1104,6 +1105,25 @@ export class Workspace {
         this.repo.updateSettings(patch);
         const message = 'Settings saved.';
         this.log(cmd, actor, 'settings', 'workspace', message, { detail: patch });
+        return { message };
+      }
+
+      case 'day.timezone': {
+        const d = date(cmd.date, 'Date');
+        if (!isValidTimeZone(cmd.timeZone)) fail('Unknown time zone.');
+        const existing = this.repo.days().find((row) => row.date === d);
+        const data = this.repo.load();
+        this.repo.putDay(
+          {
+            dayId: dayKey(d),
+            date: d,
+            perfectRate: existing?.perfectRate ?? perfectRateOn(data, d),
+            timeZone: cmd.timeZone,
+          },
+          true,
+        );
+        const message = `Saved the time zone for ${d}. Check-in dates and points stay the same.`;
+        this.log(cmd, actor, 'day', d, message, { date: d, detail: { timeZone: cmd.timeZone } });
         return { message };
       }
 

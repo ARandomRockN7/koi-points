@@ -18,7 +18,7 @@ import { DailyLog } from './DailyLog';
 import { Progress } from './Progress';
 import { RequestForm, RewardForm, RewardProposalForm, Rewards } from './Rewards';
 import { Today, Wallet } from './Today';
-import { AppCtx, Modal, useNarrow, useTopDialog, type Ctx, type View } from './ui';
+import { AppCtx, Modal, scrollPageTop, useNarrow, useTopDialog, type Ctx, type View } from './ui';
 
 interface SessionInfo {
   user: User | null;
@@ -115,7 +115,9 @@ function Signed({
     onSignOut();
   };
   const afterAccountSwitch = () => {
+    const dev = sessionStorage.getItem('khoi:developer-mode');
     sessionStorage.clear();
+    if (dev === '1') sessionStorage.setItem('khoi:developer-mode', '1');
     history.replaceState(null, '', `${location.pathname}#today`);
     onSignOut();
   };
@@ -224,6 +226,7 @@ function Workspace({
   const [toastHeld, setToastHeld] = useState(false);
   const [tickTickStatus, setTickTickStatus] = useState<TickTickStatus | null>(null);
   const [queueIntent, setQueueIntent] = useState(false);
+  const [devMode, setDevMode] = useState(() => sessionStorage.getItem('khoi:developer-mode') === '1');
   const narrow = useNarrow(760);
   const told = useRef(new Set<string>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -391,7 +394,7 @@ function Workspace({
     setSheet(null);
     location.hash = v;
     setView(v);
-    window.scrollTo({ top: 0 });
+    scrollPageTop();
   }, []);
   const setDate = useCallback(
     (d: string) => {
@@ -430,6 +433,8 @@ function Workspace({
     [state, learnerId],
   );
   const ready = !!state?.data.settings.initialized;
+  const canDevelop = user.role === 'reviewer';
+  const canSwitch = canDevelop && devMode;
 
   useEffect(() => {
     if (profile !== 'personal') return;
@@ -605,7 +610,7 @@ function Workspace({
               {busy ? 'Saving…' : !online ? 'Offline' : ''}
             </span>
             <span className={`top-tools ${initialized ? '' : 'push'}`}>
-              {user.role === 'reviewer' && (
+              {user.role === 'reviewer' && !narrow && (
                 <button className="btn small top-family" onClick={() => go('family')}>
                   <Icon name="family" size={16} /> Family
                 </button>
@@ -615,7 +620,7 @@ function Workspace({
                   Make a Request
                 </button>
               )}
-              <SwitchAccountButton onClick={() => setSheet('switch')} />
+              {canSwitch && <SwitchAccountButton onClick={() => setSheet('switch')} />}
               <ThemeToggle />
             </span>
             <button
@@ -705,16 +710,10 @@ function Workspace({
         </div>
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {initialized && narrow && view !== 'rewards' && (
+        {initialized && narrow && view === 'today' && (
           <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={view === id ? 'on' : ''}
-                aria-current={view === id ? 'page' : undefined}
-                onClick={() => go(id)}
-              >
+              <button key={id} type="button" onClick={() => go(id)}>
                 {label}
               </button>
             ))}
@@ -782,7 +781,7 @@ function Workspace({
           <Wallet sheet />
         </Modal>
       )}
-      {sheet === 'switch' && (
+      {sheet === 'switch' && canSwitch && (
         <SwitchAccountModal
           user={user}
           accounts={accounts}
@@ -793,6 +792,32 @@ function Workspace({
       {sheet === 'account' && (
         <Modal title="Your account" onClose={() => setSheet(null)}>
           <MyAccount onSignOut={onSignOut} />
+          {canDevelop && (
+            <label className="check developer-mode">
+              <input
+                type="checkbox"
+                checked={devMode}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setDevMode(on);
+                  sessionStorage.setItem('khoi:developer-mode', on ? '1' : '0');
+                  if (!on) setSheet('account');
+                }}
+              />
+              <span>Developer Mode</span>
+            </label>
+          )}
+          {canSwitch && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setSheet('switch');
+              }}
+            >
+              Switch account
+            </button>
+          )}
           <div className="menu-list">
             {initialized &&
               CATALOG_SECTIONS.map(([id, label]) => (

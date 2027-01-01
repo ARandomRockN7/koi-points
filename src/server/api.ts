@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { localToday, systemClock, type Clock } from '../domain/dates';
+import { isValidTimeZone, localToday, systemClock, type Clock } from '../domain/dates';
 import { checkinOwner, defaultLearnerId, habitForLearner } from '../domain/scoring';
 import { DomainError, type LearnerRef } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
@@ -329,6 +329,7 @@ export function createApi(opts: ApiOptions) {
         const b = await readJson(req);
         const target = String(b.userId ?? '');
         if (!isUserId(target)) err('Choose an account that is already signed in on this browser.');
+        if (me && me.role !== 'reviewer') err('Only a reviewer can switch accounts.', 'forbidden', 403);
         if (me && me.user_id === target)
           return respond(200, { user: userView(me), accounts: await remembered(true) });
         const saved = savedFromJar(jar).find((s) => s.userId === target);
@@ -593,6 +594,7 @@ export function createApi(opts: ApiOptions) {
             w.setLearners(learners);
             if (w.repo.settings().initialized) err('This workspace is already set up.', 'state', 409);
             w.applyImport(n, { actor: user.display_name, kind: 'setup', openingDate: null });
+            if (isValidTimeZone(b?.timeZone)) w.repo.updateSettings({ timeZone: b.timeZone });
           });
           return respond(200, await state());
         }

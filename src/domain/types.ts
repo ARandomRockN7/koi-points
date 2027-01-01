@@ -24,6 +24,37 @@ export const ITEM_ICONS = [
   'family',
   'progress',
   'check',
+  'book-open',
+  'calculator',
+  'dumbbell',
+  'house',
+  'pencil',
+  'utensils',
+  'bed',
+  'droplets',
+  'trash',
+  'recycle',
+  'shirt',
+  'heart',
+  'gift',
+  'trophy',
+  'clock',
+  'folder',
+  'list-todo',
+  'sparkles',
+  'leaf',
+  'palette',
+  'code',
+  'languages',
+  'users',
+  'apple',
+  'backpack',
+  'brush',
+  'bath',
+  'footprints',
+  'graduation-cap',
+  'notebook-pen',
+  'cooking-pot',
 ] as const;
 export type ItemIcon = (typeof ITEM_ICONS)[number];
 export const AVAILABILITIES: Availability[] = ['Available', 'Paused', 'Retired'];
@@ -111,6 +142,8 @@ export interface DayRecord {
   dayId: string;
   date: IsoDate;
   perfectRate: number;
+  /** Saved zone for this civil day. Null means use the household or device zone. */
+  timeZone?: string | null;
 }
 
 export interface Reward {

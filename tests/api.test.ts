@@ -99,7 +99,8 @@ describe('accounts and roles', () => {
       'learner',
       'reviewer',
     ]);
-    expect((await browser.call('auth/switch', { userId: ids.reviewer })).status).toBe(200);
+    expect((await browser.call('auth/switch', { userId: ids.reviewer })).status).toBe(403);
+    expect((await browser.call('auth/login', { email: 'r@example.com', password: PW })).status).toBe(200);
     expect((await browser.call('auth/session')).data.user.role).toBe('reviewer');
     expect((await browser.call('auth/switch', { userId: ids.khoi })).status).toBe(200);
     expect((await browser.call('auth/session')).data.user).toMatchObject({

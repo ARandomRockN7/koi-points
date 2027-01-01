@@ -14,11 +14,12 @@ import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton } from './ItemLook';
 import { fmt, funding, scheduleLabel } from '../domain/scoring';
 import type { Habit } from '../domain/types';
+import { DayTimeZone } from './DayTimeZone';
 import { DayTrack } from './DayTrack';
 import { PageAdd } from './Extras';
 import { ArchiveHabitButton, catalogKind, DeleteHabitButton, HabitEditor } from './Habits';
 import { dayHint, goalView, type GoalView } from './presentation';
-import { Bar, Empty, Modal, Panel, useApp } from './ui';
+import { Bar, Empty, Modal, Panel, scrollPageTop, useApp } from './ui';
 
 export const weekOf = (d: string, weekStart: number = 0) => weekDates(d, asWeekStart(weekStart));
 
@@ -265,6 +266,7 @@ function DateHead() {
         </div>
       </div>
       <LearnerPick />
+      <DayTimeZone />
       <div className="date-head">
         <div className="date-title">
           <div className="date-pick">
@@ -389,7 +391,7 @@ export function Today() {
       first.current = false;
       return;
     }
-    window.scrollTo({ top: 0 });
+    scrollPageTop();
   }, [date]);
 
   const tasks = state.data.bonusTasks.filter(
