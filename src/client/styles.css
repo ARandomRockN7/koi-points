@@ -1206,21 +1206,44 @@ input[type='checkbox'] {
   border-radius: var(--radius);
   padding: 14px 16px;
 }
-.wallet > summary {
+.wallet-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  list-style: none;
   gap: 8px;
 }
-.wallet > summary::-webkit-details-marker {
-  display: none;
+.wallet-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #dbe5f5;
+  cursor: pointer;
+}
+.wallet-toggle .icon {
+  transform: rotate(-90deg);
+  transition: transform 180ms ease;
+}
+.wallet.is-open .wallet-toggle .icon {
+  transform: rotate(0deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .wallet-toggle:hover {
+    background: var(--brand-surface-2);
+  }
 }
 .wallet-main {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 6px;
+  min-width: 0;
 }
 .wallet .label {
   width: 100%;
@@ -1237,11 +1260,6 @@ input[type='checkbox'] {
 }
 .wallet.compact .wallet-main strong {
   font-size: 1.5rem;
-}
-.wallet-more {
-  font-size: 0.85rem;
-  text-decoration: underline;
-  color: #dbe5f5;
 }
 .wallet-grid {
   display: grid;

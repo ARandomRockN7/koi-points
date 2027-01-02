@@ -68,7 +68,7 @@ h3 {
   outline: 3px solid var(--kp-focus);
   outline-offset: 2px;
 }
-:is(.topbar, .auth-tools, .toast, .kp-day) :focus-visible {
+:is(.topbar, .auth-tools, .toast, .kp-day, .wallet) :focus-visible {
   outline-color: #ffcb71;
 }
 :is(.main, .modal) :focus-visible,
