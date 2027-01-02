@@ -148,6 +148,7 @@ export function normalizeSnapshot(
       icon: null,
       photo: null,
       proof: 'none',
+      needsReview: true,
     };
   });
 
@@ -193,6 +194,7 @@ export function normalizeSnapshot(
       person: text(r.person) ?? '',
       icon: null,
       photo: null,
+      needsReview: true,
     };
   });
 
@@ -291,6 +293,7 @@ export function normalizeSnapshot(
       updatedAt: null,
       learnerId: '',
       proofPhoto: null,
+      verified: true,
     });
   }
 

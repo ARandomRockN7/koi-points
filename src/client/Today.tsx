@@ -13,6 +13,7 @@ import {
 import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton } from './ItemLook';
 import { fmt, funding, scheduleLabel } from '../domain/scoring';
+import { checkinVerified, pendingReview } from '../domain/credit';
 import { habitProof, pendingProof, proofLabel, proofReady } from '../domain/proof';
 import type { Habit } from '../domain/types';
 import { PHOTO_ACCEPT, preparePhoto } from './photos';
@@ -65,8 +66,8 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
         </div>
       </dl>
       <p className="small muted">
-        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)} and tasks{' '}
-        {fmt(w.taskPoints)}. Spent {fmt(w.debits)} on approved rewards
+        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)}, tasks {fmt(w.taskPoints)}{' '}
+        and gifts {fmt(w.giftPoints)}. Spent {fmt(w.debits)} on approved rewards
         {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
       </p>
     </div>
@@ -628,7 +629,7 @@ export function Today() {
                 </div>
                 {tasks.length === 0 ? (
                   <Empty title="No open tasks">
-                    One-time tasks earn points after a reviewer approves them.
+                    One-time tasks earn points after they are accepted, unless review is turned off.
                   </Empty>
                 ) : (
                   <ul className="plain task-section">
@@ -671,6 +672,10 @@ export function Today() {
             <div>
               <dt>Approved tasks</dt>
               <dd>{fmt(day.taskPoints)}</dd>
+            </div>
+            <div>
+              <dt>Gifts</dt>
+              <dd>{fmt(day.giftPoints)}</dd>
             </div>
             <div>
               <dt>Total earned</dt>
@@ -744,6 +749,7 @@ export function HabitRow({
     proofPhoto,
     capturedPoints: mark?.capturedPoints ?? entry?.capturedPoints ?? null,
   });
+  const unverified = pendingReview(habit, mark ?? entry);
   const [editing, setEditing] = useState(false);
   const [panel, setPanel] = useState<'menu' | 'progress' | 'edit' | 'manage' | 'proof' | null>(null);
   const [draft, setDraft] = useState('');
@@ -752,7 +758,11 @@ export function HabitRow({
   const [gain, setGain] = useState(0);
   const descId = useId();
   const points = ledger.pointsFor(habit, date);
-  const stateLabel = waiting ? 'Needs proof' : (status ?? (future ? 'Upcoming' : 'Not marked'));
+  const stateLabel = waiting
+    ? 'Needs proof'
+    : unverified
+      ? 'Unverified'
+      : (status ?? (future ? 'Upcoming' : 'Not marked'));
 
   useEffect(() => {
     setEditing(false);
@@ -826,6 +836,7 @@ export function HabitRow({
           <span>{habit.category || 'General'}</span>
           <span>{scheduleLabel(habit)}</span>
           {need !== 'none' && <span className="chip">{proofLabel(need)}</span>}
+          {unverified && <span className="chip gold">Unverified</span>}
           <span className="pts">{fmt(points)} pts</span>
           <span id={descId} className="status-text">
             {stateLabel}
@@ -840,6 +851,15 @@ export function HabitRow({
         )}
         {failed && <p className="row-error small">Not saved. Try again.</p>}
       </div>
+      {isReviewer && unverified && !future && (
+        <button
+          className="btn small primary"
+          disabled={saving}
+          onClick={() => run('checkin.accept', { date, habitId: habit.id, learnerId })}
+        >
+          Accept
+        </button>
+      )}
       {canMark && (
         <div className="habit-actions" role="group" aria-label={`${habit.name} check-in`}>
           {gain > 0 && (
@@ -1041,7 +1061,13 @@ function HabitProgressPanel({ habit, date }: { habit: Habit; date: string }) {
           return (
             <li key={d}>
               <strong>{formatDate(d)}</strong> · {label}
-              {mark?.status === 'Done' && mark.capturedPoints == null ? ' · Needs proof' : ''}
+              {mark?.status === 'Done' && mark.capturedPoints == null
+                ? checkinVerified(mark)
+                  ? ' · Needs proof'
+                  : ' · Unverified'
+                : mark && !checkinVerified(mark)
+                  ? ' · Unverified'
+                  : ''}
             </li>
           );
         })}

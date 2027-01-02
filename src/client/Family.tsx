@@ -1,13 +1,15 @@
 import { useEffect, useId, useState } from 'react';
 import { addDays, asWeekStart, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
-import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
-import { PURCHASE_STATUSES, type BonusTask, type Purchase } from '../domain/types';
+import { defaultLearnerId, fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
+import { checkinVerified, habitNeedsReview, taskNeedsReview } from '../domain/credit';
+import { PURCHASE_STATUSES, type BonusTask, type Habit, type Purchase } from '../domain/types';
+import { catalogLabel } from './Habits';
 import { Accounts, MyAccount } from './Accounts';
 import { api } from './api';
 import { DataTools } from './DataTools';
 import { PageAdd } from './Extras';
 import { ItemLookButton, LookFields } from './ItemLook';
-import { LaterRate } from './Habits';
+import { LaterRate, ReviewFields } from './Habits';
 import { reviewQueue } from './presentation';
 import { PurchaseItem } from './Rewards';
 import { TICKTICK_API, tickTickIssues, TickTickPanel } from './TickTick';
@@ -110,6 +112,8 @@ export function Family({
             <MyAccount onSignOut={onSignOut} />
           </TabPanel>
           <TabPanel id={tabsId} value="settings" selected={section === 'settings'}>
+            <GiftPanel />
+            <ReviewRules />
             <Settings />
             {ticktick && <TickTickPanel />}
             <DataTools />
@@ -136,8 +140,18 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
   refund: 'Refund reward',
 };
 
+function learnerDisplayName(
+  learners: { id: string; name: string }[] | undefined,
+  learnerId: string,
+  fallback: string,
+) {
+  const list = learners ?? [];
+  const id = learnerId || defaultLearnerId(list, fallback);
+  return list.find((l) => l.id === id)?.name ?? fallback;
+}
+
 function NeedsYou({ onSettings }: { onSettings: () => void }) {
-  const { state, ledger, tickTickStatus, setState, notify } = useApp();
+  const { state, ledger, tickTickStatus, setState, notify, run, busy } = useApp();
   const deliveries = state.data.purchases.filter((p) => p.status === 'Approved').length;
   const proposals = (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open');
   const [review, setReview] = useState<Purchase | null>(null);
@@ -150,6 +164,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
     issues,
     count,
   } = reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus));
+  const unverified = state.data.checkins.filter((c) => c.status && !checkinVerified(c));
   const dismiss = async (id: string) => {
     try {
       const r = await api(`${TICKTICK_API}/dismiss`, { id });
@@ -178,7 +193,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
   };
   return (
     <Panel
-      title={`Needs you${count + proposals.length ? ` (${count + proposals.length})` : ''}`}
+      title={`Needs you${count + proposals.length + unverified.length ? ` (${count + proposals.length + unverified.length})` : ''}`}
       className="needs-you"
       action={
         deliveries > 0 ? (
@@ -206,11 +221,48 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
           ))}
         </ul>
       )}
-      {count === 0 && proposals.length === 0 ? (
+      {unverified.length > 0 && (
+        <ul className="plain divided">
+          {unverified.map((c) => {
+            const habit = state.data.habits.find((h) => h.id === c.habitId);
+            const learner = learnerDisplayName(
+              state.data.learners,
+              c.learnerId,
+              state.data.settings.learnerName,
+            );
+            return (
+              <li key={`${c.date}|${c.habitId}|${c.learnerId}`} className="lib-row">
+                <span>
+                  <span className="chip gold">Unverified</span> <strong>{habit?.name ?? c.habitId}</strong>
+                  <br />
+                  <span className="small muted">
+                    {learner} marked {c.status} on {formatDate(c.date)}. Points wait until this check is
+                    accepted.
+                  </span>
+                </span>
+                <button
+                  className="btn small primary"
+                  disabled={busy}
+                  onClick={() =>
+                    run('checkin.accept', {
+                      date: c.date,
+                      habitId: c.habitId,
+                      learnerId: c.learnerId || undefined,
+                    })
+                  }
+                >
+                  Accept
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {count === 0 && proposals.length === 0 && unverified.length === 0 ? (
         <Empty title="No decisions pending">
           {deliveries
             ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
-            : 'New reward requests and finished tasks will show up here.'}
+            : 'New reward requests, finished tasks, and unverified checks will show up here.'}
         </Empty>
       ) : (
         <ul className="plain divided">
@@ -907,13 +959,19 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
     notes: '',
   });
   const [look, setLook] = useState({ icon: null as string | null, photo: null as string | null });
+  const [needsReview, setNeedsReview] = useState(true);
   return (
     <CommandForm
       submit="Add task"
       onDone={onDone}
-      onSubmit={() => run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo })}
+      onSubmit={() =>
+        run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo, needsReview })
+      }
     >
-      <p className="small muted">A one-time job. One date, no repeat. Points after approval.</p>
+      <p className="small muted">
+        A one-time job. One date, no repeat. Points after approval, unless review is off.
+      </p>
+      <ReviewFields value={needsReview} onChange={setNeedsReview} />
       <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
@@ -943,6 +1001,128 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
         </Field>
       </MoreOptions>
     </CommandForm>
+  );
+}
+
+function GiftPanel() {
+  const { state, run, ledger } = useApp();
+  const learners = state.data.learners ?? [];
+  const { v, setV, bind } = useForm({
+    learnerId: learners[0]?.id ?? '',
+    points: '',
+    reason: 'Credit gift',
+  });
+  const gifts = [...(state.data.creditGifts ?? [])].reverse();
+  return (
+    <Panel title="Credit gifts">
+      <p className="small muted">
+        A one-time gift of points. The same gift can set starting points. Available now:{' '}
+        {fmt(ledger.wallet.available)}.
+      </p>
+      <CommandForm
+        submit="Give points"
+        confirm="Credit these points to the chosen learner."
+        onSubmit={() =>
+          run('credit.gift', {
+            learnerId: v.learnerId || undefined,
+            points: num(v.points),
+            reason: v.reason,
+            confirmed: true,
+          })
+        }
+      >
+        {learners.length > 0 && (
+          <Field label="Learner">
+            <select aria-label="Learner" {...bind('learnerId')}>
+              {learners.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Points" hint="pts">
+          <input type="number" min={1} max={1000000} required {...bind('points')} />
+        </Field>
+        <Presets
+          values={[100, 500, 1000, 5000]}
+          current={v.points}
+          onPick={(points) => setV((s) => ({ ...s, points }))}
+        />
+        <Field label="Reason">
+          <input maxLength={200} {...bind('reason')} />
+        </Field>
+      </CommandForm>
+      {gifts.length > 0 && (
+        <ul className="plain divided">
+          {gifts.map((g) => (
+            <li key={g.id} className="lib-row">
+              <span>
+                <strong>
+                  {fmt(g.points)} pts · {g.reason}
+                </strong>
+                <br />
+                <span className="small muted">
+                  {learnerDisplayName(learners, g.learnerId, state.data.settings.learnerName) +
+                    ` · ${formatDate(g.date)} · ${g.givenBy}`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function ReviewRules() {
+  const { state, run, busy } = useApp();
+  const habits = state.data.habits.filter((h) => !h.draft);
+  const tasks = state.data.bonusTasks.filter((t) => t.status !== 'Cancelled');
+  const toggleHabit = (h: Habit) => run('habit.review', { id: h.id, needsReview: !habitNeedsReview(h) });
+  const toggleTask = (t: BonusTask) => run('task.review', { id: t.id, needsReview: !taskNeedsReview(t) });
+  return (
+    <Panel title="Review overrides">
+      <p className="small muted">
+        Choose which habits, daily tasks, chores, and one-time tasks need review. Items that do not need
+        review credit when marked.
+      </p>
+      {habits.length === 0 && tasks.length === 0 ? (
+        <Empty title="No items yet">Add a habit, daily task, chore, or task to set review.</Empty>
+      ) : (
+        <ul className="plain divided">
+          {habits.map((h) => (
+            <li key={h.id} className="lib-row">
+              <span>
+                <strong>{h.name}</strong>
+                <br />
+                <span className="small muted">
+                  {catalogLabel(h)} · {habitNeedsReview(h) ? 'Needs review' : 'Does not need review'}
+                </span>
+              </span>
+              <button className="btn small" disabled={busy} onClick={() => toggleHabit(h)}>
+                {habitNeedsReview(h) ? 'Turn off review' : 'Require review'}
+              </button>
+            </li>
+          ))}
+          {tasks.map((t) => (
+            <li key={t.id} className="lib-row">
+              <span>
+                <strong>{t.name}</strong>
+                <br />
+                <span className="small muted">
+                  Task · {taskNeedsReview(t) ? 'Needs review' : 'Does not need review'}
+                </span>
+              </span>
+              <button className="btn small" disabled={busy} onClick={() => toggleTask(t)}>
+                {taskNeedsReview(t) ? 'Turn off review' : 'Require review'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

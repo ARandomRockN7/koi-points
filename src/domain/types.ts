@@ -77,6 +77,7 @@ export const LIMITS = {
   taskPoints: [1, 100000],
   perfectRate: [0, 100000],
   rewardCost: [1, 1000000],
+  giftPoints: [1, 1000000],
 } as const;
 
 export const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number =>
@@ -115,6 +116,8 @@ export interface Habit {
   photo?: string | null;
   /** Proof required before a Done mark earns points. */
   proof?: ProofNeed;
+  /** When true, a learner mark stays unverified until an observer accepts it. */
+  needsReview?: boolean;
 }
 
 export interface Checkin {
@@ -131,6 +134,8 @@ export interface Checkin {
   /** Empty marks a check-in from before learners were tracked. */
   learnerId: string;
   proofPhoto?: string | null;
+  /** False means the mark is recorded but not yet accepted. Missing values stay credited. */
+  verified?: boolean;
 }
 
 export interface LegacySlot {
@@ -176,6 +181,8 @@ export interface BonusTask {
   person: string;
   icon?: string | null;
   photo?: string | null;
+  /** When true, a Done task waits for observer approval before points. */
+  needsReview?: boolean;
 }
 
 export type ProjectStatus = 'Planned' | 'Doing' | 'Done';
@@ -226,6 +233,16 @@ export interface Purchase {
   declineMedia: string | null;
 }
 
+export interface CreditGift {
+  id: string;
+  learnerId: string;
+  date: IsoDate;
+  points: number;
+  reason: string;
+  givenBy: string;
+  createdAt: string;
+}
+
 export interface ActionRecord {
   seq: number;
   actionId: string;
@@ -273,6 +290,7 @@ export interface WorkspaceData {
   projects: Project[];
   bonusTasks: BonusTask[];
   purchases: Purchase[];
+  creditGifts?: CreditGift[];
   /** Legacy per-day rates that differ from the habit's imported base rate. */
   legacyOverrides: { date: IsoDate; habitId: string; points: number }[];
   legacyNotes: { date: IsoDate; habitId: string; notes: string }[];

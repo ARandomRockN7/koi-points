@@ -57,9 +57,12 @@ export class Store {
         for (const r of snap.tables[t] ?? [])
           st.run(
             p,
-            ...def.cols.map((c) =>
-              c === 'learner_id' ? (r[c] ?? '') : c === 'proof' ? (r[c] ?? 'none') : (r[c] ?? null),
-            ),
+            ...def.cols.map((c) => {
+              if (c === 'learner_id') return r[c] ?? '';
+              if (c === 'proof') return r[c] ?? 'none';
+              if (c === 'needs_review' || c === 'verified') return r[c] ?? 1;
+              return r[c] ?? null;
+            }),
           );
       }
     });
