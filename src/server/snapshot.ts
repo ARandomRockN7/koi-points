@@ -195,6 +195,7 @@ export function normalizeSnapshot(
       icon: null,
       photo: null,
       needsReview: true,
+      assignedTo: Array.isArray(r.assignedTo) ? r.assignedTo.map(String) : [],
     };
   });
 

@@ -6,7 +6,26 @@ const khoi = { id: 'learner-khoi', name: 'Khoi' };
 const mai = { id: 'learner-mai', name: 'Mai' };
 
 function family() {
-  const w = makeWorkspace('practice');
+  const w = makeWorkspace('personal', {
+    raw: {
+      schemaVersion: 1,
+      profile: 'personal',
+      habits: [
+        {
+          id: 'G001',
+          name: 'Imported reading',
+          category: 'School',
+          type: 'Habit',
+          startDate: '2026-12-01',
+          points: 10,
+        },
+      ],
+      rewards: [],
+      checkins: [],
+      bonusTasks: [],
+      purchases: [],
+    },
+  });
   w.setLearners([khoi, mai]);
   return w;
 }
@@ -49,12 +68,14 @@ describe('habit sharing', () => {
     ).toThrow(/not assigned/);
   });
 
-  it('lets two learners check in the same shared habit independently', () => {
+  it('lets two learners check in the same shared chore independently', () => {
     const w = family();
     const created = run(w, 'habit.create', {
-      name: 'Shared reading',
+      name: 'Shared dishes',
       points: 8,
       startDate: '2026-12-05',
+      habitType: 'Daily Task',
+      category: 'Home',
       assignedTo: [khoi.id, mai.id],
       acknowledgeBonusLoss: true,
     });
@@ -78,6 +99,64 @@ describe('habit sharing', () => {
     expect(w.ledger(khoi.id).mark('2026-12-05', id)?.status).toBe('Done');
   });
 
+  it('keeps a habit unique to one person', () => {
+    const w = family();
+    expect(() =>
+      run(w, 'habit.create', {
+        name: 'Shared reading',
+        points: 8,
+        startDate: '2026-12-05',
+        assignedTo: [khoi.id, mai.id],
+        acknowledgeBonusLoss: true,
+      }),
+    ).toThrow(/one person/);
+    const created = run(w, 'habit.create', {
+      name: 'Khoi reading',
+      points: 8,
+      startDate: '2026-12-05',
+      assignedTo: [khoi.id],
+      acknowledgeBonusLoss: true,
+    });
+    expect(w.repo.habits().find((h) => h.id === created.id)!.assignedTo).toEqual([khoi.id]);
+    expect(w.ledger(mai.id).habits.has(created.id!)).toBe(false);
+  });
+
+  it('lets a chore be assigned to different people', () => {
+    const w = family();
+    const created = run(w, 'habit.create', {
+      name: 'Dishes',
+      points: 6,
+      startDate: '2026-12-05',
+      habitType: 'Daily Task',
+      category: 'Home',
+      assignedTo: [mai.id],
+      acknowledgeBonusLoss: true,
+    });
+    expect(w.repo.habits().find((h) => h.id === created.id)!.assignedTo).toEqual([mai.id]);
+    run(w, 'habit.update', { id: created.id, assignedTo: [khoi.id] });
+    expect(w.repo.habits().find((h) => h.id === created.id)!.assignedTo).toEqual([khoi.id]);
+  });
+
+  it('lets a one-time task be assigned', () => {
+    const w = family();
+    const created = run(w, 'task.create', {
+      name: 'Science fair poster',
+      points: 20,
+      date: '2026-12-05',
+      assignedTo: [mai.id],
+    });
+    const task = w.repo.tasks().find((t) => t.id === created.id)!;
+    expect(task.assignedTo).toEqual([mai.id]);
+    expect(() =>
+      run(
+        w,
+        'task.progress',
+        { id: task.id, status: 'Done' },
+        { name: 'Khoi', role: 'learner', id: khoi.id },
+      ),
+    ).toThrow(/not assigned/);
+  });
+
   it('round-trips assignments in a backup', () => {
     const w = family();
     run(w, 'habit.create', {
@@ -89,7 +168,17 @@ describe('habit sharing', () => {
     });
     const b = JSON.parse(JSON.stringify(w.backup()));
     expect(b.body.tables.habit_assignments.length).toBe(1);
-    const other = makeWorkspace('practice');
+    const other = makeWorkspace('personal', {
+      raw: {
+        schemaVersion: 1,
+        profile: 'personal',
+        habits: [],
+        rewards: [],
+        checkins: [],
+        bonusTasks: [],
+        purchases: [],
+      },
+    });
     other.setLearners([khoi, mai]);
     other.restore(b, 'R');
     expect(other.repo.habits().some((h) => h.name === 'Khoi only' && h.assignedTo[0] === khoi.id)).toBe(true);

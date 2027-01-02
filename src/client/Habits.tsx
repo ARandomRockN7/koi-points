@@ -18,45 +18,54 @@ import { catalogKind, catalogLabel, FORM_COPY, formKind, type FormKind } from '.
 
 export { catalogKind, catalogLabel, formKind, type FormKind };
 
-function LearnerChecklist({
+export function LearnerChecklist({
   learners,
   shared,
   assignedTo,
+  unique,
   onChange,
 }: {
   learners: LearnerRef[];
   shared: boolean;
   assignedTo: string[];
+  unique?: boolean;
   onChange: (next: { shared: boolean; assignedTo: string[] }) => void;
 }) {
-  const selected = shared ? learners.map((l) => l.id) : assignedTo;
+  const selected = unique ? assignedTo.slice(0, 1) : shared ? learners.map((l) => l.id) : assignedTo;
   return (
     <fieldset className="role-cards">
-      <legend>Who this is for</legend>
-      <label className={`role-card ${shared ? 'on' : ''}`}>
-        <input
-          type="checkbox"
-          checked={shared}
-          onChange={(e) =>
-            onChange({
-              shared: e.target.checked,
-              assignedTo: e.target.checked ? [] : learners.map((l) => l.id),
-            })
-          }
-        />
-        <span>
-          <strong>Shared with every learner</strong>
-          <small>Everyone sees this and checks in on their own.</small>
-        </span>
-      </label>
+      <legend>{unique ? 'Who this habit is for' : 'Who this is for'}</legend>
+      {!unique && (
+        <label className={`role-card ${shared ? 'on' : ''}`}>
+          <input
+            type="checkbox"
+            checked={shared}
+            onChange={(e) =>
+              onChange({
+                shared: e.target.checked,
+                assignedTo: e.target.checked ? [] : learners.map((l) => l.id),
+              })
+            }
+          />
+          <span>
+            <strong>Shared with every learner</strong>
+            <small>Everyone sees this and checks in on their own.</small>
+          </span>
+        </label>
+      )}
       {learners.map((l) => {
         const on = selected.includes(l.id);
         return (
           <label key={l.id} className={`role-card ${on ? 'on' : ''}`}>
             <input
-              type="checkbox"
+              type={unique ? 'radio' : 'checkbox'}
+              name={unique ? 'habit-learner' : undefined}
               checked={on}
               onChange={(e) => {
+                if (unique) {
+                  onChange({ shared: false, assignedTo: [l.id] });
+                  return;
+                }
                 const next = e.target.checked ? [...selected, l.id] : selected.filter((id) => id !== l.id);
                 onChange({ shared: false, assignedTo: next });
               }}
@@ -64,14 +73,22 @@ function LearnerChecklist({
             <span>
               <strong>{l.name}</strong>
               <small>
-                {shared ? 'Included because this item is shared' : 'Unique to the learners you check'}
+                {unique
+                  ? 'This habit stays with this person'
+                  : shared
+                    ? 'Included because this item is shared'
+                    : 'Can be assigned to different people'}
               </small>
             </span>
           </label>
         );
       })}
       {!learners.length && (
-        <p className="small muted">Invite a learner to assign this. Until then it stays shared.</p>
+        <p className="small muted">
+          {unique
+            ? 'Invite a learner to keep this habit with one person.'
+            : 'Invite a learner to assign this. Until then it stays shared.'}
+        </p>
       )}
     </fieldset>
   );
@@ -186,9 +203,10 @@ export function HabitForm({
 }) {
   const { run, today, ledger, state } = useApp();
   const draftMode = habit?.draft;
-  const form = kind ?? (habit ? formKind(habit) : defaults?.type === 'Daily Task' ? 'daily' : 'habit');
+  const form = kind ?? (habit ? formKind(habit) : defaults?.type === 'Daily Task' ? 'chore' : 'habit');
   const copy = FORM_COPY[form];
   const lockedType: Habit['type'] = form === 'habit' ? 'Habit' : 'Daily Task';
+  const learners = state.data.learners ?? [];
   const { v, setV, bind } = useForm({
     name: habit?.name ?? '',
     points: habit?.rates[0] ? String(habit.rates[0].points) : '',
@@ -209,8 +227,12 @@ export function HabitForm({
   const [look, setLook] = useState({ icon: habit?.icon ?? null, photo: habit?.photo ?? null });
   const [proof, setProof] = useState<ProofNeed>(habit?.proof ?? 'none');
   const [needsReview, setNeedsReview] = useState(habitNeedsReview(habit));
-  const [shared, setShared] = useState(habitIsShared({ assignedTo: habit?.assignedTo ?? [] }));
-  const [assignedTo, setAssignedTo] = useState<string[]>(habit?.assignedTo ?? []);
+  const [shared, setShared] = useState(
+    form === 'habit' ? false : habitIsShared({ assignedTo: habit?.assignedTo ?? [] }),
+  );
+  const [assignedTo, setAssignedTo] = useState<string[]>(
+    habit?.assignedTo?.length ? habit.assignedTo : form === 'habit' && learners[0] ? [learners[0].id] : [],
+  );
   const [draft, setDraft] = useState(false);
   const [loseBonus, setLoseBonus] = useState(false);
   const day = ledger.day(today);
@@ -225,7 +247,7 @@ export function HabitForm({
     habitType: lockedType,
     definition: v.definition,
     notes: v.notes,
-    assignedTo: shared ? [] : assignedTo,
+    assignedTo: form === 'habit' ? assignedTo.slice(0, 1) : shared ? [] : assignedTo,
     repeatMode,
     weekdays,
     icon: look.icon,
@@ -313,9 +335,10 @@ export function HabitForm({
         <ProofFields value={proof} onChange={setProof} />
         <ReviewFields value={needsReview} onChange={setNeedsReview} />
         <LearnerChecklist
-          learners={state.data.learners ?? []}
+          learners={learners}
           shared={shared}
           assignedTo={assignedTo}
+          unique={form === 'habit'}
           onChange={(next) => {
             setShared(next.shared);
             setAssignedTo(next.assignedTo);
@@ -357,11 +380,7 @@ export function HabitForm({
 export function Habits() {
   const { state, today, isReviewer, go, learnerId } = useApp();
   const [editing, setEditing] = useState<string | null>(null);
-  const section = (
-    location.hash.slice(1) === 'tasks' || location.hash.slice(1) === 'chores'
-      ? location.hash.slice(1)
-      : 'habits'
-  ) as 'habits' | 'tasks' | 'chores';
+  const section = (location.hash.slice(1) === 'chores' ? 'chores' : 'habits') as 'habits' | 'chores';
   const [, setSectionTick] = useState(0);
   useEffect(() => {
     const sync = () => setSectionTick((n) => n + 1);
@@ -370,13 +389,9 @@ export function Habits() {
   }, []);
   const [detail, setDetail] = useState<string | null>(null);
   const inSection = (h: Habit) =>
-    section === 'chores'
-      ? catalogKind(h) === 'Chore'
-      : section === 'tasks'
-        ? catalogKind(h) === 'Task'
-        : catalogKind(h) === 'Habit';
-  const sectionKind: FormKind = section === 'habits' ? 'habit' : section === 'tasks' ? 'daily' : 'chore';
-  const sectionLabel = section === 'habits' ? 'habit' : section === 'tasks' ? 'daily task' : 'chore';
+    section === 'chores' ? catalogKind(h) === 'Chore' : catalogKind(h) === 'Habit';
+  const sectionKind: FormKind = section === 'habits' ? 'habit' : 'chore';
+  const sectionLabel = section === 'habits' ? 'habit' : 'chore';
   const [addingHere, setAddingHere] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const groups = (['active', 'upcoming', 'archived', 'draft'] as const).map((g) => ({
@@ -398,7 +413,7 @@ export function Habits() {
           <button className="link" onClick={() => go('today')}>
             ‹ Back to Today
           </button>
-          <h1>{section === 'habits' ? 'Habits' : section === 'tasks' ? 'Daily tasks' : 'Chores'}</h1>
+          <h1>{section === 'habits' ? 'Habits' : 'Chores'}</h1>
         </div>
         <div className="row">
           {isReviewer && (
@@ -417,7 +432,7 @@ export function Habits() {
       <div className="tabs" role="tablist" aria-label="Catalog sections">
         {(
           [
-            ['tasks', 'Daily tasks'],
+            ['tasks', 'Tasks'],
             ['chores', 'Chores'],
             ['habits', 'Habits'],
           ] as const
@@ -597,8 +612,15 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
   const [look, setLook] = useState({ icon: habit.icon ?? null, photo: habit.photo ?? null });
   const [proof, setProof] = useState<ProofNeed>(habit.proof ?? 'none');
   const [needsReview, setNeedsReview] = useState(habitNeedsReview(habit));
-  const [shared, setShared] = useState(habitIsShared(habit));
-  const [assignedTo, setAssignedTo] = useState<string[]>(habit.assignedTo ?? []);
+  const unique = kind === 'habit';
+  const [shared, setShared] = useState(unique ? false : habitIsShared(habit));
+  const [assignedTo, setAssignedTo] = useState<string[]>(
+    habit.assignedTo?.length
+      ? habit.assignedTo
+      : unique && state.data.learners?.[0]
+        ? [state.data.learners[0].id]
+        : [],
+  );
   const earliest = habit.startDate! > today ? habit.startDate! : today;
   const r = useForm({
     points: String(rateOn(habit, today).points),
@@ -623,7 +645,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
             run('habit.update', {
               id: habit.id,
               ...d.v,
-              assignedTo: shared ? [] : assignedTo,
+              assignedTo: unique ? assignedTo.slice(0, 1) : shared ? [] : assignedTo,
               repeatMode,
               weekdays,
               icon: look.icon,
@@ -657,6 +679,7 @@ export function HabitEditor({ habit, onDone }: { habit: Habit; onDone: () => voi
             learners={state.data.learners ?? []}
             shared={shared}
             assignedTo={assignedTo}
+            unique={unique}
             onChange={(next) => {
               setShared(next.shared);
               setAssignedTo(next.assignedTo);

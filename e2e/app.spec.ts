@@ -179,7 +179,7 @@ for (const [w, h] of [
         els.map((el) => el.querySelector('span:nth-of-type(2)')?.textContent?.trim() ?? ''),
       );
     expect(navLabels.slice(0, 5)).toEqual(['Family', 'Today', 'Log', 'Progress', 'Rewards']);
-    if (w > 760) expect(navLabels.slice(5)).toEqual(['Projects', 'Daily tasks', 'Chores', 'Habits']);
+    if (w > 760) expect(navLabels.slice(5)).toEqual(['Projects', 'Tasks', 'Chores', 'Habits']);
     else expect(navLabels).toHaveLength(5);
     for (const view of ['Today', 'Progress', 'Log', 'Rewards', 'Family']) {
       await nav(page, view);

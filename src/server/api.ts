@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { localToday, systemClock, type Clock } from '../domain/dates';
-import { checkinOwner, defaultLearnerId, habitForLearner } from '../domain/scoring';
+import { checkinOwner, defaultLearnerId, habitForLearner, taskForLearner } from '../domain/scoring';
 import { sessionHasDeveloper } from '../domain/developer';
 import { DomainError, type LearnerRef } from '../domain/types';
 import { ROLES, type Backend, type Member, type Role, type Session } from './backend';
@@ -163,6 +163,10 @@ export function createApi(opts: ApiOptions) {
       m.role === 'learner' ? m.user_id : defaultLearnerId(s.data.learners, s.data.settings.learnerName);
     const habits =
       m.role === 'learner' ? s.data.habits.filter((h) => habitForLearner(h, learnerId)) : s.data.habits;
+    const bonusTasks =
+      m.role === 'learner'
+        ? s.data.bonusTasks.filter((t) => taskForLearner(t, learnerId))
+        : s.data.bonusTasks;
     const habitIds = new Set(habits.map((h) => h.id));
     const checkins =
       m.role === 'learner'
@@ -177,7 +181,7 @@ export function createApi(opts: ApiOptions) {
     );
     return {
       ...s,
-      data: { ...s.data, habits, checkins },
+      data: { ...s.data, habits, checkins, bonusTasks },
       actions:
         m.role === 'viewer'
           ? actions.filter((a) => a.delta !== null).map((a) => ({ ...a, detail: null, requestId: null }))

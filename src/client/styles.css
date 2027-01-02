@@ -1793,6 +1793,10 @@ table.data {
   gap: 8px;
   flex-wrap: wrap;
 }
+.purchase-head strong,
+.purchase-head small {
+  display: block;
+}
 .purchase details > summary {
   color: var(--muted);
 }
@@ -2655,6 +2659,27 @@ option {
   color: var(--muted);
   width: 44px;
   height: 44px;
+}
+@media (max-width: 760px) {
+  .week-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0;
+    padding: 2px;
+  }
+  .week-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .week-strip .strip-day {
+    flex: 0 0 calc(100% / 7);
+    scroll-snap-align: start;
+  }
+  .date-nav .date-actions {
+    display: none;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .strip-arrow:hover,

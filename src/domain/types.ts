@@ -183,6 +183,8 @@ export interface BonusTask {
   photo?: string | null;
   /** When true, a Done task waits for observer approval before points. */
   needsReview?: boolean;
+  /** Empty means the task is open to every current learner. */
+  assignedTo?: string[];
 }
 
 export type ProjectStatus = 'Planned' | 'Doing' | 'Done';

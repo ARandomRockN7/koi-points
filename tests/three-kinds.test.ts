@@ -30,11 +30,11 @@ describe('three kinds keep existing records', () => {
     expect(formKind(reading)).toBe('habit');
   });
 
-  it('keeps a Daily Task as a daily task', () => {
+  it('treats a former daily task as a chore, not a daily-tracked task', () => {
     const homework = habit({ id: 'G2', name: 'Homework', type: 'Daily Task', category: 'School' });
-    expect(catalogKind(homework)).toBe('Task');
-    expect(catalogLabel(homework)).toBe('Daily task');
-    expect(formKind(homework)).toBe('daily');
+    expect(catalogKind(homework)).toBe('Chore');
+    expect(catalogLabel(homework)).toBe('Chore');
+    expect(formKind(homework)).toBe('chore');
   });
 
   it('keeps a home job as a chore', () => {
@@ -52,7 +52,6 @@ describe('three kinds keep existing records', () => {
 
   it('uses a What counts placeholder that matches each add form', () => {
     expect(FORM_COPY.habit.countsPlaceholder).toBe('e.g. Practice for 15 minutes');
-    expect(FORM_COPY.daily.countsPlaceholder).toBe('e.g. Finish the math worksheet');
     expect(FORM_COPY.chore.countsPlaceholder).toBe('e.g. Wash the dishes');
   });
 });

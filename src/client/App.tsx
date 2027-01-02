@@ -4,7 +4,7 @@ import { initialReview, type ReviewState } from '../domain/review';
 import { defaultLearnerId, fmt, Ledger } from '../domain/scoring';
 import { api, ApiError, newId, ROLE_LABEL, type AppState, type CommandResult, type User } from './api';
 import { AuthScreen } from './Auth';
-import { Family, TaskForm } from './Family';
+import { Family, TaskForm, TasksPage } from './Family';
 import { LearnerQuick, QUICK_TITLE, QuickAdd, ThemeToggle, VersionBadge, type QuickKind } from './Extras';
 import { reviewQueue } from './presentation';
 import { Icon, type IconName } from './icons';
@@ -175,7 +175,7 @@ function readView(): View {
 
 const CATALOG_SECTIONS = [
   ['projects', 'Projects', 'calendar'],
-  ['tasks', 'Daily tasks', 'task'],
+  ['tasks', 'Tasks', 'task'],
   ['chores', 'Chores', 'note'],
   ['habits', 'Habits', 'habits'],
 ] as const;
@@ -689,7 +689,7 @@ function Workspace({
           </a>
         ))}
         {initialized && (
-          <div className="nav-catalog" role="group" aria-label="Projects, daily tasks, chores, and habits">
+          <div className="nav-catalog" role="group" aria-label="Projects, tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label, icon]) => (
               <a
                 key={id}
@@ -720,7 +720,7 @@ function Workspace({
       </nav>
       <main id="main" className="main" tabIndex={-1}>
         {initialized && narrow && view !== 'rewards' && (
-          <nav className="section-links" aria-label="Projects, daily tasks, chores, and habits">
+          <nav className="section-links" aria-label="Projects, tasks, chores, and habits">
             {CATALOG_SECTIONS.map(([id, label]) => (
               <button
                 key={id}
@@ -755,8 +755,10 @@ function Workspace({
           <DailyLog />
         ) : view === 'rewards' ? (
           <Rewards />
-        ) : view === 'habits' || view === 'tasks' || view === 'chores' ? (
+        ) : view === 'habits' || view === 'chores' ? (
           <Habits />
+        ) : view === 'tasks' ? (
+          <TasksPage />
         ) : view === 'projects' ? (
           <Projects />
         ) : view === 'inbox' ? (
@@ -781,10 +783,10 @@ function Workspace({
       {adding && (
         <Modal
           title={QUICK_TITLE[adding]}
-          wide={adding === 'habit' || adding === 'daily' || adding === 'chore'}
+          wide={adding === 'habit' || adding === 'chore'}
           onClose={() => setAdding(null)}
         >
-          {adding === 'habit' || adding === 'daily' || adding === 'chore' ? (
+          {adding === 'habit' || adding === 'chore' ? (
             <HabitForm kind={adding} onDone={() => setAdding(null)} />
           ) : adding === 'task' ? (
             <TaskForm onDone={() => setAdding(null)} />
