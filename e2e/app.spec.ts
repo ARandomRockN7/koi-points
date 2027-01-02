@@ -35,6 +35,13 @@ test('first reviewer sets up the family workspace', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Set up this workspace' })).toBeVisible();
   await page.getByRole('button', { name: 'Load the starting data' }).click();
   await expect(balance(page)).toHaveText('0');
+  await expect(page.locator('.points-strip')).not.toContainText('Lifetime earned');
+  await page.getByRole('button', { name: 'Show lifetime details' }).click();
+  await expect(page.locator('.points-strip')).toContainText('Lifetime earned');
+  await expect(page.locator('.points-strip')).toContainText('Net spent');
+  await expect(page.locator('.points-strip')).toContainText('Days marked');
+  await page.getByRole('button', { name: 'Hide lifetime details' }).click();
+  await expect(page.locator('.points-strip')).not.toContainText('Lifetime earned');
   await expect(page.locator('.habit')).toHaveCount(8);
   await expect(page.getByRole('button', { name: 'Switch workspace' })).toHaveCount(0);
 });

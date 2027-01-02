@@ -29,6 +29,9 @@ export const weekOf = (d: string, weekStart: number = 0) => weekDates(d, asWeekS
 export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean }) {
   const { ledger, openQueue, isReviewer } = useApp();
   const w = ledger.wallet;
+  const detailsId = useId();
+  const [open, setOpen] = useState(false);
+  const showDetails = Boolean(sheet) || open;
   if (!w.usable)
     return (
       <div className="alert error" role="alert">
@@ -45,31 +48,50 @@ export function Wallet({ compact, sheet }: { compact?: boolean; sheet?: boolean 
       </div>
     );
   return (
-    <div className={`wallet ${compact ? 'compact' : ''}`}>
-      <div className="wallet-main">
-        <span className="label">Available</span>
-        <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
-        <span className="unit">points</span>
+    <div className={`wallet ${compact ? 'compact' : ''} ${showDetails ? 'is-open' : ''}`}>
+      <div className="wallet-head">
+        <div className="wallet-main">
+          <span className="label">Available</span>
+          <strong data-testid={sheet ? undefined : 'balance'}>{fmt(w.available)}</strong>
+          <span className="unit">points</span>
+        </div>
+        {!sheet && (
+          <button
+            type="button"
+            className="wallet-toggle"
+            aria-expanded={open}
+            aria-controls={detailsId}
+            aria-label={open ? 'Hide lifetime details' : 'Show lifetime details'}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <Icon name="down" size={18} />
+          </button>
+        )}
       </div>
-      <dl className="wallet-grid">
-        <div>
-          <dt>Lifetime earned</dt>
-          <dd>{fmt(w.earned)}</dd>
+      {showDetails && (
+        <div className="wallet-details" id={detailsId}>
+          <dl className="wallet-grid">
+            <div>
+              <dt>Lifetime earned</dt>
+              <dd>{fmt(w.earned)}</dd>
+            </div>
+            <div>
+              <dt>Net spent</dt>
+              <dd>{fmt(w.spent)}</dd>
+            </div>
+            <div>
+              <dt>Days marked</dt>
+              <dd>{fmt(w.daysMarked)}</dd>
+            </div>
+          </dl>
+          <p className="small muted">
+            Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)}, tasks{' '}
+            {fmt(w.taskPoints)} and gifts {fmt(w.giftPoints)}. Spent {fmt(w.debits)} on approved rewards
+            {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net
+            spent.
+          </p>
         </div>
-        <div>
-          <dt>Net spent</dt>
-          <dd>{fmt(w.spent)}</dd>
-        </div>
-        <div>
-          <dt>Days marked</dt>
-          <dd>{fmt(w.daysMarked)}</dd>
-        </div>
-      </dl>
-      <p className="small muted">
-        Earned from habits {fmt(w.habitPoints)}, perfect days {fmt(w.perfectBonus)}, tasks {fmt(w.taskPoints)}{' '}
-        and gifts {fmt(w.giftPoints)}. Spent {fmt(w.debits)} on approved rewards
-        {w.refunds ? `, minus ${fmt(w.refunds)} refunded` : ''}. Available is lifetime earned minus net spent.
-      </p>
+      )}
     </div>
   );
 }
