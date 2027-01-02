@@ -6,7 +6,26 @@ const khoi = { id: 'learner-khoi', name: 'Khoi' };
 const mai = { id: 'learner-mai', name: 'Mai' };
 
 function family() {
-  const w = makeWorkspace('practice');
+  const w = makeWorkspace('personal', {
+    raw: {
+      schemaVersion: 1,
+      profile: 'personal',
+      habits: [
+        {
+          id: 'G001',
+          name: 'Imported reading',
+          category: 'School',
+          type: 'Habit',
+          startDate: '2026-12-01',
+          points: 10,
+        },
+      ],
+      rewards: [],
+      checkins: [],
+      bonusTasks: [],
+      purchases: [],
+    },
+  });
   w.setLearners([khoi, mai]);
   return w;
 }
@@ -149,7 +168,17 @@ describe('habit sharing', () => {
     });
     const b = JSON.parse(JSON.stringify(w.backup()));
     expect(b.body.tables.habit_assignments.length).toBe(1);
-    const other = makeWorkspace('practice');
+    const other = makeWorkspace('personal', {
+      raw: {
+        schemaVersion: 1,
+        profile: 'personal',
+        habits: [],
+        rewards: [],
+        checkins: [],
+        bonusTasks: [],
+        purchases: [],
+      },
+    });
     other.setLearners([khoi, mai]);
     other.restore(b, 'R');
     expect(other.repo.habits().some((h) => h.name === 'Khoi only' && h.assignedTo[0] === khoi.id)).toBe(true);

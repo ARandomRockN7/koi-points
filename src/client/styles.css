@@ -1793,6 +1793,10 @@ table.data {
   gap: 8px;
   flex-wrap: wrap;
 }
+.purchase-head strong,
+.purchase-head small {
+  display: block;
+}
 .purchase details > summary {
   color: var(--muted);
 }

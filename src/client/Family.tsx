@@ -836,7 +836,11 @@ function Tasks() {
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
   const openTasks = tasks.filter((t) => !closed(t));
   const closedTasks = tasks.filter(closed);
-  const people = [...new Set(openTasks.map((t) => t.person || 'Family'))];
+  const people = [
+    ...new Set(
+      openTasks.map((t) => assignmentLabel({ assignedTo: t.assignedTo ?? [] }, state.data.learners)),
+    ),
+  ];
   const item = (t: BonusTask) => (
     <li key={t.id} className="purchase" data-testid={`task-${t.id}`}>
       <div className="purchase-head">
@@ -949,7 +953,12 @@ function Tasks() {
               <div key={person}>
                 <h3 className="small">{person}</h3>
                 <ul className="plain divided">
-                  {openTasks.filter((t) => (t.person || 'Family') === person).map(item)}
+                  {openTasks
+                    .filter(
+                      (t) =>
+                        assignmentLabel({ assignedTo: t.assignedTo ?? [] }, state.data.learners) === person,
+                    )
+                    .map(item)}
                 </ul>
               </div>
             ))
