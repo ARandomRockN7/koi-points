@@ -19,6 +19,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'icon',
       'photo',
       'proof',
+      'needs_review',
     ],
   },
   habit_rates: {
@@ -44,6 +45,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'updated_at',
       'learner_id',
       'proof_photo',
+      'verified',
     ],
   },
   perfect_rates: { pk: ['start_date'], cols: ['start_date', 'points'] },
@@ -64,7 +66,12 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'person',
       'icon',
       'photo',
+      'needs_review',
     ],
+  },
+  credit_gifts: {
+    pk: ['id'],
+    cols: ['id', 'learner_id', 'date', 'points', 'reason', 'given_by', 'created_at'],
   },
   reward_proposals: {
     pk: ['id'],

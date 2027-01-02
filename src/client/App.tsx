@@ -572,7 +572,8 @@ function Workspace({
   const initialized = state.data.settings.initialized;
   const pending = isReviewer
     ? reviewQueue(state.data, ledger.assessments, tickTickIssues(tickTickStatus)).count +
-      (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open').length
+      (state.data.rewardProposals ?? []).filter((p) => p.status === 'Open').length +
+      state.data.checkins.filter((c) => c.status && c.verified === false).length
     : 0;
   const canAdd = initialized && user.role !== 'viewer';
 

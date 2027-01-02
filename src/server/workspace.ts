@@ -34,12 +34,14 @@ import {
   PURCHASE_STATUSES,
   type BonusTask,
   type Checkin,
+  type CreditGift,
   type Habit,
   type LearnerRef,
   type Profile,
   type Purchase,
   type Reward,
 } from '../domain/types';
+import { checkinVerified, habitNeedsReview, taskNeedsReview } from '../domain/credit';
 import { habitProof, proofReady } from '../domain/proof';
 import { parseLook, parsePhoto, parseProof, parseSchedule } from './look';
 import { Db } from './db';
@@ -50,7 +52,7 @@ import { validId, type NormalizedImport } from './snapshot';
 
 export const BACKUP_FORMAT = 'khoi-points-backup';
 export const BACKUP_VERSION = 1;
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export interface Actor {
   name: string;
@@ -75,8 +77,12 @@ export interface CommandResult {
 }
 
 const REVIEW_COMMANDS = new Set([
+  'checkin.accept',
+  'credit.gift',
   'habit.create',
   'habit.update',
+  'habit.review',
+  'task.review',
   'habit.rate',
   'habit.end',
   'habit.archive',
@@ -102,6 +108,7 @@ const REVIEW_COMMANDS = new Set([
 ]);
 
 const CONFIRM_COMMANDS = new Set([
+  'credit.gift',
   'habit.rate',
   'habit.end',
   'habit.archive',
@@ -422,19 +429,32 @@ export class Workspace {
         const proofPhoto =
           cmd.proofPhoto === undefined ? (prev?.proofPhoto ?? null) : parsePhoto(cmd.proofPhoto, null);
         const prevPhoto = prev?.proofPhoto ?? null;
-        if ((prev?.status ?? null) === status && prevNotes === notes && prevPhoto === proofPhoto)
+        const accepting =
+          actor.role === 'reviewer' && !!status && !!prev && prev.status === status && !checkinVerified(prev);
+        if (
+          (prev?.status ?? null) === status &&
+          prevNotes === notes &&
+          prevPhoto === proofPhoto &&
+          !accepting
+        )
           return { message: `${h.name} is already ${status ?? 'unmarked'}.`, delta: 0, unchanged: true };
         const slot = this.repo.legacySlot(d, h.id);
-        let captured = prev?.capturedPoints ?? null;
         const need = habitProof(h);
         const ready = proofReady(need, notes, proofPhoto);
+        const keepVerified =
+          !!prev && checkinVerified(prev) && (prev.status ?? null) === status && status !== null;
+        const verified =
+          status === null ? true : actor.role === 'reviewer' || !habitNeedsReview(h) || keepVerified;
+        let captured = verified ? (prev?.capturedPoints ?? null) : null;
         if (status === 'Done') {
-          if (need !== 'none' && !ready)
-            captured = prev?.status === 'Done' ? (prev.capturedPoints ?? null) : null;
+          if (!verified) captured = null;
+          else if (need !== 'none' && !ready)
+            captured =
+              prev?.status === 'Done' && checkinVerified(prev) ? (prev.capturedPoints ?? null) : null;
           else if (captured === null) captured = before.scheduledPoints(h, d);
-        } else if (captured === null && status !== null) {
+        } else if (verified && captured === null && status !== null) {
           captured = before.scheduledPoints(h, d);
-        }
+        } else if (!verified) captured = status === null ? null : captured;
         const next: Checkin = {
           date: d,
           habitId: h.id,
@@ -447,6 +467,7 @@ export class Workspace {
           updatedAt: this.now(),
           learnerId: this.storedLearnerId(learnerId),
           proofPhoto,
+          verified,
         };
         if (prev && prev.entryId === null) next.entryId = null;
         this.repo.putCheckin(next);
@@ -461,9 +482,11 @@ export class Workspace {
             ? status === 'Done' && need !== 'none' && ready && (prev?.capturedPoints ?? null) === null
               ? `Proof saved for ${h.name}.`
               : `Note saved for ${h.name}.`
-            : status === 'Done' && need !== 'none' && !ready
-              ? `${h.name} marked Done. Points wait for the required proof.`
-              : describeChange(b, a, h.name, status);
+            : status && !verified
+              ? `${h.name} marked ${status}. This check stays unverified until it is accepted.`
+              : status === 'Done' && need !== 'none' && !ready
+                ? `${h.name} marked Done. Points wait for the required proof.`
+                : describeChange(b, a, h.name, status);
         this.log(cmd, actor, 'checkin', `${d}|${h.id}`, message, {
           date: d,
           delta,
@@ -471,6 +494,7 @@ export class Workspace {
             from: prev?.status ?? null,
             to: status,
             capturedPoints: captured,
+            verified,
             ...(prevNotes !== notes && prevNotes && prevNotes.length > 280
               ? { previousNote: sha256(prevNotes) }
               : {}),
@@ -521,6 +545,7 @@ export class Workspace {
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
           proof: parseProof(cmd.proof),
+          needsReview: cmd.needsReview === undefined ? true : cmd.needsReview !== false,
         };
         const dueToday =
           h.repeatMode === 'daily' ||
@@ -553,6 +578,7 @@ export class Workspace {
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }, h),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }, h),
           proof: parseProof(cmd.proof, h.proof ?? 'none'),
+          needsReview: cmd.needsReview === undefined ? habitNeedsReview(h) : cmd.needsReview !== false,
         };
         let lost = 0;
         if (h.draft && cmd.activate) {
@@ -833,6 +859,7 @@ export class Workspace {
           approvedBy: null,
           notes: opt(cmd.notes, 'Notes'),
           person: opt(cmd.person, 'Person', 60)?.trim() || actor.name,
+          needsReview: cmd.needsReview === undefined ? true : cmd.needsReview !== false,
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
         this.repo.putTask(t);
@@ -846,12 +873,115 @@ export class Workspace {
         const status = oneOf(cmd.status, ['Not started', 'In progress', 'Done'] as const, 'Status');
         if (t.status === 'Approved' || t.status === 'Cancelled')
           fail(`This task is ${t.status}.`, 'state', 409);
-        if (t.status === status) return { message: `${t.name} is already ${status}.`, unchanged: true };
-        this.repo.putTask({ ...t, status });
+        const autoCredit = status === 'Done' && (actor.role === 'reviewer' || !taskNeedsReview(t));
+        if (t.status === status && !autoCredit)
+          return { message: `${t.name} is already ${status}.`, unchanged: true };
+        if (autoCredit) this.notFuture(t.date, 'The task date');
+        this.repo.putTask({
+          ...t,
+          status: autoCredit ? 'Approved' : status,
+          approvedBy: autoCredit ? actor.name : t.approvedBy,
+        });
+        const message = autoCredit
+          ? `Accepted ${t.name}. ${signed(t.points)} points on ${t.date}.`
+          : status === 'Done'
+            ? `${t.name} is waiting for family approval.`
+            : `${t.name} is ${status}.`;
+        this.log(cmd, actor, 'bonusTask', t.id, message, {
+          date: t.date,
+          delta: autoCredit ? t.points : undefined,
+          detail: { from: t.status, to: autoCredit ? 'Approved' : status },
+        });
+        return { message, id: t.id, ...(autoCredit ? { delta: t.points } : {}) };
+      }
+
+      case 'checkin.accept': {
+        const d = date(cmd.date, 'Date');
+        this.notFuture(d, 'A check-in');
+        const h = this.habit(cmd.habitId);
+        const learnerId =
+          typeof cmd.learnerId === 'string' && cmd.learnerId ? cmd.learnerId : this.defaultLearner();
+        const found = this.checkinFor(d, h.id, learnerId);
+        if (!found?.status) fail('There is no check to accept.', 'state', 409);
+        const prev = found!;
+        if (checkinVerified(prev))
+          return { message: `${h.name} is already accepted.`, delta: 0, unchanged: true };
+        const before = this.ledger(learnerId);
+        const need = habitProof(h);
+        const ready = proofReady(need, prev.notes, prev.proofPhoto);
+        let captured = prev.capturedPoints;
+        if (prev.status === 'Done') {
+          if (need !== 'none' && !ready) captured = null;
+          else if (captured === null) captured = before.scheduledPoints(h, d);
+        } else if (captured === null) captured = before.scheduledPoints(h, d);
+        this.repo.putCheckin({ ...prev, capturedPoints: captured, verified: true, updatedAt: this.now() });
+        const after = this.ledger(learnerId);
+        const delta = after.day(d).earned - before.day(d).earned;
         const message =
-          status === 'Done' ? `${t.name} is waiting for family approval.` : `${t.name} is ${status}.`;
-        this.log(cmd, actor, 'bonusTask', t.id, message, { detail: { from: t.status, to: status } });
+          prev.status === 'Done' && need !== 'none' && !ready
+            ? `Accepted ${h.name}. Points wait for the required proof.`
+            : `Accepted ${h.name}. ${describeChange(before.day(d), after.day(d), h.name, prev.status)}`;
+        this.log(cmd, actor, 'checkin', `${d}|${h.id}`, message, {
+          date: d,
+          delta,
+          detail: { verified: true, capturedPoints: captured },
+        });
+        return { message, delta };
+      }
+
+      case 'habit.review': {
+        const h = this.habit(cmd.id);
+        const needsReview = cmd.needsReview !== false;
+        if (habitNeedsReview(h) === needsReview)
+          return {
+            message: `${h.name} already ${needsReview ? 'needs' : 'does not need'} review.`,
+            unchanged: true,
+          };
+        this.repo.putHabit({ ...h, needsReview });
+        const message = needsReview
+          ? `${h.name} now needs review before points are credited.`
+          : `${h.name} now credits points when it is marked.`;
+        this.log(cmd, actor, 'habit', h.id, message, { detail: { needsReview } });
+        return { message, id: h.id };
+      }
+
+      case 'task.review': {
+        const t = this.task(cmd.id);
+        const needsReview = cmd.needsReview !== false;
+        if (taskNeedsReview(t) === needsReview)
+          return {
+            message: `${t.name} already ${needsReview ? 'needs' : 'does not need'} review.`,
+            unchanged: true,
+          };
+        this.repo.putTask({ ...t, needsReview });
+        const message = needsReview
+          ? `${t.name} now needs review before points are credited.`
+          : `${t.name} now credits points when it is marked Done.`;
+        this.log(cmd, actor, 'bonusTask', t.id, message, { detail: { needsReview } });
         return { message, id: t.id };
+      }
+
+      case 'credit.gift': {
+        const learnerId =
+          typeof cmd.learnerId === 'string' && cmd.learnerId ? cmd.learnerId : this.defaultLearner();
+        if (learnerId && this.learners.length && !this.learners.some((l) => l.id === learnerId))
+          fail('That learner is not in this family.');
+        const points = int(cmd.points, 'Points', LIMITS.giftPoints);
+        const reason = opt(cmd.reason, 'Reason', 200)?.trim() || 'Credit gift';
+        const gift: CreditGift = {
+          id: this.repo.nextId('C'),
+          learnerId: this.storedLearnerId(learnerId),
+          date: today,
+          points,
+          reason,
+          givenBy: actor.name,
+          createdAt: this.now(),
+        };
+        this.repo.putGift(gift);
+        const who = this.learners.find((l) => l.id === learnerId)?.name ?? this.repo.settings().learnerName;
+        const message = `Gave ${who} ${fmt(points)} points. ${reason}.`;
+        this.log(cmd, actor, 'gift', gift.id, message, { date: today, delta: points, detail: gift });
+        return { message, id: gift.id, delta: points };
       }
 
       case 'task.approve': {

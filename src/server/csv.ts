@@ -43,7 +43,7 @@ export function checkinsCsv(l: Ledger) {
         l.habits.get(c.habitId)?.name,
         c.status,
         c.capturedPoints,
-        valid?.status === 'Done' ? c.capturedPoints : 0,
+        valid?.status === 'Done' && valid.verified !== false ? (c.capturedPoints ?? 0) : 0,
         c.notes,
       ]),
     );

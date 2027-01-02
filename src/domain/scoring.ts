@@ -1,9 +1,11 @@
 import { dayKey, isIsoDate, monthDays, monthOf, weekday, yearMonths, type IsoDate } from './dates';
+import { checkinVerified } from './credit';
 import {
   inRange,
   LIMITS,
   type BonusTask,
   type Checkin,
+  type CreditGift,
   type Habit,
   type LearnerRef,
   type Purchase,
@@ -222,6 +224,7 @@ export interface DaySummary {
   habitPoints: number;
   perfectBonus: number;
   taskPoints: number;
+  giftPoints: number;
   earned: number;
 }
 
@@ -233,6 +236,7 @@ export interface PeriodSummary {
   habitPoints: number;
   perfectBonus: number;
   taskPoints: number;
+  giftPoints: number;
   earned: number;
   spent: number;
   debits: number;
@@ -253,6 +257,7 @@ export class Ledger {
   readonly days = new Map<IsoDate, DaySummary>();
   readonly assessments = new Map<string, PurchaseAssessment>();
   readonly flows: { date: IsoDate; points: number; purchase: Purchase; kind: 'debit' | 'refund' }[] = [];
+  readonly gifts: CreditGift[] = [];
   private overrides = new Map<string, number>();
   private storedRates = new Map<IsoDate, number>();
   private validHabits: Habit[];
@@ -265,6 +270,7 @@ export class Ledger {
     habitPoints: number;
     perfectBonus: number;
     taskPoints: number;
+    giftPoints: number;
     daysMarked: number;
     blocked: Purchase[];
     usable: boolean;
@@ -315,13 +321,22 @@ export class Ledger {
       const habit = this.habits.get(c.habitId);
       const required = !!habit && isEligible(habit, c.date);
       if (c.status === 'Done') {
-        if (c.capturedPoints != null) {
+        if (checkinVerified(c) && c.capturedPoints != null) {
           if (required) d.done++;
           d.habitPoints += c.capturedPoints;
         }
-      } else if (required) d.missed++;
+      } else if (required && checkinVerified(c)) d.missed++;
     }
     for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    for (const g of data.creditGifts ?? []) {
+      if (scoped) {
+        const owner = g.learnerId || this.defaultLearnerId;
+        if (owner !== this.learnerId && g.learnerId !== this.learnerId) continue;
+      }
+      if (!isIsoDate(g.date) || g.date > today || !inRange(g.points, LIMITS.giftPoints)) continue;
+      this.gifts.push(g);
+      this.ensureDay(g.date).giftPoints += g.points;
+    }
     for (const d of this.days.values()) this.finish(d);
 
     const ids = new Map<string, number>();
@@ -347,6 +362,7 @@ export class Ledger {
       habitPoints: all.habitPoints,
       perfectBonus: all.perfectBonus,
       taskPoints: all.taskPoints,
+      giftPoints: all.giftPoints,
       daysMarked: all.days,
       blocked,
       usable: blocked.length === 0,
@@ -375,6 +391,7 @@ export class Ledger {
       habitPoints: 0,
       perfectBonus: 0,
       taskPoints: 0,
+      giftPoints: 0,
       earned: 0,
     };
   }
@@ -382,7 +399,7 @@ export class Ledger {
   private finish(d: DaySummary) {
     d.perfect = d.eligible > 0 && d.done === d.eligible;
     d.perfectBonus = d.perfect ? d.perfectRate : 0;
-    d.earned = d.habitPoints + d.perfectBonus + d.taskPoints;
+    d.earned = d.habitPoints + d.perfectBonus + d.taskPoints + d.giftPoints;
   }
 
   private eligibleCount(date: IsoDate) {
@@ -442,6 +459,7 @@ export class Ledger {
       habitPoints: 0,
       perfectBonus: 0,
       taskPoints: 0,
+      giftPoints: 0,
       earned: 0,
       spent: 0,
       debits: 0,
@@ -462,6 +480,7 @@ export class Ledger {
       s.habitPoints += d.habitPoints;
       s.perfectBonus += d.perfectBonus;
       s.taskPoints += d.taskPoints;
+      s.giftPoints += d.giftPoints;
       s.earned += d.earned;
     }
     for (const f of this.flows) {
@@ -506,7 +525,8 @@ export class Ledger {
       eligible++;
       if (c === 'done') {
         done++;
-        points += this.mark(date, h.id)!.capturedPoints!;
+        const m = this.mark(date, h.id)!;
+        if (checkinVerified(m) && m.capturedPoints != null) points += m.capturedPoints;
       } else if (c === 'missed') missed++;
     }
     return { done, missed, eligible, points };
@@ -559,7 +579,7 @@ export function describeChange(
 }
 
 export interface LogEntry {
-  kind: 'habit' | 'perfect' | 'task' | 'debit' | 'refund';
+  kind: 'habit' | 'perfect' | 'task' | 'gift' | 'debit' | 'refund';
   label: string;
   points: number;
   detail?: string;
@@ -594,8 +614,8 @@ export function dailyLog(l: Ledger): LogDay[] {
     push(c.date, {
       kind: 'habit',
       label: l.habits.get(c.habitId)!.name,
-      points: c.status === 'Done' ? c.capturedPoints! : 0,
-      detail: c.notes ?? undefined,
+      points: c.status === 'Done' && checkinVerified(c) ? (c.capturedPoints ?? 0) : 0,
+      detail: !checkinVerified(c) ? 'Unverified check' : (c.notes ?? undefined),
       habitId: c.habitId,
       status: c.status!,
     });
@@ -609,6 +629,13 @@ export function dailyLog(l: Ledger): LogDay[] {
         points: t.points,
         detail: `Task approved by ${t.approvedBy}`,
       });
+  for (const g of l.gifts)
+    push(g.date, {
+      kind: 'gift',
+      label: g.reason || 'Credit gift',
+      points: g.points,
+      detail: `Gift from ${g.givenBy}`,
+    });
   for (const f of l.flows)
     push(f.date, {
       kind: f.kind,

@@ -231,6 +231,7 @@ export function writeImport(
           icon: v.icon ?? cur?.icon ?? null,
           photo: v.photo ?? cur?.photo ?? null,
           proof: v.proof ?? cur?.proof ?? 'none',
+          needsReview: v.needsReview ?? cur?.needsReview ?? true,
           rates: [...v.rates, ...keep].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)),
         });
         repo.reserveId('G', v.id);

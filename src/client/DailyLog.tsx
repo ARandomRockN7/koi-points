@@ -12,7 +12,13 @@ const KINDS: { value: Kind; label: string }[] = [
   { value: 'bonus', label: 'Tasks' },
   { value: 'spend', label: 'Rewards' },
 ];
-const ICON: Record<string, IconName> = { perfect: 'star', task: 'task', debit: 'rewards', refund: 'refund' };
+const ICON: Record<string, IconName> = {
+  perfect: 'star',
+  task: 'task',
+  gift: 'star',
+  debit: 'rewards',
+  refund: 'refund',
+};
 
 function matches(e: LogEntry, kind: Kind, q: string) {
   if (kind === 'perfect' && e.kind !== 'perfect') return false;

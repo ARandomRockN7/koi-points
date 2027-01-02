@@ -11,6 +11,7 @@ import type {
   LegacySlot,
   PerfectRate,
   Profile,
+  CreditGift,
   Purchase,
   QuarantineItem,
   Reward,
@@ -48,6 +49,7 @@ export const DATA_TABLES = [
   'reward_proposals',
   'projects',
   'bonus_tasks',
+  'credit_gifts',
   'purchases',
   'actions',
   'requests',
@@ -63,6 +65,7 @@ export const OPTIONAL_TABLES = new Set<string>([
   'reward_proposals',
   'projects',
   'habit_assignments',
+  'credit_gifts',
 ]);
 
 export class Repo {
@@ -144,6 +147,7 @@ export class Repo {
       icon: r.icon ?? null,
       photo: r.photo ?? null,
       proof: r.proof === 'photo' || r.proof === 'note' || r.proof === 'both' ? r.proof : 'none',
+      needsReview: r.needs_review !== 0 && r.needs_review !== false,
     }));
   }
 
@@ -184,6 +188,7 @@ export class Repo {
         icon: h.icon ?? null,
         photo: h.photo ?? null,
         proof: h.proof ?? 'none',
+        needs_review: h.needsReview === false ? 0 : 1,
       },
       'INSERT OR REPLACE',
     );
@@ -217,6 +222,7 @@ export class Repo {
     updatedAt: r.updated_at,
     learnerId: r.learner_id ?? '',
     proofPhoto: r.proof_photo ?? null,
+    verified: r.verified !== 0 && r.verified !== false,
   });
 
   checkins() {
@@ -256,6 +262,7 @@ export class Repo {
         updated_at: c.updatedAt,
         learner_id: c.learnerId ?? '',
         proof_photo: c.proofPhoto ?? null,
+        verified: c.verified === false ? 0 : 1,
       },
       'INSERT OR REPLACE',
     );
@@ -372,7 +379,39 @@ export class Repo {
       person: r.person ?? '',
       icon: r.icon ?? null,
       photo: r.photo ?? null,
+      needsReview: r.needs_review !== 0 && r.needs_review !== false,
     }));
+  }
+  gifts(): CreditGift[] {
+    try {
+      return this.rows('credit_gifts', 'date, id').map((r) => ({
+        id: r.id,
+        learnerId: r.learner_id ?? '',
+        date: r.date,
+        points: r.points,
+        reason: r.reason,
+        givenBy: r.given_by,
+        createdAt: r.created_at,
+      }));
+    } catch {
+      return [];
+    }
+  }
+  putGift(g: CreditGift) {
+    this.db.insert(
+      'credit_gifts',
+      {
+        workspace: this.ws,
+        id: g.id,
+        learner_id: g.learnerId ?? '',
+        date: g.date,
+        points: g.points,
+        reason: g.reason,
+        given_by: g.givenBy,
+        created_at: g.createdAt,
+      },
+      'INSERT OR REPLACE',
+    );
   }
   proposals() {
     return this.rows('reward_proposals', 'id').map((r) => ({
@@ -467,6 +506,7 @@ export class Repo {
         person: t.person ?? '',
         icon: t.icon ?? null,
         photo: t.photo ?? null,
+        needs_review: t.needsReview === false ? 0 : 1,
       },
       'INSERT OR REPLACE',
     );
@@ -606,6 +646,7 @@ export class Repo {
       L: 'legacy_schedule',
       P: 'reward_proposals',
       J: 'projects',
+      C: 'credit_gifts',
     }[prefix]!;
     const col = prefix === 'L' ? 'entry_id' : 'id';
     const used = this.db.all(`SELECT ${col} AS id FROM ${table} WHERE workspace=?`, this.ws).map((r) => r.id);
@@ -658,6 +699,7 @@ export class Repo {
       rewardProposals: this.proposals(),
       projects: this.projects(),
       bonusTasks: this.tasks(),
+      creditGifts: this.gifts(),
       purchases: this.purchases(),
       legacyOverrides,
       legacyNotes,

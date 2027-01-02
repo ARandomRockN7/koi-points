@@ -33,6 +33,7 @@ CREATE TABLE habits (
   icon TEXT,
   photo TEXT,
   proof TEXT NOT NULL DEFAULT 'none' CHECK (proof IN ('none', 'photo', 'note', 'both')),
+  needs_review INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (workspace, id),
   CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
 );
@@ -77,6 +78,7 @@ CREATE TABLE checkins (
   updated_at TEXT,
   learner_id TEXT NOT NULL DEFAULT '',
   proof_photo TEXT,
+  verified INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (workspace, date, habit_id, learner_id)
 );
 CREATE INDEX checkins_habit ON checkins (workspace, habit_id, date);
@@ -124,6 +126,19 @@ CREATE TABLE bonus_tasks (
   person TEXT NOT NULL DEFAULT '',
   icon TEXT,
   photo TEXT,
+  needs_review INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (workspace, id)
+);
+
+CREATE TABLE credit_gifts (
+  workspace TEXT NOT NULL,
+  id TEXT NOT NULL,
+  learner_id TEXT NOT NULL DEFAULT '',
+  date TEXT NOT NULL,
+  points INTEGER NOT NULL CHECK (points BETWEEN 1 AND 1000000),
+  reason TEXT NOT NULL,
+  given_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
   PRIMARY KEY (workspace, id)
 );
 
