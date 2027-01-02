@@ -12,7 +12,7 @@ import {
 } from '../domain/dates';
 import { CategoryIcon, Icon } from './icons';
 import { ItemLookButton } from './ItemLook';
-import { fmt, funding, scheduleLabel } from '../domain/scoring';
+import { fmt, funding, scheduleLabel, taskForLearner } from '../domain/scoring';
 import { checkinVerified, pendingReview } from '../domain/credit';
 import { habitProof, pendingProof, proofLabel, proofReady } from '../domain/proof';
 import type { Habit } from '../domain/types';
@@ -22,7 +22,7 @@ import { PageAdd, type QuickKind } from './Extras';
 import { ArchiveHabitButton, DeleteHabitButton, HabitEditor } from './Habits';
 import { catalogKind } from './kinds';
 import { dayHint, goalView, type GoalView } from './presentation';
-import { Bar, Empty, Modal, Panel, useApp } from './ui';
+import { Bar, Empty, Modal, Panel, useApp, useNarrow } from './ui';
 
 export const weekOf = (d: string, weekStart: number = 0) => weekDates(d, asWeekStart(weekStart));
 
@@ -240,6 +240,16 @@ function DateHead() {
   const { ledger, date, setDate, today, state } = useApp();
   const weekStart = asWeekStart(state.data.settings.weekStart);
   const picker = useRef<HTMLInputElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const narrow = useNarrow(760);
+  const week = weekOf(date, weekStart);
+  const days = narrow ? Array.from({ length: 21 }, (_, i) => addDays(week[0]!, i - 7)) : week;
+  useEffect(() => {
+    if (!narrow) return;
+    strip.current
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [date, narrow]);
   const offset = diffDays(today, date);
   const heading =
     offset === 0
@@ -251,8 +261,8 @@ function DateHead() {
           : formatDate(date, 'short');
   return (
     <div className="date-block">
-      <div className="week-strip" role="group" aria-label="This week">
-        {weekOf(date, weekStart).map((d) => {
+      <div className="week-strip" role="group" aria-label="This week" ref={strip}>
+        {days.map((d) => {
           const x = ledger.day(d);
           return (
             <button
@@ -271,25 +281,29 @@ function DateHead() {
           );
         })}
       </div>
-      <div className="date-nav">
-        {date !== today && (
-          <button className="btn small return-today" onClick={() => setDate(today)}>
-            Back to today
-          </button>
-        )}
-        <div className="date-actions">
-          <button
-            className="strip-arrow"
-            aria-label="Previous day"
-            onClick={() => setDate(addDays(date, -1))}
-          >
-            <Icon name="left" size={18} />
-          </button>
-          <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
-            <Icon name="right" size={18} />
-          </button>
+      {(!narrow || date !== today) && (
+        <div className="date-nav">
+          {date !== today && (
+            <button className="btn small return-today" onClick={() => setDate(today)}>
+              Back to today
+            </button>
+          )}
+          {!narrow && (
+            <div className="date-actions">
+              <button
+                className="strip-arrow"
+                aria-label="Previous day"
+                onClick={() => setDate(addDays(date, -1))}
+              >
+                <Icon name="left" size={18} />
+              </button>
+              <button className="strip-arrow" aria-label="Next day" onClick={() => setDate(addDays(date, 1))}>
+                <Icon name="right" size={18} />
+              </button>
+            </div>
+          )}
         </div>
-      </div>
+      )}
       <LearnerPick />
       <div className="date-head">
         <div className="date-title">
@@ -428,11 +442,10 @@ function CheckinSection({
 }
 
 export function Today() {
-  const { ledger, date, today, canMark, isReviewer, pickQuick, go, focusHabit, state } = useApp();
+  const { ledger, date, today, canMark, isReviewer, pickQuick, go, focusHabit, state, learnerId } = useApp();
   const day = ledger.day(date);
   const scheduled = ledger.eligibleHabits(date);
   const habits = scheduled.filter((h) => catalogKind(h) === 'Habit');
-  const dailyTasks = scheduled.filter((h) => catalogKind(h) === 'Task');
   const chores = scheduled.filter((h) => catalogKind(h) === 'Chore');
   const future = date > today;
   const first = useRef(true);
@@ -481,7 +494,9 @@ export function Today() {
   }, [date]);
 
   const tasks = state.data.bonusTasks.filter(
-    (t) => t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done',
+    (t) =>
+      (t.status === 'Not started' || t.status === 'In progress' || t.status === 'Done') &&
+      (!learnerId || taskForLearner(t, learnerId)),
   );
   const emptyDay = !day.eligible && !day.earned;
 
@@ -555,7 +570,7 @@ export function Today() {
         )}
 
         <div className="list-head">
-          <p className="small muted">Habits, daily tasks, chores, and tasks stay in separate lists.</p>
+          <p className="small muted">Habits, chores, and tasks stay in separate lists.</p>
           <div className="row">
             {day.done > 0 && (
               <label className="check small">
@@ -601,8 +616,8 @@ export function Today() {
             }
           >
             {isReviewer
-              ? 'Add a habit, daily task, chore, or task to start tracking.'
-              : 'Habits, daily tasks, chores, and tasks will show up here once a reviewer adds them.'}
+              ? 'Add a habit, chore, or task to start tracking.'
+              : 'Habits, chores, and tasks will show up here once a reviewer adds them.'}
           </Empty>
         ) : (
           <>
@@ -616,17 +631,6 @@ export function Today() {
               addLabel="+ Add habit"
               addKind="habit"
               empty="No habits scheduled"
-            />
-            <CheckinSection
-              title="Daily tasks"
-              items={dailyTasks}
-              date={date}
-              future={future}
-              hideDone={hideDone}
-              focusHabit={focusHabit}
-              addLabel="+ Add daily task"
-              addKind="daily"
-              empty="No daily tasks scheduled"
             />
             <CheckinSection
               title="Chores"

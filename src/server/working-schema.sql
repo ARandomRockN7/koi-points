@@ -127,6 +127,7 @@ CREATE TABLE bonus_tasks (
   icon TEXT,
   photo TEXT,
   needs_review INTEGER NOT NULL DEFAULT 1,
+  assigned_to TEXT NOT NULL DEFAULT '[]',
   PRIMARY KEY (workspace, id)
 );
 

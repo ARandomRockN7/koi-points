@@ -9,11 +9,10 @@ import { Empty, Modal, useApp } from './ui';
 export const APP_VERSION = __APP_VERSION__;
 export const launched = () => localToday(systemClock) >= LAUNCH_DATE;
 
-export type QuickKind = 'habit' | 'daily' | 'chore' | 'task' | 'reward' | 'request' | 'update' | 'goal';
+export type QuickKind = 'habit' | 'chore' | 'task' | 'reward' | 'request' | 'update' | 'goal';
 
 export const QUICK_TITLE: Record<QuickKind, string> = {
   habit: 'Add a habit',
-  daily: 'Add a daily task',
   chore: 'Add a chore',
   task: 'Add a task',
   reward: 'Add a reward',
@@ -23,10 +22,9 @@ export const QUICK_TITLE: Record<QuickKind, string> = {
 };
 
 const REVIEWER: [QuickKind, IconName, string, string][] = [
-  ['habit', 'habits', 'Habit', 'A practice to keep doing'],
-  ['daily', 'task', 'Daily task', 'A scheduled job to finish'],
-  ['chore', 'note', 'Chore', 'A home job to finish'],
-  ['task', 'calendar', 'Task', 'A one-time job'],
+  ['habit', 'habits', 'Habit', 'A practice unique to one person'],
+  ['chore', 'note', 'Chore', 'A job that can be assigned'],
+  ['task', 'calendar', 'Task', 'A one-time job that can be assigned'],
   ['reward', 'rewards', 'Reward', 'Something to earn'],
 ];
 const LEARNER: [QuickKind, IconName, string, string][] = [

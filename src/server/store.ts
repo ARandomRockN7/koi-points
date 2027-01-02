@@ -61,6 +61,7 @@ export class Store {
               if (c === 'learner_id') return r[c] ?? '';
               if (c === 'proof') return r[c] ?? 'none';
               if (c === 'needs_review' || c === 'verified') return r[c] ?? 1;
+              if (c === 'assigned_to') return r[c] ?? '[]';
               return r[c] ?? null;
             }),
           );

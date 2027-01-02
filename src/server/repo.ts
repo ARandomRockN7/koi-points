@@ -21,6 +21,17 @@ import type {
 
 export const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 
+function parseAssignedTo(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map((v) => String(v)).filter(Boolean);
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map((v) => String(v)).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function stableJson(v: unknown): string {
   if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
   if (v && typeof v === 'object')
@@ -380,6 +391,7 @@ export class Repo {
       icon: r.icon ?? null,
       photo: r.photo ?? null,
       needsReview: r.needs_review !== 0 && r.needs_review !== false,
+      assignedTo: parseAssignedTo(r.assigned_to),
     }));
   }
   gifts(): CreditGift[] {
@@ -507,6 +519,7 @@ export class Repo {
         icon: t.icon ?? null,
         photo: t.photo ?? null,
         needs_review: t.needsReview === false ? 0 : 1,
+        assigned_to: JSON.stringify(t.assignedTo ?? []),
       },
       'INSERT OR REPLACE',
     );
@@ -731,6 +744,7 @@ export class Repo {
           this.ws,
           ...cols.map((c) => {
             if (c === 'learner_id') return row[c] ?? '';
+            if (c === 'assigned_to') return row[c] ?? '[]';
             return row[c] ?? null;
           }),
         );

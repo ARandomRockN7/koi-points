@@ -14,6 +14,7 @@ import m10 from '../../supabase/migrations/20261231120000_khoi_decline_reason.sq
 import m11 from '../../supabase/migrations/20261231180000_khoi_schedule_look.sql';
 import m12 from '../../supabase/migrations/20270101120000_khoi_habit_proof.sql';
 import m13 from '../../supabase/migrations/20270101180000_khoi_review_gifts.sql';
+import m14 from '../../supabase/migrations/20270101200000_khoi_task_assign.sql';
 import { DomainError } from '../domain/types';
 import { adminFn, storageError, type Backend, type Session } from './backend';
 
@@ -68,6 +69,7 @@ export async function localBackend(dir?: string): Promise<LocalBackend> {
     ['20261231180000', m11],
     ['20270101120000', m12],
     ['20270101180000', m13],
+    ['20270101200000', m14],
   ]) {
     const done = await pg.query('SELECT 1 FROM public.local_migrations WHERE name=$1', [name]);
     if (done.rows.length) continue;

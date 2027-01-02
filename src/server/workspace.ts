@@ -346,6 +346,24 @@ export class Workspace {
     return ids;
   }
 
+  private parseHabitAssigned(cmd: Command, type: Habit['type'], current: string[] = []) {
+    const assigned = this.parseAssigned(cmd, current);
+    if (type !== 'Habit' || !this.learners.length) return assigned;
+    if (assigned.length === 1) return assigned;
+    if (!assigned.length && this.learners.length === 1) return [this.learners[0]!.id];
+    if (cmd.assignedTo === undefined && cmd.shared === undefined && current.length === 1) return current;
+    if (cmd.assignedTo === undefined && cmd.shared === undefined && !current.length) {
+      const fallback = this.defaultLearner();
+      return fallback ? [fallback] : assigned;
+    }
+    fail('A habit belongs to one person.');
+    return assigned;
+  }
+
+  private parseTaskAssigned(cmd: Command, current: string[] = []) {
+    return this.parseAssigned(cmd, current);
+  }
+
   /** Default learner keeps the legacy empty id so existing check-ins stay put. */
   private storedLearnerId(learnerId: string) {
     return !learnerId || learnerId === this.defaultLearner() ? '' : learnerId;
@@ -541,7 +559,7 @@ export class Workspace {
           draft,
           sortOrder: Math.max(0, ...habits.map((x) => x.sortOrder)) + 1,
           rates: points ? [{ effectiveDate: startDate ?? today, points, origin: 'app' }] : [],
-          assignedTo: this.parseAssigned(cmd, []),
+          assignedTo: this.parseHabitAssigned(cmd, type, []),
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
           proof: parseProof(cmd.proof),
@@ -561,6 +579,7 @@ export class Workspace {
 
       case 'habit.update': {
         const h = this.habit(cmd.id);
+        const nextType = cmd.habitType === undefined ? h.type : oneOf(cmd.habitType, HABIT_TYPES, 'Type');
         const next: Habit = {
           ...h,
           name: cmd.name === undefined ? h.name : str(cmd.name, 'Name', 120),
@@ -568,13 +587,13 @@ export class Workspace {
             cmd.category === undefined
               ? h.category
               : (opt(cmd.category, 'Category', 60)?.trim() ?? 'General'),
-          type: cmd.habitType === undefined ? h.type : oneOf(cmd.habitType, HABIT_TYPES, 'Type'),
+          type: nextType,
           definition:
             cmd.definition === undefined
               ? h.definition
               : (opt(cmd.definition, 'What counts', 300)?.trim() ?? ''),
           notes: cmd.notes === undefined ? h.notes : opt(cmd.notes, 'Notes'),
-          assignedTo: this.parseAssigned(cmd, h.assignedTo ?? []),
+          assignedTo: this.parseHabitAssigned(cmd, nextType, h.assignedTo ?? []),
           ...parseSchedule({ repeatMode: cmd.repeatMode, weekdays: cmd.weekdays }, h),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }, h),
           proof: parseProof(cmd.proof, h.proof ?? 'none'),
@@ -860,6 +879,7 @@ export class Workspace {
           notes: opt(cmd.notes, 'Notes'),
           person: opt(cmd.person, 'Person', 60)?.trim() || actor.name,
           needsReview: cmd.needsReview === undefined ? true : cmd.needsReview !== false,
+          assignedTo: this.parseTaskAssigned(cmd, []),
           ...parseLook({ icon: cmd.icon, photo: cmd.photo }),
         };
         this.repo.putTask(t);
@@ -870,6 +890,8 @@ export class Workspace {
 
       case 'task.progress': {
         const t = this.task(cmd.id);
+        if (actor.role === 'learner' && actor.id && t.assignedTo?.length && !t.assignedTo.includes(actor.id))
+          fail('This task is not assigned to you.', 'forbidden', 403);
         const status = oneOf(cmd.status, ['Not started', 'In progress', 'Done'] as const, 'Status');
         if (t.status === 'Approved' || t.status === 'Cancelled')
           fail(`This task is ${t.status}.`, 'state', 409);

@@ -1,9 +1,18 @@
 import { useEffect, useId, useState } from 'react';
 import { addDays, asWeekStart, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
-import { defaultLearnerId, fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
+import {
+  assignmentLabel,
+  defaultLearnerId,
+  fmt,
+  Ledger,
+  perfectRateOn,
+  signed,
+  taskForLearner,
+  UNREADABLE_DATE,
+} from '../domain/scoring';
 import { checkinVerified, habitNeedsReview, taskNeedsReview } from '../domain/credit';
 import { PURCHASE_STATUSES, type BonusTask, type Habit, type Purchase } from '../domain/types';
-import { catalogLabel } from './Habits';
+import { catalogLabel, LearnerChecklist } from './Habits';
 import { Accounts, MyAccount } from './Accounts';
 import { api } from './api';
 import { DataTools } from './DataTools';
@@ -801,12 +810,29 @@ function TaskAction({ t, kind, onClose }: { t: BonusTask; kind: TaskKind; onClos
   );
 }
 
+export function TasksPage() {
+  return (
+    <div className="stack">
+      <div className="page-head">
+        <div>
+          <h1>Tasks</h1>
+          <p className="muted">A one-time job that can be assigned. Tasks are not tracked daily.</p>
+        </div>
+        <PageAdd />
+      </div>
+      <Tasks />
+    </div>
+  );
+}
+
 function Tasks() {
-  const { state, ledger, isReviewer, canMark, run, busy } = useApp();
+  const { state, ledger, isReviewer, canMark, run, busy, learnerId, user } = useApp();
   const totals = ledger.taskTotals();
   const [adding, setAdding] = useState(false);
   const [act, setAct] = useState<{ t: BonusTask; kind: TaskKind } | null>(null);
-  const tasks = [...state.data.bonusTasks].reverse();
+  const tasks = [...state.data.bonusTasks]
+    .filter((t) => user.role !== 'learner' || !learnerId || taskForLearner(t, learnerId))
+    .reverse();
   const closed = (t: BonusTask) => t.status === 'Approved' || t.status === 'Cancelled';
   const openTasks = tasks.filter((t) => !closed(t));
   const closedTasks = tasks.filter(closed);
@@ -826,8 +852,8 @@ function Tasks() {
           <strong>{t.name}</strong>
           <small className="muted">
             {' '}
-            {t.person ? `${t.person} · ` : ''}
-            {t.id} · {formatDate(t.date)} · {fmt(t.points)} pts · {t.category}
+            {assignmentLabel({ assignedTo: t.assignedTo ?? [] }, state.data.learners)} · {t.id} ·{' '}
+            {formatDate(t.date)} · {fmt(t.points)} pts · {t.category}
           </small>
         </div>
         <span className={`status s-${t.status.replace(' ', '')}`}>
@@ -949,7 +975,7 @@ function Tasks() {
 }
 
 export function TaskForm({ onDone }: { onDone: () => void }) {
-  const { run, today } = useApp();
+  const { run, today, state } = useApp();
   const { v, setV, bind } = useForm({
     name: '',
     date: today,
@@ -960,18 +986,36 @@ export function TaskForm({ onDone }: { onDone: () => void }) {
   });
   const [look, setLook] = useState({ icon: null as string | null, photo: null as string | null });
   const [needsReview, setNeedsReview] = useState(true);
+  const [shared, setShared] = useState(true);
+  const [assignedTo, setAssignedTo] = useState<string[]>([]);
   return (
     <CommandForm
       submit="Add task"
       onDone={onDone}
       onSubmit={() =>
-        run('task.create', { ...v, points: num(v.points), icon: look.icon, photo: look.photo, needsReview })
+        run('task.create', {
+          ...v,
+          points: num(v.points),
+          icon: look.icon,
+          photo: look.photo,
+          needsReview,
+          assignedTo: shared ? [] : assignedTo,
+        })
       }
     >
       <p className="small muted">
-        A one-time job. One date, no repeat. Points after approval, unless review is off.
+        A one-time job. One date, no repeat. It can be assigned. Points after approval, unless review is off.
       </p>
       <ReviewFields value={needsReview} onChange={setNeedsReview} />
+      <LearnerChecklist
+        learners={state.data.learners ?? []}
+        shared={shared}
+        assignedTo={assignedTo}
+        onChange={(next) => {
+          setShared(next.shared);
+          setAssignedTo(next.assignedTo);
+        }}
+      />
       <LookFields category={v.category} icon={look.icon} photo={look.photo} onChange={setLook} />
       <Field label="Name">
         <input required maxLength={120} {...bind('name')} />
@@ -1085,11 +1129,10 @@ function ReviewRules() {
   return (
     <Panel title="Review overrides">
       <p className="small muted">
-        Choose which habits, daily tasks, chores, and one-time tasks need review. Items that do not need
-        review credit when marked.
+        Choose which habits, chores, and tasks need review. Items that do not need review credit when marked.
       </p>
       {habits.length === 0 && tasks.length === 0 ? (
-        <Empty title="No items yet">Add a habit, daily task, chore, or task to set review.</Empty>
+        <Empty title="No items yet">Add a habit, chore, or task to set review.</Empty>
       ) : (
         <ul className="plain divided">
           {habits.map((h) => (

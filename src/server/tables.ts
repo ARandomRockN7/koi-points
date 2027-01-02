@@ -67,6 +67,7 @@ export const TABLES: Record<string, { pk: string[]; cols: string[] }> = {
       'icon',
       'photo',
       'needs_review',
+      'assigned_to',
     ],
   },
   credit_gifts: {

@@ -77,6 +77,11 @@ export function habitForLearner(h: Pick<Habit, 'assignedTo'>, learnerId: string)
   return h.assignedTo.includes(learnerId);
 }
 
+export function taskForLearner(t: Pick<BonusTask, 'assignedTo'>, learnerId: string) {
+  if (!t.assignedTo?.length || !learnerId) return true;
+  return t.assignedTo.includes(learnerId);
+}
+
 export function defaultLearnerId(learners: LearnerRef[] | undefined, learnerName: string) {
   if (!learners?.length) return '';
   return learners.find((l) => l.name === learnerName)?.id ?? learners[0]!.id;
@@ -327,7 +332,10 @@ export class Ledger {
         }
       } else if (required && checkinVerified(c)) d.missed++;
     }
-    for (const t of data.bonusTasks) if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    for (const t of data.bonusTasks) {
+      if (scoped && !taskForLearner(t, this.learnerId)) continue;
+      if (taskEarns(t, today)) this.ensureDay(t.date).taskPoints += t.points;
+    }
     for (const g of data.creditGifts ?? []) {
       if (scoped) {
         const owner = g.learnerId || this.defaultLearnerId;
@@ -536,6 +544,7 @@ export class Ledger {
     let approved = 0,
       pending = 0;
     for (const t of this.data.bonusTasks) {
+      if (this.learnerId && !taskForLearner(t, this.learnerId)) continue;
       if (taskEarns(t, this.today)) approved += t.points;
       else if (t.status === 'Done') pending += t.points;
     }
