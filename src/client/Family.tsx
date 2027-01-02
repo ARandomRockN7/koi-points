@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { addDays, asWeekStart, formatDate, isIsoDate, WEEK_STARTS } from '../domain/dates';
-import { fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
+import { defaultLearnerId, fmt, Ledger, perfectRateOn, signed, UNREADABLE_DATE } from '../domain/scoring';
 import { checkinVerified, habitNeedsReview, taskNeedsReview } from '../domain/credit';
 import { PURCHASE_STATUSES, type BonusTask, type Habit, type Purchase } from '../domain/types';
 import { catalogLabel } from './Habits';
@@ -140,6 +140,16 @@ const PURCHASE_TITLE: Record<PurchaseKind, string> = {
   refund: 'Refund reward',
 };
 
+function learnerDisplayName(
+  learners: { id: string; name: string }[] | undefined,
+  learnerId: string,
+  fallback: string,
+) {
+  const list = learners ?? [];
+  const id = learnerId || defaultLearnerId(list, fallback);
+  return list.find((l) => l.id === id)?.name ?? fallback;
+}
+
 function NeedsYou({ onSettings }: { onSettings: () => void }) {
   const { state, ledger, tickTickStatus, setState, notify, run, busy } = useApp();
   const deliveries = state.data.purchases.filter((p) => p.status === 'Approved').length;
@@ -215,9 +225,11 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
         <ul className="plain divided">
           {unverified.map((c) => {
             const habit = state.data.habits.find((h) => h.id === c.habitId);
-            const learner =
-              (state.data.learners ?? []).find((l) => l.id === c.learnerId)?.name ??
-              state.data.settings.learnerName;
+            const learner = learnerDisplayName(
+              state.data.learners,
+              c.learnerId,
+              state.data.settings.learnerName,
+            );
             return (
               <li key={`${c.date}|${c.habitId}|${c.learnerId}`} className="lib-row">
                 <span>
@@ -250,7 +262,7 @@ function NeedsYou({ onSettings }: { onSettings: () => void }) {
         <Empty title="No decisions pending">
           {deliveries
             ? `${deliveries} approved ${deliveries === 1 ? 'order waits' : 'orders wait'} for delivery.`
-            : 'New reward requests and finished tasks will show up here.'}
+            : 'New reward requests, finished tasks, and unverified checks will show up here.'}
         </Empty>
       ) : (
         <ul className="plain divided">
@@ -1052,7 +1064,7 @@ function GiftPanel() {
                 </strong>
                 <br />
                 <span className="small muted">
-                  {(learners.find((l) => l.id === g.learnerId)?.name ?? state.data.settings.learnerName) +
+                  {learnerDisplayName(learners, g.learnerId, state.data.settings.learnerName) +
                     ` · ${formatDate(g.date)} · ${g.givenBy}`}
                 </span>
               </span>

@@ -111,6 +111,8 @@ describe('review, accept, and credit gifts', () => {
     expect(w.ledger(thienkoi.id).wallet.available).toBe(5000);
     expect(w.ledger(thienkoi.id).wallet.giftPoints).toBe(5000);
     expect(w.ledger(minhthu.id).wallet.available).toBe(1000);
+    expect(w.repo.gifts().find((g) => g.points === 5000)?.learnerId).toBe(thienkoi.id);
+    expect(w.repo.gifts().find((g) => g.points === 1000)?.learnerId).toBe(minhthu.id);
     expect(() => run(w, 'credit.gift', { learnerId: thienkoi.id, points: 5 }, thienkoi)).toThrow(/reviewer/);
     expect(w.ledger(thienkoi.id).wallet.available).toBe(5000);
   });

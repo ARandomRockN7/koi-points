@@ -970,7 +970,7 @@ export class Workspace {
         const reason = opt(cmd.reason, 'Reason', 200)?.trim() || 'Credit gift';
         const gift: CreditGift = {
           id: this.repo.nextId('C'),
-          learnerId: this.storedLearnerId(learnerId),
+          learnerId: learnerId || this.defaultLearner(),
           date: today,
           points,
           reason,
